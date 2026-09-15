@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { X, SlidersHorizontal, Loader2, PackageSearch } from "lucide-react";
+import { SlidersHorizontal, Loader2, PackageSearch } from "lucide-react";
 import type { Category, Product } from "@/lib/types";
-import { ScrollReveal } from "@/components/pharma/scroll-reveal";
 import { ProductCard } from "@/components/store/product-card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -32,7 +30,7 @@ interface ProductGridProps {
   categories: Category[];
 }
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 12;
 
 export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
   const {
@@ -76,148 +74,84 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
     return () => ctrl.abort();
   }, [activeCategory, searchQuery, sort, limit, fetchProducts]);
 
-  const activeCat = categories.find((c) => c.slug === activeCategory);
-
   return (
-    <section
-      id="boutique"
-      className="relative scroll-mt-24 border-t border-white/5 bg-[oklch(0.12_0.015_160)] py-16 sm:py-24"
-    >
-      {/* subtle top glow */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-64 bg-gradient-to-b from-[oklch(0.55_0.13_158_0.08)] to-transparent"
-      />
-
+    <section id="boutique" className="scroll-mt-20 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        {/* Heading */}
-        <ScrollReveal y={28} className="flex flex-col gap-3">
-          <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
-            <span className="h-px w-8 bg-primary" />
-            Boutique
-          </span>
-          <h2 className="font-display text-[clamp(2rem,5vw,3.4rem)] font-semibold leading-[1.05] tracking-tight text-foreground">
-            Toute la parapharmacie
-          </h2>
-          <p className="max-w-2xl text-base text-muted-foreground">
-            Filtrez par catégorie, triez par prix ou par note.
-          </p>
-        </ScrollReveal>
-
-        {/* Filter bar */}
-        <div className="sticky top-[4.5rem] z-30 mt-8 lg:top-24">
-          <div className="glass flex flex-col gap-3 rounded-2xl border border-white/10 p-3 shadow-lg lg:flex-row lg:items-center lg:justify-between lg:gap-4">
-            {/* Category pills */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <button
-                onClick={() => setActiveCategory(null)}
-                className={cn(
-                  "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
-                  !activeCategory
-                    ? "gradient-pharma text-white"
-                    : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground",
-                )}
-              >
-                Tout
-              </button>
-              {categories.map((cat) => {
-                const active = activeCategory === cat.slug;
-                return (
-                  <button
-                    key={cat.id}
-                    onClick={() => setActiveCategory(cat.slug)}
-                    className={cn(
-                      "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
-                      active
-                        ? "text-white"
-                        : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground",
-                    )}
-                    style={
-                      active
-                        ? { backgroundColor: cat.color ?? "#0B5C3B" }
-                        : undefined
-                    }
-                  >
-                    {cat.name}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex items-center gap-2">
-              {/* Active search chip (driven by the navbar search) */}
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery("")}
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border-primary/30 bg-primary/10 px-3 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
-                  aria-label="Effacer la recherche"
-                >
-                  «&nbsp;{searchQuery.length > 14 ? searchQuery.slice(0, 14) + "…" : searchQuery}&nbsp;»
-                  <X className="size-3.5" />
-                </button>
+        {/* Filter row: category chips + sort */}
+        <div className="flex items-center gap-3">
+          <div className="flex flex-1 items-center gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <button
+              onClick={() => setActiveCategory(null)}
+              className={cn(
+                "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
+                !activeCategory
+                  ? "gradient-pharma text-white"
+                  : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground",
               )}
-
-              {/* Sort */}
-              <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
-                <SelectTrigger
-                  size="sm"
-                  className="h-9 w-[150px] rounded-full border-white/10 bg-white/5 text-foreground sm:w-[180px]"
-                  aria-label="Trier les produits"
+            >
+              Tout
+            </button>
+            {categories.map((cat) => {
+              const active = activeCategory === cat.slug;
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => setActiveCategory(cat.slug)}
+                  className={cn(
+                    "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
+                    active
+                      ? "text-white"
+                      : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground",
+                  )}
+                  style={
+                    active
+                      ? { backgroundColor: cat.color ?? "#0B5C3B" }
+                      : undefined
+                  }
                 >
-                  <SlidersHorizontal className="size-3.5 text-muted-foreground" />
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {SORT_OPTIONS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+                  {cat.name}
+                </button>
+              );
+            })}
           </div>
+
+          <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
+            <SelectTrigger
+              size="sm"
+              className="h-9 w-[140px] shrink-0 rounded-full border-white/10 bg-white/5 text-foreground sm:w-[170px]"
+              aria-label="Trier les produits"
+            >
+              <SlidersHorizontal className="size-3.5 text-muted-foreground" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {SORT_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
-        {/* Result meta */}
-        <div className="mt-6 flex items-center justify-between text-xs text-muted-foreground">
-          <span>
-            {loading ? (
-              <span className="inline-flex items-center gap-1.5">
-                <Loader2 className="size-3 animate-spin" />
-                Chargement…
-              </span>
-            ) : (
-              <>
-                <span className="font-medium text-foreground">
-                  {products.length}
-                </span>{" "}
-                produit{products.length > 1 ? "s" : ""}
-                {activeCat && (
-                  <>
-                    {" "}dans{" "}
-                    <span className="font-medium text-foreground">
-                      {activeCat.name}
-                    </span>
-                  </>
-                )}
-                {searchQuery && (
-                  <>
-                    {" "}pour «&nbsp;<span className="text-foreground">{searchQuery}</span>&nbsp;»
-                  </>
-                )}
-              </>
-            )}
-          </span>
-        </div>
+        {/* Active search chip */}
+        {searchQuery && (
+          <div className="mt-3">
+            <button
+              onClick={() => setSearchQuery("")}
+              className="inline-flex items-center gap-1.5 rounded-full border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary hover:bg-primary/20"
+            >
+              «&nbsp;{searchQuery}&nbsp;» — effacer
+            </button>
+          </div>
+        )}
 
         {/* Grid */}
         {products.length === 0 && !loading ? (
-          <div className="mt-12 flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/10 bg-card/30 p-12 text-center">
+          <div className="mt-12 flex flex-col items-center justify-center gap-3 p-12 text-center">
             <PackageSearch className="size-10 text-muted-foreground/60" />
-            <p className="font-display text-lg text-foreground">Aucun produit trouvé</p>
-            <p className="max-w-sm text-sm text-muted-foreground">
-              Modifiez votre recherche ou réinitialisez les filtres.
+            <p className="font-display text-lg text-foreground">
+              Aucun produit trouvé
             </p>
             <Button
               variant="outline"
@@ -229,7 +163,7 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
                 setSort("popular");
               }}
             >
-              Réinitialiser les filtres
+              Réinitialiser
             </Button>
           </div>
         ) : (
@@ -248,16 +182,10 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
               size="lg"
               onClick={() => setLimit((l) => l + PAGE_SIZE)}
               disabled={loading}
-              className="h-12 gap-2 rounded-full border-white/15 bg-white/5 px-7 text-sm font-medium text-foreground hover:bg-white/10"
+              className="h-11 rounded-full border-white/15 bg-white/5 px-6 text-sm font-medium text-foreground hover:bg-white/10"
             >
-              {loading ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Badge className="rounded-full bg-primary/15 text-primary">
-                  +{PAGE_SIZE}
-                </Badge>
-              )}
-              Voir plus de produits
+              {loading && <Loader2 className="size-4 animate-spin" />}
+              Voir plus
             </Button>
           </div>
         )}

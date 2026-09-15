@@ -230,3 +230,21 @@ Work Log:
 Stage Summary:
 - Verified: each card has exactly 1 svg (the ArrowUpRight), big index "01"–"08" as the visual anchor. No dynamic icon.
 - Mobile 390px: no horizontal scroll, 8 portrait cards (173×231). Lint 0 errors. Dev log clean.
+
+---
+Task ID: 12
+Agent: orchestrator (main)
+Task: Strip the page — categories as simple chips, no meaningless sections
+
+Work Log:
+- PAGE: removed TrustMarquee, CategoriesSection, 3× ProductRail (Coups de cœur/Best-sellers/Nouveautés), PromoBanner. Now just: Header → Hero → ProductGrid (with category chips) → Footer. 3 sections total.
+- HERO: removed GSAP timeline + ScrollTrigger parallax, MagneticButton wrappers, AnimatedCounter stat bar (4 fake stats), eyebrow pill, second CTA, parallax image layer. Now just: background hero image at 30% opacity with gradient overlay → headline (with gradient on "livrés") + one-line subtext + one CTA + trust line. Clean.
+- PRODUCT-GRID: removed ScrollReveal section heading ("Boutique / Toute la parapharmacie / Filtrez par catégorie…"), sticky glass filter bar, top glow, result meta line ("X produits dans Y pour «q»"), Badge on load-more. Now: a single row with category chips (scrollable) on the left + sort select on the right, then the grid directly. Active search shown as a small chip below.
+- CATEGORIES: now simple chips at the top of the boutique filter row (was over-designed portrait cards with index numbers). Clicking a chip filters the grid. "Tout" + each category name, active = category color fill.
+- PRODUCT-CARD: removed secondary image hover swap, "Ajout rapide" hover overlay button, bestseller/new badges (kept discount % + rupture), brand label, review count. Now: square image (with discount % + rupture overlay) + name + rating star + price + add (+) button. Minimal.
+- HEADER: removed long nav (Accueil/Catégories/Best-sellers/Nouveautés/Boutique/Contact). Now: logo + Boutique + Contact + Admin (desktop), search + cart. Mobile: hamburger sheet with same 3 links. Dropped the gradient logo box subtitle "Parapharmacie · DZ".
+- FOOTER: removed newsletter band, social links, 4-column layout, carrier/payment badges. Now: 3-column (brand / nav / contact) + copyright line.
+
+Stage Summary:
+- Verified: page = 3 sections (hero, boutique, footer), 12 product cards, no marquee/promo/newsletter. Category chips filter the grid (Dermocosmétique → cream product). Product detail image 478×478 visible. Add-to-cart → cart drawer works.
+- Mobile 390px: no horizontal scroll, nav collapses to hamburger, chips scroll horizontally. Lint 0 errors. Dev log clean.
