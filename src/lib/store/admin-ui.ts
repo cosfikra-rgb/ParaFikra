@@ -1,0 +1,69 @@
+"use client";
+
+import { create } from "zustand";
+
+export type AdminView =
+  | "dashboard"
+  | "inventory"
+  | "products"
+  | "orders"
+  | "delivery"
+  | "meta"
+  | "settings";
+
+interface AdminUIState {
+  /** Active sidebar view */
+  view: AdminView;
+  setView: (v: AdminView) => void;
+
+  /** Mobile sidebar open */
+  sidebarOpen: boolean;
+  setSidebarOpen: (open: boolean) => void;
+
+  /** Currently selected order id (for detail dialog) */
+  selectedOrderId: string | null;
+  openOrder: (id: string) => void;
+  closeOrder: () => void;
+
+  /** Currently selected product id (for edit dialog) */
+  selectedProductId: string | null;
+  openProductEdit: (id: string) => void;
+  closeProductEdit: () => void;
+
+  /** Product form open (create or edit) */
+  productFormOpen: boolean;
+  setProductFormOpen: (open: boolean) => void;
+
+  /** Bump counter — used to refresh views after mutations */
+  refreshTick: number;
+  refresh: () => void;
+}
+
+export const useAdminUI = create<AdminUIState>((set) => ({
+  view: "dashboard",
+  setView: (view) => set({ view }),
+
+  sidebarOpen: false,
+  setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
+
+  selectedOrderId: null,
+  openOrder: (id) => set({ selectedOrderId: id }),
+  closeOrder: () => set({ selectedOrderId: null }),
+
+  selectedProductId: null,
+  openProductEdit: (id) =>
+    set({ selectedProductId: id, productFormOpen: true }),
+  closeProductEdit: () =>
+    set({ selectedProductId: null, productFormOpen: false }),
+
+  productFormOpen: false,
+  setProductFormOpen: (productFormOpen) =>
+    set((s) =>
+      productFormOpen
+        ? { productFormOpen: true }
+        : { productFormOpen: false, selectedProductId: null },
+    ),
+
+  refreshTick: 0,
+  refresh: () => set((s) => ({ refreshTick: s.refreshTick + 1 })),
+}));

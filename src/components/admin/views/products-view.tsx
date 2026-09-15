@@ -1,0 +1,405 @@
+"use client";
+
+import * as React from "react";
+import {
+  ColumnDef,
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type SortingState,
+} from "@tanstack/react-table";
+import {
+  Search,
+  Plus,
+  Pencil,
+  Trash2,
+  Package,
+  Star,
+  Sparkles,
+  Crown,
+} from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
+import Image from "next/image";
+import { Product, Category } from "@/lib/types";
+import { api, stockMeta } from "@/components/admin/lib";
+import { useAdminUI } from "@/lib/store/admin-ui";
+import { formatDA } from "@/lib/format";
+
+export function ProductsView() {
+  const { refreshTick, refresh, setProductFormOpen, openProductEdit } = useAdminUI();
+  const [products, setProducts] = React.useState<Product[]>([]);
+  const [categories, setCategories] = React.useState<Category[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [search, setSearch] = React.useState("");
+  const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
+  const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [deleteId, setDeleteId] = React.useState<string | null>(null);
+
+  const load = React.useCallback(() => {
+    let alive = true;
+    setLoading(true);
+    Promise.all([
+      api<{ products: Product[] }>("/api/products"),
+      api<{ categories: Category[] }>("/api/categories"),
+    ])
+      .then(([p, c]) => {
+        if (!alive) return;
+        setProducts(p.products);
+        setCategories(c.categories);
+      })
+      .catch((e) =>
+        toast.error("Erreur chargement produits", { description: e.message }),
+      )
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  React.useEffect(() => load(), [load, refreshTick]);
+
+  const filtered = React.useMemo(() => {
+    let list = products;
+    if (categoryFilter !== "all") {
+      list = list.filter((p) => p.categoryId === categoryFilter);
+    }
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      list = list.filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          p.sku.toLowerCase().includes(q) ||
+          (p.brand ?? "").toLowerCase().includes(q),
+      );
+    }
+    return list;
+  }, [products, categoryFilter, search]);
+
+  const columns = React.useMemo<ColumnDef<Product>[]>(
+    () => [
+      {
+        id: "product",
+        header: "Produit",
+        cell: ({ row }) => {
+          const p = row.original;
+          const img = p.images?.[0]?.url;
+          return (
+            <div className="flex items-center gap-3">
+              <div className="relative size-12 shrink-0 overflow-hidden rounded-lg border border-border/60 bg-muted">
+                {img ? (
+                  <Image
+                    src={img}
+                    alt={p.name}
+                    fill
+                    sizes="48px"
+                    className="object-cover"
+                  />
+                ) : (
+                  <div className="flex size-full items-center justify-center text-muted-foreground">
+                    <Package className="size-4" />
+                  </div>
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="max-w-[260px] truncate text-sm font-medium text-foreground">
+                  {p.name}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {p.brand ?? "Sans marque"} · {p.sku}
+                </p>
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        id: "category",
+        header: "Catégorie",
+        cell: ({ row }) => (
+          <Badge variant="outline" className="text-[10px]">
+            {row.original.category?.name ?? "—"}
+          </Badge>
+        ),
+      },
+      {
+        id: "price",
+        header: "Prix",
+        cell: ({ row }) => {
+          const p = row.original;
+          return (
+            <div className="flex flex-col">
+              <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
+                {formatDA(p.price)}
+              </span>
+              {p.compareAtPrice ? (
+                <span className="text-[10px] text-muted-foreground line-through">
+                  {formatDA(p.compareAtPrice)}
+                </span>
+              ) : null}
+            </div>
+          );
+        },
+      },
+      {
+        id: "stock",
+        header: "Stock",
+        cell: ({ row }) => {
+          const m = stockMeta(row.original);
+          const qty = row.original.inventory?.quantity ?? 0;
+          return (
+            <div className="flex flex-col gap-0.5">
+              <span className="font-mono text-sm tabular-nums text-foreground">
+                {qty}
+              </span>
+              <Badge variant="outline" className={`text-[10px] w-fit ${m.className}`}>
+                {m.label}
+              </Badge>
+            </div>
+          );
+        },
+      },
+      {
+        id: "flags",
+        header: "Drapeaux",
+        cell: ({ row }) => {
+          const p = row.original;
+          return (
+            <div className="flex flex-wrap gap-1">
+              {p.isFeatured && (
+                <Badge variant="outline" className="gap-1 border-primary/30 bg-primary/10 text-primary text-[10px]">
+                  <Star className="size-2.5" /> Vedette
+                </Badge>
+              )}
+              {p.isBestseller && (
+                <Badge variant="outline" className="gap-1 border-amber-500/30 bg-amber-500/10 text-amber-300 text-[10px]">
+                  <Crown className="size-2.5" /> Top
+                </Badge>
+              )}
+              {p.isNew && (
+                <Badge variant="outline" className="gap-1 border-sky-500/30 bg-sky-500/10 text-sky-300 text-[10px]">
+                  <Sparkles className="size-2.5" /> Nouveau
+                </Badge>
+              )}
+              {!p.isFeatured && !p.isBestseller && !p.isNew && (
+                <span className="text-[10px] text-muted-foreground">—</span>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        id: "actions",
+        header: "",
+        cell: ({ row }) => (
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8 text-muted-foreground hover:text-foreground"
+              onClick={() => openProductEdit(row.original.id)}
+              title="Modifier"
+            >
+              <Pencil className="size-4" />
+            </Button>
+            <AlertDialog
+              open={deleteId === row.original.id}
+              onOpenChange={(o) => !o && setDeleteId(null)}
+            >
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-8 text-muted-foreground hover:bg-dz-red/10 hover:text-dz-red"
+                  title="Supprimer"
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent className="bg-popover">
+                <AlertDialogHeader>
+                  <AlertDialogTitle className="font-display">
+                    Supprimer « {row.original.name} » ?
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Cette action est irréversible. Le produit, ses images et
+                    variantes seront supprimés définitivement.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel className="bg-transparent">
+                    Annuler
+                  </AlertDialogCancel>
+                  <AlertDialogAction
+                    className="bg-dz-red text-white hover:bg-dz-red/90"
+                    onClick={async (e) => {
+                      e.preventDefault();
+                      try {
+                        await api(`/api/products/${row.original.id}`, {
+                          method: "DELETE",
+                        });
+                        toast.success("Produit supprimé");
+                        refresh();
+                      } catch (err: any) {
+                        toast.error("Échec suppression", {
+                          description: err.message,
+                        });
+                      } finally {
+                        setDeleteId(null);
+                      }
+                    }}
+                  >
+                    Supprimer définitivement
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        ),
+      },
+    ],
+    [openProductEdit, refresh, deleteId],
+  );
+
+  const table = useReactTable({
+    data: filtered,
+    columns,
+    state: { sorting, globalFilter: search },
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+  });
+
+  return (
+    <div className="space-y-5">
+      <Card className="glass gap-0 border-border/60 p-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative min-w-[200px] flex-1">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              placeholder="Rechercher un produit…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-9 border-border/60 bg-background/60 pl-9"
+            />
+          </div>
+          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <SelectTrigger className="h-9 w-[200px] border-border/60 bg-background/60">
+              <SelectValue placeholder="Catégorie" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Toutes catégories</SelectItem>
+              {categories.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            onClick={() => setProductFormOpen(true)}
+            className="h-9 bg-primary text-primary-foreground hover:bg-primary/90"
+          >
+            <Plus className="size-4" />
+            Créer un produit
+          </Button>
+        </div>
+      </Card>
+
+      <Card className="glass gap-0 border-border/60 p-0">
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              {table.getHeaderGroups().map((hg) => (
+                <TableRow key={hg.id} className="border-border/60 hover:bg-transparent">
+                  {hg.headers.map((header) => (
+                    <TableHead
+                      key={header.id}
+                      className="h-10 px-4 text-xs uppercase tracking-wider text-muted-foreground"
+                    >
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <TableRow key={i} className="border-border/40">
+                    <TableCell colSpan={columns.length} className="p-3">
+                      <Skeleton className="h-12 w-full" />
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : table.getRowModel().rows.length === 0 ? (
+                <TableRow className="border-border/40">
+                  <TableCell
+                    colSpan={columns.length}
+                    className="p-10 text-center text-sm text-muted-foreground"
+                  >
+                    Aucun produit trouvé.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                table.getRowModel().rows.map((row) => (
+                  <TableRow
+                    key={row.id}
+                    className="border-border/40 transition-colors hover:bg-accent/30"
+                  >
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell key={cell.id} className="px-4 py-3">
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext(),
+                        )}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </Card>
+    </div>
+  );
+}

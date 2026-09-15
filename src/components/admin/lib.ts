@@ -1,0 +1,150 @@
+"use client";
+
+import { Order, Product } from "@/lib/types";
+
+/** Maps order status → {label, color class, dot color}. */
+export const ORDER_STATUS_META: Record<
+  string,
+  { label: string; className: string; dot: string }
+> = {
+  pending: {
+    label: "En attente",
+    className:
+      "border-amber-500/30 bg-amber-500/15 text-amber-300",
+    dot: "bg-amber-400",
+  },
+  confirmed: {
+    label: "Confirmée",
+    className:
+      "border-primary/30 bg-primary/15 text-primary",
+    dot: "bg-primary",
+  },
+  preparing: {
+    label: "En préparation",
+    className:
+      "border-sky-500/30 bg-sky-500/15 text-sky-300",
+    dot: "bg-sky-400",
+  },
+  shipped: {
+    label: "Expédiée",
+    className:
+      "border-violet-500/30 bg-violet-500/15 text-violet-300",
+    dot: "bg-violet-400",
+  },
+  delivered: {
+    label: "Livrée",
+    className:
+      "border-primary/30 bg-primary/15 text-primary",
+    dot: "bg-primary",
+  },
+  cancelled: {
+    label: "Annulée",
+    className:
+      "border-dz-red/40 bg-dz-red/15 text-dz-red",
+    dot: "bg-dz-red",
+  },
+  returned: {
+    label: "Retournée",
+    className:
+      "border-dz-red/40 bg-dz-red/15 text-dz-red",
+    dot: "bg-dz-red",
+  },
+};
+
+export const DELIVERY_STATE_META: Record<string, { label: string; className: string }> = {
+  pending: { label: "En attente", className: "border-muted-foreground/30 bg-muted/30 text-muted-foreground" },
+  created: { label: "Colis créé", className: "border-sky-500/30 bg-sky-500/15 text-sky-300" },
+  picked: { label: "Récupéré", className: "border-violet-500/30 bg-violet-500/15 text-violet-300" },
+  in_transit: { label: "En livraison", className: "border-amber-500/30 bg-amber-500/15 text-amber-300" },
+  delivered: { label: "Livré", className: "border-primary/30 bg-primary/15 text-primary" },
+  returned: { label: "Retourné", className: "border-dz-red/40 bg-dz-red/15 text-dz-red" },
+};
+
+export const CARRIER_META: Record<string, { label: string; className: string; color: string }> = {
+  yalidine: {
+    label: "Yalidine",
+    className: "border-primary/30 bg-primary/15 text-primary",
+    color: "var(--pharma)",
+  },
+  zrexpress: {
+    label: "ZR Express",
+    className: "border-dz-red/40 bg-dz-red/15 text-dz-red",
+    color: "var(--dz-red)",
+  },
+  none: {
+    label: "Aucun",
+    className: "border-muted-foreground/30 bg-muted/30 text-muted-foreground",
+    color: "#71717a",
+  },
+};
+
+export function orderStatusMeta(s: string) {
+  return ORDER_STATUS_META[s] ?? { label: s, className: "border-border bg-muted/30 text-muted-foreground", dot: "bg-muted-foreground" };
+}
+export function deliveryStateMeta(s: string) {
+  return DELIVERY_STATE_META[s] ?? { label: s, className: "border-border bg-muted/30 text-muted-foreground" };
+}
+export function carrierMeta(c: string | null) {
+  return CARRIER_META[c ?? "none"] ?? CARRIER_META.none;
+}
+
+/** Stock status helper. */
+export function stockMeta(p: Product): {
+  status: "rupture" | "critique" | "bas" | "ok";
+  label: string;
+  className: string;
+} {
+  const qty = p.inventory?.quantity ?? 0;
+  const threshold = p.inventory?.lowStockThreshold ?? 15;
+  if (qty === 0)
+    return {
+      status: "rupture",
+      label: "Rupture",
+      className: "border-dz-red/40 bg-dz-red/15 text-dz-red",
+    };
+  if (qty <= 5)
+    return {
+      status: "critique",
+      label: "Critique",
+      className: "border-amber-500/30 bg-amber-500/15 text-amber-300",
+    };
+  if (qty <= threshold)
+    return {
+      status: "bas",
+      label: "Bas",
+      className: "border-yellow-500/30 bg-yellow-500/15 text-yellow-300",
+    };
+  return {
+    status: "ok",
+    label: "OK",
+    className: "border-primary/30 bg-primary/15 text-primary",
+  };
+}
+
+/** Fetch JSON helper. */
+export async function api<T = any>(
+  url: string,
+  init?: RequestInit,
+): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers ?? {}),
+    },
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error((data as any)?.error ?? `Erreur ${res.status}`);
+  }
+  return data as T;
+}
+
+/** Abbreviate large DZD numbers for axes ("12,5 k DA"). */
+export function formatDACompact(n: number): string {
+  if (Math.abs(n) >= 1_000_000)
+    return `${(n / 1_000_000).toFixed(1).replace(".", ",")} M DA`;
+  if (Math.abs(n) >= 1_000)
+    return `${(n / 1_000).toFixed(1).replace(".", ",")} k DA`;
+  return `${Math.round(n)} DA`;
+}

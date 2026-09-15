@@ -1,0 +1,59 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getCarrier, type CarrierCode } from "@/lib/delivery/carriers";
+
+/** POST /api/orders/:id/ship — create a parcel with the selected carrier. */
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const { carrier: carrierCode } = await req.json();
+
+  const order = await db.order.findUnique({
+    where: { id },
+    include: { items: true },
+  });
+  if (!order)
+    return NextResponse.json({ error: "Commande introuvable" }, { status: 404 });
+
+  if (!["yalidine", "zrexpress"].includes(carrierCode)) {
+    return NextResponse.json({ error: "Transporteur invalide" }, { status: 400 });
+  }
+
+  const carrier = getCarrier(carrierCode as CarrierCode);
+  const productLabel = order.items
+    .map((i) => `${i.productName} x${i.quantity}`)
+    .join(", ");
+
+  const result = await carrier.createParcel({
+    reference: order.orderNumber,
+    fullName: order.customerName,
+    phone: order.customerPhone,
+    wilaya: order.wilaya,
+    commune: order.commune,
+    address: order.address,
+    product: productLabel,
+    price: order.total,
+    quantity: order.items.reduce((s, i) => s + i.quantity, 0),
+    note: order.notes,
+  });
+
+  if (result.success) {
+    const updated = await db.order.update({
+      where: { id },
+      data: {
+        carrier: carrierCode,
+        trackingNumber: result.tracking,
+        status: "shipped",
+        deliveryStatus: "created",
+      },
+    });
+    return NextResponse.json({ order: updated, parcel: result });
+  }
+
+  return NextResponse.json(
+    { error: "Échec de création du colis", parcel: result },
+    { status: 500 },
+  );
+}

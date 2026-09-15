@@ -1,0 +1,184 @@
+/** Shared API response types for Pharma DZ. */
+
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  icon: string | null;
+  color: string | null;
+  order: number;
+  image?: string | null;
+  _count?: { products: number };
+}
+
+export interface ColorVariant {
+  id: string;
+  name: string;
+  hex: string;
+  stock: number;
+}
+
+export interface ProductImage {
+  id: string;
+  url: string;
+  alt: string | null;
+  position: number;
+}
+
+export interface Inventory {
+  id: string;
+  quantity: number;
+  reserved: number;
+  lowStockThreshold: number;
+  location: string | null;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  longDescription: string | null;
+  brand: string | null;
+  ingredients: string | null;
+  usage: string | null;
+  price: number;
+  compareAtPrice: number | null;
+  costPrice: number;
+  sku: string;
+  rating: number;
+  reviewCount: number;
+  salesCount: number;
+  isFeatured: boolean;
+  isBestseller: boolean;
+  isNew: boolean;
+  prescriptionRequired: boolean;
+  tags: string;
+  categoryId: string;
+  category?: Category;
+  images: ProductImage[];
+  colors: ColorVariant[];
+  inventory: Inventory | null;
+}
+
+export interface OrderItem {
+  id: string;
+  orderId: string;
+  productId: string;
+  productName: string;
+  productImage: string | null;
+  colorName: string | null;
+  unitPrice: number;
+  quantity: number;
+}
+
+export interface Order {
+  id: string;
+  orderNumber: string;
+  status: string;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string | null;
+  wilaya: string;
+  commune: string;
+  address: string;
+  notes: string | null;
+  subtotal: number;
+  shippingCost: number;
+  discount: number;
+  total: number;
+  paymentMethod: string;
+  carrier: string | null;
+  trackingNumber: string | null;
+  deliveryStatus: string;
+  utmSource: string | null;
+  utmCampaign: string | null;
+  items?: OrderItem[];
+  createdAt: string;
+}
+
+export interface AdminStats {
+  totalProducts: number;
+  totalOrders: number;
+  revenue: number;
+  deliveredRevenue: number;
+  avgOrder: number;
+  lowStockCount: number;
+  pendingOrders: number;
+  stockUnits: number;
+  inventoryValue: number;
+  carrierSplit: Record<string, number>;
+  statusSplit: Record<string, number>;
+  ordersCount30d: number;
+}
+
+export interface SalesPoint {
+  date: string;
+  revenue: number;
+  orders: number;
+  delivered: number;
+}
+
+export interface TopProduct {
+  id: string;
+  name: string;
+  image: string | null;
+  sales: number;
+  revenue: number;
+  price: number;
+}
+
+export interface LowStockProduct {
+  id: string;
+  name: string;
+  sku: string;
+  image: string | null;
+  quantity: number;
+  threshold: number;
+  status: "rupture" | "critique" | "bas";
+}
+
+export interface CampaignInsight {
+  campaignId: string;
+  campaignName: string;
+  date: string;
+  impressions: number;
+  reach: number;
+  clicks: number;
+  spend: number;
+  conversions: number;
+  cpc: number;
+  cpm: number;
+  ctr: number;
+  roas: number;
+}
+
+export interface Wilaya {
+  code: number;
+  name: string;
+  nameAr: string;
+  communes: string[];
+}
+
+export interface CarrierInfo {
+  code: "yalidine" | "zrexpress";
+  name: string;
+  color: string;
+  connected: boolean;
+}
+
+export interface TrackingEvent {
+  status: string;
+  label: string;
+  location?: string;
+  date?: string;
+}
+
+export interface TrackingResult {
+  success: boolean;
+  tracking: string;
+  state: string;
+  history: TrackingEvent[];
+  carrier: string;
+}

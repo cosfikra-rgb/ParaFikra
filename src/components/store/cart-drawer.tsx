@@ -1,0 +1,241 @@
+"use client";
+
+import Image from "next/image";
+import {
+  ShoppingBag,
+  Trash2,
+  Minus,
+  Plus,
+  ArrowRight,
+  Truck,
+  ShieldCheck,
+} from "lucide-react";
+import { useCart } from "@/lib/store/cart";
+import { useUI } from "@/lib/store/ui";
+import { useHydrated } from "@/lib/hooks/use-hydrated";
+import { formatDA } from "@/lib/format";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { ScrollArea } from "@/components/ui/scroll-area";
+
+export function CartDrawer() {
+  const items = useCart((s) => s.items);
+  const isOpen = useCart((s) => s.isOpen);
+  const close = useCart((s) => s.close);
+  const setQty = useCart((s) => s.setQty);
+  const remove = useCart((s) => s.remove);
+  const subtotal = useCart((s) => s.subtotal());
+
+  const setCheckoutOpen = useUI((s) => s.setCheckoutOpen);
+
+  const mounted = useHydrated();
+
+  const goCheckout = () => {
+    if (items.length === 0) return;
+    close();
+    setCheckoutOpen(true);
+  };
+
+  const SHIPPING_THRESHOLD = 6000;
+  const remaining = Math.max(0, SHIPPING_THRESHOLD - subtotal);
+  const progress = Math.min(100, (subtotal / SHIPPING_THRESHOLD) * 100);
+
+  return (
+    <Sheet open={isOpen} onOpenChange={(o) => !o && close()}>
+      <SheetContent
+        side="right"
+        className="flex w-full flex-col gap-0 border-l-border bg-background p-0 sm:max-w-md"
+      >
+        <SheetHeader className="border-b border-border/60 p-5">
+          <SheetTitle className="flex items-center gap-2 font-display text-lg">
+            <ShoppingBag className="size-5 text-primary" />
+            Mon panier
+            {mounted && items.length > 0 && (
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                {items.reduce((n, i) => n + i.quantity, 0)}
+              </span>
+            )}
+          </SheetTitle>
+          <SheetDescription className="sr-only">
+            Articles dans votre panier, prêts à être commandés.
+          </SheetDescription>
+        </SheetHeader>
+
+        {/* Free shipping progress */}
+        {mounted && items.length > 0 && (
+          <div className="border-b border-border/60 bg-muted/30 px-5 py-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-foreground">
+                {remaining > 0 ? (
+                  <>
+                    Plus que{" "}
+                    <span className="text-primary">
+                      {formatDA(remaining)}
+                    </span>{" "}
+                    pour la livraison offerte à Alger
+                  </>
+                ) : (
+                  <span className="text-primary">
+                    Livraison offerte débloquée ! 🎉
+                  </span>
+                )}
+              </span>
+              <span className="text-muted-foreground">
+                {formatDA(SHIPPING_THRESHOLD)}
+              </span>
+            </div>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border/70">
+              <div
+                className="h-full rounded-full gradient-pharma transition-all duration-500"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Items */}
+        {mounted && items.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
+            <div className="grid size-20 place-items-center rounded-full bg-muted">
+              <ShoppingBag className="size-9 text-muted-foreground" />
+            </div>
+            <div>
+              <p className="font-display text-lg text-ink">
+                Votre panier est vide
+              </p>
+              <p className="mt-1 max-w-xs text-sm text-muted-foreground">
+                Parcourez la boutique et ajoutez vos produits parapharmaceutiques
+                préférés.
+              </p>
+            </div>
+            <Button
+              onClick={() => {
+                close();
+                const el = document.querySelector("#boutique");
+                if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+              className="mt-2 h-11 gap-2 rounded-full bg-ink px-6 text-white hover:bg-ink/90"
+            >
+              Découvrir la boutique
+              <ArrowRight className="size-4" />
+            </Button>
+          </div>
+        ) : (
+          <ScrollArea className="flex-1">
+            <ul className="divide-y divide-border/60">
+              {items.map((item) => (
+                <li
+                  key={`${item.productId}-${item.colorName ?? ""}`}
+                  className="flex gap-3 p-4"
+                >
+                  <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted">
+                    <Image
+                      src={item.image}
+                      alt={item.name}
+                      fill
+                      sizes="80px"
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col gap-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="line-clamp-2 text-sm font-medium leading-tight text-foreground">
+                        {item.name}
+                      </h3>
+                      <button
+                        onClick={() => remove(item.productId, item.colorName)}
+                        className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        aria-label="Retirer du panier"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </div>
+                    {item.colorName && (
+                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <span
+                          className="size-3 rounded-full border border-black/10"
+                          style={{ backgroundColor: item.colorHex }}
+                        />
+                        {item.colorName}
+                      </div>
+                    )}
+                    <div className="mt-auto flex items-center justify-between pt-1">
+                      <div className="flex items-center gap-0.5 rounded-full border border-border/70 p-0.5">
+                        <button
+                          onClick={() =>
+                            setQty(item.productId, item.colorName, item.quantity - 1)
+                          }
+                          className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
+                          disabled={item.quantity <= 1}
+                          aria-label="Diminuer"
+                        >
+                          <Minus className="size-3.5" />
+                        </button>
+                        <span className="w-8 text-center text-sm font-semibold tabular-nums">
+                          {item.quantity}
+                        </span>
+                        <button
+                          onClick={() =>
+                            setQty(item.productId, item.colorName, item.quantity + 1)
+                          }
+                          className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
+                          disabled={item.quantity >= item.maxStock}
+                          aria-label="Augmenter"
+                        >
+                          <Plus className="size-3.5" />
+                        </button>
+                      </div>
+                      <span className="text-sm font-semibold text-ink">
+                        {formatDA(item.price * item.quantity)}
+                      </span>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </ScrollArea>
+        )}
+
+        {/* Footer */}
+        {mounted && items.length > 0 && (
+          <div className="border-t border-border/60 p-5">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Sous-total</span>
+              <span className="font-display text-xl font-semibold text-ink">
+                {formatDA(subtotal)}
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Livraison calculée à l&apos;étape suivante
+            </p>
+
+            <Button
+              onClick={goCheckout}
+              size="lg"
+              className="mt-4 h-12 w-full gap-2 rounded-full bg-ink text-white shadow-pharma hover:bg-ink/90"
+            >
+              Passer commande
+              <ArrowRight className="size-4" />
+            </Button>
+
+            <div className="mt-3 flex items-center justify-center gap-4 text-[11px] text-muted-foreground">
+              <span className="inline-flex items-center gap-1">
+                <Truck className="size-3 text-primary" /> 58 wilayas
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <ShieldCheck className="size-3 text-primary" /> Paiement à la livraison
+              </span>
+            </div>
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}

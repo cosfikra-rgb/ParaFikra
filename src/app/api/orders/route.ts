@@ -1,0 +1,155 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+
+export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const status = searchParams.get("status");
+  const carrier = searchParams.get("carrier");
+  const q = searchParams.get("q");
+
+  const where: any = {};
+  if (status && status !== "all") where.status = status;
+  if (carrier && carrier !== "all") where.carrier = carrier;
+  if (q) {
+    where.OR = [
+      { orderNumber: { contains: q } },
+      { customerName: { contains: q } },
+      { customerPhone: { contains: q } },
+      { trackingNumber: { contains: q } },
+    ];
+  }
+
+  const orders = await db.order.findMany({
+    where,
+    orderBy: { createdAt: "desc" },
+    include: { items: true },
+    take: 200,
+  });
+
+  return NextResponse.json({ orders });
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const {
+      customerName,
+      customerPhone,
+      customerEmail,
+      wilaya,
+      commune,
+      address,
+      notes,
+      items,
+      shippingCost,
+      discount,
+      paymentMethod = "cod",
+      carrier,
+      utmSource,
+      utmCampaign,
+      utmAd,
+      fbc,
+      fbp,
+      userAgent,
+    } = body;
+
+    if (!customerName || !customerPhone || !wilaya || !address || !items?.length) {
+      return NextResponse.json(
+        { error: "Champs obligatoires manquants" },
+        { status: 400 },
+      );
+    }
+
+    // Validate products & compute subtotal
+    let subtotal = 0;
+    const itemRows = [];
+    for (const it of items) {
+      const product = await db.product.findUnique({
+        where: { id: it.productId },
+        include: { images: true, inventory: true, colors: true },
+      });
+      if (!product) continue;
+      const qty = Math.max(1, Number(it.quantity) || 1);
+      subtotal += product.price * qty;
+      itemRows.push({
+        productId: product.id,
+        productName: product.name,
+        productImage: product.images[0]?.url ?? null,
+        colorName: it.colorName ?? null,
+        unitPrice: product.price,
+        quantity: qty,
+      });
+      // decrement inventory
+      if (product.inventory) {
+        const newQty = Math.max(0, product.inventory.quantity - qty);
+        await db.inventory.update({
+          where: { id: product.inventory.id },
+          data: { quantity: newQty },
+        });
+        await db.inventoryMovement.create({
+          data: {
+            type: "order",
+            delta: -qty,
+            resultingQty: newQty,
+            reason: "Commande client",
+            inventoryId: product.inventory.id,
+          },
+        });
+      }
+      // increment sales
+      await db.product.update({
+        where: { id: product.id },
+        data: { salesCount: { increment: qty } },
+      });
+    }
+
+    const total = subtotal + (shippingCost ?? 0) - (discount ?? 0);
+    const orderNumber = `PDZ${new Date().getFullYear()}${Date.now().toString().slice(-6)}`;
+
+    const order = await db.order.create({
+      data: {
+        orderNumber,
+        status: "pending",
+        customerName,
+        customerPhone,
+        customerEmail,
+        wilaya,
+        commune,
+        address,
+        notes,
+        subtotal,
+        shippingCost: shippingCost ?? 0,
+        discount: discount ?? 0,
+        total,
+        paymentMethod,
+        carrier: carrier ?? null,
+        utmSource,
+        utmCampaign,
+        utmAd,
+        fbc,
+        fbp,
+        items: { create: itemRows },
+      },
+      include: { items: true },
+    });
+
+    // Fire-and-forget Meta CAPI purchase event
+    try {
+      const { sendPurchaseEvent } = await import("@/lib/meta/ads");
+      sendPurchaseEvent({
+        orderId: order.id,
+        value: total,
+        email: customerEmail,
+        phone: customerPhone,
+        fbp,
+        fbc,
+        userAgent,
+      }).catch(() => {});
+    } catch {}
+
+    return NextResponse.json({ order });
+  } catch (e: any) {
+    console.error(e);
+    return NextResponse.json({ error: e.message }, { status: 500 });
+  }
+}

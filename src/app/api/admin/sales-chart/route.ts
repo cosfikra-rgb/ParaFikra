@@ -1,0 +1,34 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+
+/** GET /api/admin/sales-chart?days=14 — daily revenue & order counts. */
+export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const days = parseInt(searchParams.get("days") ?? "14");
+  const since = new Date(Date.now() - days * 86400000);
+
+  const orders = await db.order.findMany({
+    where: { createdAt: { gte: since } },
+    select: { total: true, status: true, createdAt: true, shippingCost: true, discount: true },
+  });
+
+  const buckets: Record<
+    string,
+    { date: string; revenue: number; orders: number; delivered: number }
+  > = {};
+
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+    buckets[d] = { date: d, revenue: 0, orders: 0, delivered: 0 };
+  }
+
+  for (const o of orders) {
+    const d = o.createdAt.toISOString().slice(0, 10);
+    if (!buckets[d]) continue;
+    buckets[d].revenue += o.total;
+    buckets[d].orders += 1;
+    if (o.status === "delivered") buckets[d].delivered += o.total;
+  }
+
+  return NextResponse.json({ series: Object.values(buckets) });
+}

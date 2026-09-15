@@ -1,0 +1,443 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import {
+  Star,
+  Minus,
+  Plus,
+  ShoppingCart,
+  Truck,
+  ShieldCheck,
+  RotateCcw,
+  Check,
+  Loader2,
+} from "lucide-react";
+import { toast } from "sonner";
+import type { Product } from "@/lib/types";
+import { formatDA } from "@/lib/format";
+import { useCart } from "@/lib/store/cart";
+import { useUI } from "@/lib/store/ui";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselPrevious,
+  CarouselNext,
+  type CarouselApi,
+} from "@/components/ui/carousel";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
+
+export function ProductDetailDialog({
+  productMap,
+}: {
+  productMap: Record<string, Product>;
+}) {
+  const activeId = useUI((s) => s.activeProductId);
+  const openProduct = useUI((s) => s.openProduct);
+
+  const cachedProduct = activeId ? productMap[activeId] : undefined;
+  const [fetchedProduct, setFetchedProduct] = useState<Product | null>(null);
+  const [fetchedId, setFetchedId] = useState<string | null>(null);
+  const [api, setApi] = useState<CarouselApi>();
+  const [selectedColorIdx, setSelectedColorIdx] = useState(0);
+  const [qty, setQty] = useState(1);
+  const [current, setCurrent] = useState(0);
+
+  const add = useCart((s) => s.add);
+
+  // Fetch only when the active product is not in the cached map.
+  // setState calls happen only inside async callbacks (allowed by the linter).
+  useEffect(() => {
+    if (!activeId || cachedProduct) return;
+    let cancelled = false;
+    fetch(`/api/products/${activeId}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled) return;
+        setFetchedProduct((data.product as Product) ?? null);
+        setFetchedId(activeId);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setFetchedProduct(null);
+        setFetchedId(activeId);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeId, cachedProduct]);
+
+  // Loading is derived from activeId vs fetchedId (no setState in effect body).
+  const loading = !!activeId && !cachedProduct && fetchedId !== activeId;
+  const usableFetched = fetchedId === activeId ? fetchedProduct : null;
+
+  // When the dialog closes Radix unmounts the content, so `selectedColorIdx`,
+  // `qty` and `current` all reset to their initial defaults on next open —
+  // no extra reset logic required.
+
+  const product = cachedProduct ?? usableFetched;
+
+  // Track carousel current
+  useEffect(() => {
+    if (!api) return;
+    const onSelect = () => setCurrent(api.selectedScrollSnap());
+    api.on("select", onSelect);
+    return () => {
+      api.off("select", onSelect);
+    };
+  }, [api]);
+
+  const open = !!activeId;
+  const stock = product?.inventory?.quantity ?? 0;
+  const outOfStock = stock === 0;
+  const images = product?.images ?? [];
+  const colors = product?.colors ?? [];
+  const selectedColor = colors[selectedColorIdx];
+
+  const handleAdd = () => {
+    if (!product) return;
+    if (outOfStock) {
+      toast.error("Produit en rupture de stock");
+      return;
+    }
+    add(
+      {
+        productId: product.id,
+        name: product.name,
+        slug: product.slug,
+        image: images[0]?.url ?? "/products/cream-1.jpg",
+        price: product.price,
+        colorName: selectedColor?.name,
+        colorHex: selectedColor?.hex,
+        maxStock: stock,
+      },
+      qty,
+    );
+    toast.success("Ajouté au panier", {
+      description: `${qty} × ${product.name}`,
+    });
+    openProduct(null);
+  };
+
+  const handleClose = () => {
+    openProduct(null);
+    setFetchedProduct(null);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && handleClose()}>
+      <DialogContent
+        showCloseButton
+        className="max-w-5xl gap-0 overflow-hidden rounded-2xl border-border/60 bg-background p-0 sm:max-w-5xl"
+      >
+        <DialogTitle className="sr-only">
+          {product?.name ?? "Détail produit"}
+        </DialogTitle>
+        <DialogDescription className="sr-only">
+          Détails, variantes et ajout au panier
+        </DialogDescription>
+
+        {loading ? (
+          <div className="grid h-[60vh] place-items-center">
+            <Loader2 className="size-7 animate-spin text-primary" />
+          </div>
+        ) : product ? (
+          <div className="grid max-h-[90vh] grid-cols-1 md:grid-cols-2">
+            {/* Left: image carousel */}
+            <div className="relative flex flex-col gap-3 border-b border-border/60 bg-muted/30 p-3 md:border-b-0 md:border-r">
+              <div className="relative aspect-square overflow-hidden rounded-xl bg-background">
+                <Carousel opts={{ loop: true }} setApi={setApi} className="h-full">
+                  <CarouselContent className="ml-0">
+                    {images.map((img, i) => (
+                      <CarouselItem key={img.id ?? i} className="pl-0">
+                        <div className="relative h-full w-full">
+                          <Image
+                            src={img.url}
+                            alt={img.alt ?? product.name}
+                            fill
+                            sizes="(max-width: 768px) 100vw, 50vw"
+                            className="object-cover"
+                          />
+                        </div>
+                      </CarouselItem>
+                    ))}
+                  </CarouselContent>
+                  {images.length > 1 && (
+                    <>
+                      <CarouselPrevious className="-left-2 size-9 rounded-full bg-background/80 shadow-md hover:bg-background" />
+                      <CarouselNext className="-right-2 size-9 rounded-full bg-background/80 shadow-md hover:bg-background" />
+                    </>
+                  )}
+                </Carousel>
+                {/* Badges */}
+                <div className="absolute left-3 top-3 flex flex-col gap-1.5">
+                  {product.compareAtPrice &&
+                    product.compareAtPrice > product.price && (
+                      <Badge className="bg-dz-red text-white">
+                        −
+                        {Math.round(
+                          ((product.compareAtPrice - product.price) /
+                            product.compareAtPrice) *
+                            100,
+                        )}
+                        %
+                      </Badge>
+                    )}
+                  {product.isBestseller && (
+                    <Badge className="bg-ink text-white">Best-seller</Badge>
+                  )}
+                  {product.isNew && (
+                    <Badge className="bg-primary text-primary-foreground">
+                      Nouveau
+                    </Badge>
+                  )}
+                </div>
+                {outOfStock && (
+                  <div className="absolute inset-0 grid place-items-center bg-background/70 backdrop-blur-[2px]">
+                    <span className="rounded-full border border-dz-red/30 bg-background px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-dz-red">
+                      Rupture de stock
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Thumbnails */}
+              {images.length > 1 && (
+                <div className="flex gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {images.map((img, i) => (
+                    <button
+                      key={img.id ?? i}
+                      onClick={() => api?.scrollTo(i)}
+                      className={cn(
+                        "relative size-16 shrink-0 overflow-hidden rounded-lg border-2 transition-colors",
+                        current === i
+                          ? "border-primary"
+                          : "border-transparent opacity-70 hover:opacity-100",
+                      )}
+                      aria-label={`Image ${i + 1}`}
+                    >
+                      <Image
+                        src={img.url}
+                        alt=""
+                        fill
+                        sizes="64px"
+                        className="object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Right: details */}
+            <ScrollArea className="max-h-[90vh]">
+              <div className="flex flex-col gap-5 p-5 sm:p-7">
+                <div>
+                  {product.brand && (
+                    <span className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
+                      {product.brand}
+                    </span>
+                  )}
+                  <h2 className="mt-1 font-display text-2xl font-semibold leading-tight text-ink sm:text-3xl">
+                    {product.name}
+                  </h2>
+
+                  <div className="mt-2 flex items-center gap-3 text-sm text-muted-foreground">
+                    <div className="flex items-center gap-1">
+                      <Star className="size-4 fill-amber-400 text-amber-400" />
+                      <span className="font-medium text-foreground">
+                        {product.rating.toFixed(1)}
+                      </span>
+                    </div>
+                    <span>·</span>
+                    <span>{product.reviewCount} avis</span>
+                    {product.salesCount > 0 && (
+                      <>
+                        <span>·</span>
+                        <span>{product.salesCount} vendus</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-baseline gap-3">
+                  <span className="font-display text-3xl font-semibold text-ink">
+                    {formatDA(product.price)}
+                  </span>
+                  {product.compareAtPrice &&
+                    product.compareAtPrice > product.price && (
+                      <span className="text-sm text-muted-foreground line-through">
+                        {formatDA(product.compareAtPrice)}
+                      </span>
+                    )}
+                </div>
+
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {product.longDescription ?? product.description}
+                </p>
+
+                <Separator />
+
+                {/* Colors */}
+                {colors.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-foreground">
+                        Variante
+                      </span>
+                      {selectedColor && (
+                        <span className="text-xs text-muted-foreground">
+                          {selectedColor.name} · {selectedColor.stock} en stock
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {colors.map((c, i) => (
+                        <button
+                          key={c.id}
+                          onClick={() => setSelectedColorIdx(i)}
+                          disabled={c.stock === 0}
+                          className={cn(
+                            "relative flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                            i === selectedColorIdx
+                              ? "border-primary bg-primary/5 text-foreground"
+                              : "border-border/70 hover:bg-accent",
+                          )}
+                          title={c.name}
+                        >
+                          <span
+                            className="size-3.5 rounded-full border border-black/10"
+                            style={{ backgroundColor: c.hex }}
+                          />
+                          {c.name}
+                          {i === selectedColorIdx && (
+                            <Check className="size-3.5 text-primary" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Quantity + add to cart */}
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <div className="flex items-center justify-between rounded-full border border-border/70 p-1 sm:justify-start">
+                    <button
+                      onClick={() => setQty((q) => Math.max(1, q - 1))}
+                      className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
+                      disabled={qty <= 1}
+                      aria-label="Diminuer la quantité"
+                    >
+                      <Minus className="size-4" />
+                    </button>
+                    <span className="w-10 text-center text-sm font-semibold tabular-nums">
+                      {qty}
+                    </span>
+                    <button
+                      onClick={() =>
+                        setQty((q) => Math.min(stock || 99, q + 1))
+                      }
+                      className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
+                      disabled={qty >= (stock || 99)}
+                      aria-label="Augmenter la quantité"
+                    >
+                      <Plus className="size-4" />
+                    </button>
+                  </div>
+
+                  <Button
+                    onClick={handleAdd}
+                    disabled={outOfStock}
+                    size="lg"
+                    className="h-11 flex-1 gap-2 rounded-full bg-ink text-white shadow-pharma hover:bg-ink/90"
+                  >
+                    <ShoppingCart className="size-4" />
+                    Ajouter au panier
+                  </Button>
+                </div>
+
+                {/* Trust row */}
+                <div className="grid grid-cols-3 gap-2 rounded-xl border border-border/60 bg-muted/30 p-3 text-center">
+                  <div className="flex flex-col items-center gap-1 text-[11px] text-muted-foreground">
+                    <Truck className="size-4 text-primary" />
+                    <span>Livraison 24-48h</span>
+                  </div>
+                  <div className="flex flex-col items-center gap-1 text-[11px] text-muted-foreground">
+                    <ShieldCheck className="size-4 text-primary" />
+                    <span>Authentique</span>
+                  </div>
+                  <div className="flex flex-col items-center gap-1 text-[11px] text-muted-foreground">
+                    <RotateCcw className="size-4 text-primary" />
+                    <span>Retours 7j</span>
+                  </div>
+                </div>
+
+                {/* Details accordion */}
+                {(product.ingredients ||
+                  product.usage ||
+                  product.longDescription) && (
+                  <Accordion
+                    type="multiple"
+                    className="rounded-xl border border-border/60 px-4"
+                  >
+                    {product.longDescription && (
+                      <AccordionItem value="desc">
+                        <AccordionTrigger className="text-sm font-medium">
+                          Description complète
+                        </AccordionTrigger>
+                        <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
+                          {product.longDescription}
+                        </AccordionContent>
+                      </AccordionItem>
+                    )}
+                    {product.ingredients && (
+                      <AccordionItem value="ingredients">
+                        <AccordionTrigger className="text-sm font-medium">
+                          Ingrédients
+                        </AccordionTrigger>
+                        <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
+                          {product.ingredients}
+                        </AccordionContent>
+                      </AccordionItem>
+                    )}
+                    {product.usage && (
+                      <AccordionItem value="usage">
+                        <AccordionTrigger className="text-sm font-medium">
+                          Mode d&apos;emploi
+                        </AccordionTrigger>
+                        <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
+                          {product.usage}
+                        </AccordionContent>
+                      </AccordionItem>
+                    )}
+                  </Accordion>
+                )}
+              </div>
+            </ScrollArea>
+          </div>
+        ) : (
+          <div className="grid h-[40vh] place-items-center">
+            <Loader2 className="size-7 animate-spin text-primary" />
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
