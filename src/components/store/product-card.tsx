@@ -65,10 +65,10 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       transition={{ duration: 0.5, delay: Math.min(index * 0.05, 0.3), ease: [0.22, 1, 0.36, 1] }}
       whileHover={{ y: -6 }}
       onClick={open}
-      className="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-shadow hover:shadow-card-hover"
+      className="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/10 bg-card/50 shadow-sm transition-all duration-300 hover:border-primary/40 hover:bg-card hover:shadow-pharma"
     >
       {/* Image */}
-      <div className="relative aspect-square overflow-hidden bg-muted">
+      <div className="relative aspect-square overflow-hidden bg-muted/40">
         <Image
           src={primaryImage}
           alt={product.images?.[0]?.alt ?? product.name}
@@ -97,7 +97,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         {/* Top-right: bestseller / new */}
         <div className="absolute right-3 top-3 flex flex-col items-end gap-1.5">
           {product.isBestseller && (
-            <Badge className="rounded-full bg-ink px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-white shadow-sm">
+            <Badge className="rounded-full bg-foreground px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-background shadow-sm">
               Best-seller
             </Badge>
           )}
@@ -118,12 +118,12 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         )}
 
         {/* Quick add (desktop hover) */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex translate-y-3 justify-center opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex translate-y-3 justify-center p-2 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
           <Button
             onClick={quickAdd}
             disabled={outOfStock}
             size="sm"
-            className="pointer-events-auto h-9 gap-1.5 rounded-full bg-ink px-4 text-xs font-medium text-white shadow-pharma hover:bg-ink/90"
+            className="pointer-events-auto h-9 gap-1.5 rounded-full gradient-pharma px-4 text-xs font-medium text-white shadow-pharma hover:opacity-90"
           >
             <ShoppingBag className="size-3.5" />
             Ajout rapide
@@ -156,13 +156,13 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
 
         {/* Price */}
         <div className="mt-1 flex items-end justify-between gap-2 pt-1">
-          <div className="flex items-baseline gap-2">
-            <span className="font-display text-lg font-semibold text-foreground">
+          <div className="flex flex-col gap-0.5">
+            <span className="font-display text-base font-semibold text-foreground sm:text-lg">
               {formatDA(product.price)}
             </span>
             {product.compareAtPrice &&
               product.compareAtPrice > product.price && (
-                <span className="text-xs text-muted-foreground line-through">
+                <span className="text-[11px] text-muted-foreground line-through">
                   {formatDA(product.compareAtPrice)}
                 </span>
               )}
@@ -173,7 +173,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             size="icon"
             variant="ghost"
             className={cn(
-              "size-9 rounded-full text-primary hover:bg-primary hover:text-primary-foreground",
+              "size-9 shrink-0 rounded-full text-primary hover:bg-primary hover:text-primary-foreground",
               outOfStock && "pointer-events-none opacity-30",
             )}
             aria-label="Ajouter au panier"

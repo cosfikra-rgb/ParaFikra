@@ -58,7 +58,7 @@ export function Header() {
     <header
       className={`sticky top-0 z-40 w-full transition-all duration-300 ${
         scrolled
-          ? "glass-strong border-b border-border/60 shadow-sm"
+          ? "glass-strong border-b border-white/10 shadow-sm"
           : "bg-transparent"
       }`}
     >
@@ -77,7 +77,7 @@ export function Header() {
             <Plus className="size-5 rotate-45" strokeWidth={3} />
           </span>
           <span className="hidden flex-col leading-none sm:flex">
-            <span className="font-display text-lg font-semibold tracking-tight text-ink">
+            <span className="font-display text-lg font-semibold tracking-tight text-foreground">
               Pharma DZ
             </span>
             <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
@@ -107,7 +107,7 @@ export function Header() {
             onFocus={handleSearchFocus}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Rechercher un produit…"
-            className="h-9 rounded-full border-border/70 bg-background/70 pl-9 pr-3 text-sm shadow-inner focus-visible:ring-primary/30"
+            className="h-9 rounded-full border-white/10 bg-white/5 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-primary/30"
             aria-label="Rechercher un produit"
           />
         </div>
@@ -155,7 +155,7 @@ export function Header() {
       </div>
 
       {/* Mobile search row */}
-      <div className="border-t border-border/50 px-4 pb-3 pt-2 md:hidden">
+      <div className="border-t border-white/10 px-4 pb-3 pt-2 md:hidden">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -163,7 +163,7 @@ export function Header() {
             onFocus={handleSearchFocus}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Rechercher un produit…"
-            className="h-9 rounded-full pl-9 pr-3 text-sm"
+            className="h-9 rounded-full border-white/10 bg-white/5 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground"
             aria-label="Rechercher un produit"
           />
         </div>
@@ -212,7 +212,7 @@ export function Header() {
               </Link>
             </Button>
             <p className="mt-3 text-center text-[11px] text-muted-foreground">
-              Livraison 58 wilayas · Paiement à la livraison
+              Livraison disponible partout en Algérie
             </p>
           </div>
         </SheetContent>

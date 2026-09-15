@@ -1,0 +1,850 @@
+     1→"use client";
+     2→
+     3→import { useEffect, useState, useCallback } from "react";
+     4→import Image from "next/image";
+     5→import {
+     6→  Check,
+     7→  ChevronRight,
+     8→  ChevronLeft,
+     9→  Truck,
+    10→  Banknote,
+    11→  MapPin,
+    12→  User,
+    13→  Phone,
+    14→  Mail,
+    15→  StickyNote,
+    16→  Loader2,
+    17→  PartyPopper,
+    18→  ShieldCheck,
+    19→  Copy,
+    20→  Home,
+    21→} from "lucide-react";
+    22→import { toast } from "sonner";
+    23→import type { Wilaya, Order } from "@/lib/types";
+    24→import { useCart } from "@/lib/store/cart";
+    25→import { useUI } from "@/lib/store/ui";
+    26→import { formatDA } from "@/lib/format";
+    27→import {
+    28→  Dialog,
+    29→  DialogContent,
+    30→  DialogTitle,
+    31→  DialogDescription,
+    32→} from "@/components/ui/dialog";
+    33→import { Button } from "@/components/ui/button";
+    34→import { Input } from "@/components/ui/input";
+    35→import { Label } from "@/components/ui/label";
+    36→import { Textarea } from "@/components/ui/textarea";
+    37→import { Badge } from "@/components/ui/badge";
+    38→import { Separator } from "@/components/ui/separator";
+    39→import { ScrollArea } from "@/components/ui/scroll-area";
+    40→import {
+    41→  Select,
+    42→  SelectContent,
+    43→  SelectItem,
+    44→  SelectTrigger,
+    45→  SelectValue,
+    46→} from "@/components/ui/select";
+    47→import {
+    48→  RadioGroup,
+    49→  RadioGroupItem,
+    50→} from "@/components/ui/radio-group";
+    51→import { cn } from "@/lib/utils";
+    52→
+    53→interface CarrierFee {
+    54→  carrier: string;
+    55→  name: string;
+    56→  home: number;
+    57→  stopdesk: number;
+    58→}
+    59→
+    60→interface FeesResponse {
+    61→  wilaya: string;
+    62→  code: number;
+    63→  fees: { home: number; stopdesk: number };
+    64→  carriers: CarrierFee[];
+    65→}
+    66→
+    67→type Step = 1 | 2 | 3;
+    68→
+    69→const STEPS: { num: Step; label: string; icon: typeof User }[] = [
+    70→  { num: 1, label: "Livraison", icon: MapPin },
+    71→  { num: 2, label: "Paiement", icon: Banknote },
+    72→  { num: 3, label: "Confirmation", icon: Check },
+    73→];
+    74→
+    75→const COUPON_CODE = "DZ10";
+    76→const COUPON_RATE = 0.1;
+    77→
+    78→export function CheckoutDialog() {
+    79→  const open = useUI((s) => s.checkoutOpen);
+    80→  const setOpen = useUI((s) => s.setCheckoutOpen);
+    81→
+    82→  const items = useCart((s) => s.items);
+    83→  const subtotal = useCart((s) => s.subtotal());
+    84→  const clear = useCart((s) => s.clear);
+    85→
+    86→  const [step, setStep] = useState<Step>(1);
+    87→  const [wilayas, setWilayas] = useState<Wilaya[]>([]);
+    88→
+    89→  // Form state
+    90→  const [customerName, setCustomerName] = useState("");
+    91→  const [customerPhone, setCustomerPhone] = useState("");
+    92→  const [customerEmail, setCustomerEmail] = useState("");
+    93→  const [wilaya, setWilaya] = useState("");
+    94→  const [commune, setCommune] = useState("");
+    95→  const [address, setAddress] = useState("");
+    96→  const [notes, setNotes] = useState("");
+    97→  const [coupon, setCoupon] = useState("");
+    98→  const [couponApplied, setCouponApplied] = useState(false);
+    99→
+   100→  // Step 2 state
+   101→  const [fees, setFees] = useState<FeesResponse | null>(null);
+   102→  const [feesLoading, setFeesLoading] = useState(false);
+   103→  const [selectedCarrier, setSelectedCarrier] = useState<string>("");
+   104→  const [deliveryMode, setDeliveryMode] = useState<"home" | "stopdesk">("home");
+   105→
+   106→  // Step 3 state
+   107→  const [submitting, setSubmitting] = useState(false);
+   108→  const [order, setOrder] = useState<Order | null>(null);
+   109→
+   110→  // Reset on close
+   111→  useEffect(() => {
+   112→    if (!open) {
+   113→      // Small delay so closing animation isn't janky
+   114→      const t = setTimeout(() => {
+   115→        if (!open) {
+   116→          setStep(1);
+   117→          setOrder(null);
+   118→          setFees(null);
+   119→          setSelectedCarrier("");
+   120→          setDeliveryMode("home");
+   121→        }
+   122→      }, 300);
+   123→      return () => clearTimeout(t);
+   124→    }
+   125→  }, [open]);
+   126→
+   127→  // Fetch wilayas on mount
+   128→  useEffect(() => {
+   129→    if (wilayas.length === 0) {
+   130→      fetch("/api/wilayas")
+   131→        .then((r) => r.json())
+   132→        .then((d) => setWilayas(d.wilayas ?? []))
+   133→        .catch(() => {});
+   134→    }
+   135→  }, [wilayas.length]);
+   136→
+   137→  const selectedWilaya = wilayas.find((w) => w.name === wilaya);
+   138→  const communes = selectedWilaya?.communes ?? [];
+   139→
+   140→  // Fetch delivery fees when wilaya changes
+   141→  const fetchFees = useCallback(async () => {
+   142→    if (!wilaya) return;
+   143→    setFeesLoading(true);
+   144→    try {
+   145→      const res = await fetch("/api/delivery/fees", {
+   146→        method: "POST",
+   147→        headers: { "Content-Type": "application/json" },
+   148→        body: JSON.stringify({ wilaya }),
+   149→      });
+   150→      const data = (await res.json()) as FeesResponse;
+   151→      setFees(data);
+   152→      // Pre-select first carrier with home option
+   153→      const first = data.carriers?.[0];
+   154→      if (first) {
+   155→        setSelectedCarrier(first.carrier);
+   156→        setDeliveryMode(first.home > 0 ? "home" : "stopdesk");
+   157→      }
+   158→    } catch {
+   159→      toast.error("Impossible de récupérer les frais de livraison");
+   160→    } finally {
+   161→      setFeesLoading(false);
+   162→    }
+   163→  }, [wilaya]);
+   164→
+   165→  // Step 1 validation
+   166→  const step1Valid =
+   167→    customerName.trim().length >= 3 &&
+   168→    /^0?[5-7]\d{8}$/.test(customerPhone.replace(/\s/g, "")) &&
+   169→    wilaya &&
+   170→    commune &&
+   171→    address.trim().length >= 5;
+   172→
+   173→  const discount = couponApplied ? Math.round(subtotal * COUPON_RATE) : 0;
+   174→  const shippingCost = fees
+   175→    ? fees.carriers.find((c) => c.carrier === selectedCarrier)?.[
+   176→        deliveryMode
+   177→      ] ?? fees.fees[deliveryMode]
+   178→    : 0;
+   179→  const total = Math.max(0, subtotal - discount) + shippingCost;
+   180→
+   181→  const goToStep2 = async () => {
+   182→    if (!step1Valid) {
+   183→      toast.error("Veuillez remplir tous les champs obligatoires");
+   184→      return;
+   185→    }
+   186→    setStep(2);
+   187→    await fetchFees();
+   188→  };
+   189→
+   190→  const applyCoupon = () => {
+   191→    if (coupon.trim().toUpperCase() === COUPON_CODE) {
+   192→      setCouponApplied(true);
+   193→      toast.success("Code promo appliqué", {
+   194→        description: `−${Math.round(COUPON_RATE * 100)}% sur votre commande`,
+   195→      });
+   196→    } else {
+   197→      toast.error("Code promo invalide");
+   198→      setCouponApplied(false);
+   199→    }
+   200→  };
+   201→
+   202→  const submitOrder = async () => {
+   203→    setSubmitting(true);
+   204→    try {
+   205→      const body = {
+   206→        customerName,
+   207→        customerPhone: customerPhone.replace(/\s/g, ""),
+   208→        customerEmail: customerEmail || null,
+   209→        wilaya,
+   210→        commune,
+   211→        address,
+   212→        notes: notes || null,
+   213→        items: items.map((i) => ({
+   214→          productId: i.productId,
+   215→          quantity: i.quantity,
+   216→          colorName: i.colorName ?? null,
+   217→        })),
+   218→        shippingCost,
+   219→        discount,
+   220→        paymentMethod: "cod",
+   221→        carrier: selectedCarrier || null,
+   222→        utmSource: "storefront",
+   223→        utmCampaign: "DZ10",
+   224→        fbp: typeof document !== "undefined" ? getCookie("_fbp") : null,
+   225→        fbc: typeof document !== "undefined" ? getCookie("_fbc") : null,
+   226→        userAgent:
+   227→          typeof navigator !== "undefined" ? navigator.userAgent : null,
+   228→      };
+   229→      const res = await fetch("/api/orders", {
+   230→        method: "POST",
+   231→        headers: { "Content-Type": "application/json" },
+   232→        body: JSON.stringify(body),
+   233→      });
+   234→      const data = await res.json();
+   235→      if (!res.ok) throw new Error(data.error || "Erreur de commande");
+   236→      setOrder(data.order as Order);
+   237→      setStep(3);
+   238→      clear();
+   239→      toast.success("Commande confirmée !", {
+   240→        description: `N° ${data.order.orderNumber}`,
+   241→      });
+   242→    } catch (e: any) {
+   243→      toast.error("Échec de la commande", {
+   244→        description: e.message,
+   245→      });
+   246→    } finally {
+   247→      setSubmitting(false);
+   248→    }
+   249→  };
+   250→
+   251→  const carrierLabel = (code: string) => {
+   252→    if (code === "zrexpress") return "ZR Express";
+   253→    if (code === "yalidine") return "Yalidine";
+   254→    return code;
+   255→  };
+   256→
+   257→  return (
+   258→    <Dialog open={open} onOpenChange={(o) => !o && setOpen(false)}>
+   259→      <DialogContent
+   260→        showCloseButton
+   261→        className="max-h-[92vh] max-w-3xl gap-0 overflow-hidden rounded-2xl border-border/60 bg-background p-0"
+   262→      >
+   263→        <DialogTitle className="sr-only">Commander</DialogTitle>
+   264→        <DialogDescription className="sr-only">
+   265→          Finalisez votre commande en quelques étapes
+   266→        </DialogDescription>
+   267→
+   268→        {/* Stepper header */}
+   269→        <div className="border-b border-border/60 px-5 py-4 sm:px-7">
+   270→          <div className="flex items-center justify-between">
+   271→            {STEPS.map((s, i) => {
+   272→              const isActive = step === s.num;
+   273→              const isDone = step > s.num;
+   274→              return (
+   275→                <div key={s.num} className="flex flex-1 items-center">
+   276→                  <div className="flex flex-col items-center gap-1.5">
+   277→                    <div
+   278→                      className={cn(
+   279→                        "grid size-9 place-items-center rounded-full border-2 text-sm font-semibold transition-colors",
+   280→                        isDone
+   281→                          ? "border-primary bg-primary text-primary-foreground"
+   282→                          : isActive
+   283→                            ? "border-primary bg-primary/10 text-primary"
+   284→                            : "border-border bg-background text-muted-foreground",
+   285→                      )}
+   286→                    >
+   287→                      {isDone ? <Check className="size-4" /> : s.num}
+   288→                    </div>
+   289→                    <span
+   290→                      className={cn(
+   291→                        "text-[10px] font-medium uppercase tracking-wider sm:text-xs",
+   292→                        isActive
+   293→                          ? "text-foreground"
+   294→                          : "text-muted-foreground",
+   295→                      )}
+   296→                    >
+   297→                      {s.label}
+   298→                    </span>
+   299→                  </div>
+   300→                  {i < STEPS.length - 1 && (
+   301→                    <div
+   302→                      className={cn(
+   303→                        "mx-2 h-px flex-1 sm:mx-3",
+   304→                        step > s.num ? "bg-primary" : "bg-border",
+   305→                      )}
+   306→                    />
+   307→                  )}
+   308→                </div>
+   309→              );
+   310→            })}
+   311→          </div>
+   312→        </div>
+   313→
+   314→        <ScrollArea className="max-h-[70vh]">
+   315→          <div className="p-5 sm:p-7">
+   316→            {/* STEP 1 — Livraison */}
+   317→            {step === 1 && (
+   318→              <div className="flex flex-col gap-5">
+   319→                <div>
+   320→                  <h2 className="font-display text-xl font-semibold text-ink">
+   321→                    Coordonnées de livraison
+   322→                  </h2>
+   323→                  <p className="text-sm text-muted-foreground">
+   324→                    Renseignez vos informations pour livrer votre commande.
+   325→                  </p>
+   326→                </div>
+   327→
+   328→                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+   329→                  <Field
+   330→                    label="Nom complet"
+   331→                    icon={User}
+   332→                    required
+   333→                  >
+   334→                    <Input
+   335→                      value={customerName}
+   336→                      onChange={(e) => setCustomerName(e.target.value)}
+   337→                      placeholder="Ex. Amina Benali"
+   338→                      className="h-11"
+   339→                    />
+   340→                  </Field>
+   341→                  <Field label="Téléphone" icon={Phone} required>
+   342→                    <Input
+   343→                      value={customerPhone}
+   344→                      onChange={(e) => setCustomerPhone(e.target.value)}
+   345→                      placeholder="Ex. 0555 12 34 56"
+   346→                      inputMode="tel"
+   347→                      className="h-11"
+   348→                    />
+   349→                  </Field>
+   350→                  <Field label="E-mail (optionnel)" icon={Mail}>
+   351→                    <Input
+   352→                      value={customerEmail}
+   353→                      onChange={(e) => setCustomerEmail(e.target.value)}
+   354→                      placeholder="amina@exemple.dz"
+   355→                      type="email"
+   356→                      className="h-11"
+   357→                    />
+   358→                  </Field>
+   359→                  <Field label="Wilaya" icon={MapPin} required>
+   360→                    <Select value={wilaya} onValueChange={(v) => { setWilaya(v); setCommune(""); }}>
+   361→                      <SelectTrigger className="h-11 w-full">
+   362→                        <SelectValue placeholder="Choisir une wilaya" />
+   363→                      </SelectTrigger>
+   364→                      <SelectContent>
+   365→                        {wilayas.map((w) => (
+   366→                          <SelectItem key={w.code} value={w.name}>
+   367→                            {w.code.toString().padStart(2, "0")} · {w.name}
+   368→                          </SelectItem>
+   369→                        ))}
+   370→                      </SelectContent>
+   371→                    </Select>
+   372→                  </Field>
+   373→                  <Field label="Commune" required>
+   374→                    <Select
+   375→                      value={commune}
+   376→                      onValueChange={setCommune}
+   377→                      disabled={!wilaya}
+   378→                    >
+   379→                      <SelectTrigger className="h-11 w-full">
+   380→                        <SelectValue
+   381→                          placeholder={
+   382→                            wilaya ? "Choisir une commune" : "Sélectionnez une wilaya"
+   383→                          }
+   384→                        />
+   385→                      </SelectTrigger>
+   386→                      <SelectContent>
+   387→                        {communes.map((c) => (
+   388→                          <SelectItem key={c} value={c}>
+   389→                            {c}
+   390→                          </SelectItem>
+   391→                        ))}
+   392→                      </SelectContent>
+   393→                    </Select>
+   394→                  </Field>
+   395→                  <Field label="Adresse" required>
+   396→                    <Input
+   397→                      value={address}
+   398→                      onChange={(e) => setAddress(e.target.value)}
+   399→                      placeholder="Rue, n°, quartier…"
+   400→                      className="h-11"
+   401→                    />
+   402→                  </Field>
+   403→                </div>
+   404→
+   405→                <Field label="Notes de commande (optionnel)" icon={StickyNote}>
+   406→                  <Textarea
+   407→                    value={notes}
+   408→                    onChange={(e) => setNotes(e.target.value)}
+   409→                    placeholder="Instructions de livraison, code d'accès, horaires…"
+   410→                    rows={2}
+   411→                  />
+   412→                </Field>
+   413→
+   414→                <OrderSummary
+   415→                  items={items}
+   416→                  subtotal={subtotal}
+   417→                  discount={discount}
+   418→                  coupon={coupon}
+   419→                  setCoupon={setCoupon}
+   420→                  couponApplied={couponApplied}
+   421→                  applyCoupon={applyCoupon}
+   422→                  shippingCost={null}
+   423→                  total={null}
+   424→                />
+   425→
+   426→                <div className="flex items-center justify-between gap-3 pt-2">
+   427→                  <Button
+   428→                    variant="ghost"
+   429→                    onClick={() => setOpen(false)}
+   430→                    className="rounded-full"
+   431→                  >
+   432→                    Continuer mes achats
+   433→                  </Button>
+   434→                  <Button
+   435→                    onClick={goToStep2}
+   436→                    disabled={!step1Valid}
+   437→                    size="lg"
+   438→                    className="h-12 gap-2 rounded-full bg-ink px-6 text-white shadow-pharma hover:bg-ink/90"
+   439→                  >
+   440→                    Continuer
+   441→                    <ChevronRight className="size-4" />
+   442→                  </Button>
+   443→                </div>
+   444→              </div>
+   445→            )}
+   446→
+   447→            {/* STEP 2 — Livraison & paiement */}
+   448→            {step === 2 && (
+   449→              <div className="flex flex-col gap-5">
+   450→                <div>
+   451→                  <h2 className="font-display text-xl font-semibold text-ink">
+   452→                    Mode de livraison & paiement
+   453→                  </h2>
+   454→                  <p className="text-sm text-muted-foreground">
+   455→                    Choisissez votre transporteur et le mode de réception.
+   456→                  </p>
+   457→                </div>
+   458→
+   459→                {/* Carrier options */}
+   460→                {feesLoading ? (
+   461→                  <div className="grid place-items-center py-10 text-sm text-muted-foreground">
+   462→                    <Loader2 className="size-6 animate-spin text-primary" />
+   463→                    <span className="mt-2">Calcul des frais…</span>
+   464→                  </div>
+   465→                ) : fees ? (
+   466→                  <div className="flex flex-col gap-3">
+   467→                    {fees.carriers.map((c) => (
+   468→                      <div
+   469→                        key={c.carrier}
+   470→                        className={cn(
+   471→                          "rounded-2xl border p-4 transition-colors",
+   472→                          selectedCarrier === c.carrier
+   473→                            ? "border-primary bg-primary/5"
+   474→                            : "border-border/70 hover:border-primary/40",
+   475→                        )}
+   476→                      >
+   477→                        <div className="flex items-center justify-between">
+   478→                          <div className="flex items-center gap-3">
+   479→                            <div className="grid size-10 place-items-center rounded-xl gradient-pharma text-white">
+   480→                              <Truck className="size-5" />
+   481→                            </div>
+   482→                            <div>
+   483→                              <p className="font-display text-base font-semibold text-ink">
+   484→                                {c.name}
+   485→                              </p>
+   486→                              <p className="text-xs text-muted-foreground">
+   487→                                Livraison 24-72h
+   488→                              </p>
+   489→                            </div>
+   490→                          </div>
+   491→                          <RadioGroup
+   492→                            value={selectedCarrier === c.carrier ? "on" : "off"}
+   493→                            onValueChange={() => setSelectedCarrier(c.carrier)}
+   494→                            className="flex"
+   495→                          >
+   496→                            <RadioGroupItem value="on" id={`c-${c.carrier}`} />
+   497→                          </RadioGroup>
+   498→                        </div>
+   499→
+   500→                        {selectedCarrier === c.carrier && (
+   501→                          <div className="mt-3 grid grid-cols-2 gap-2">
+   502→                            <DeliveryModeOption
+   503→                              mode="home"
+   504→                              label="À domicile"
+   505→                              price={c.home}
+   506→                              selected={deliveryMode === "home"}
+   507→                              onSelect={() => setDeliveryMode("home")}
+   508→                            />
+   509→                            <DeliveryModeOption
+   510→                              mode="stopdesk"
+   511→                              label="Stop desk"
+   512→                              price={c.stopdesk}
+   513→                              selected={deliveryMode === "stopdesk"}
+   514→                              onSelect={() => setDeliveryMode("stopdesk")}
+   515→                            />
+   516→                          </div>
+   517→                        )}
+   518→                      </div>
+   519→                    ))}
+   520→                  </div>
+   521→                ) : (
+   522→                  <p className="text-sm text-muted-foreground">
+   523→                    Sélectionnez une wilaya à l&apos;étape précédente.
+   524→                  </p>
+   525→                )}
+   526→
+   527→                {/* Payment method */}
+   528→                <div className="rounded-2xl border border-border/70 p-4">
+   529→                  <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+   530→                    Paiement
+   531→                  </p>
+   532→                  <div className="flex items-center gap-3 rounded-xl border-2 border-primary bg-primary/5 p-3">
+   533→                    <Banknote className="size-5 text-primary" />
+   534→                    <div className="flex-1">
+   535→                      <p className="text-sm font-medium text-foreground">
+   536→                        Paiement à la livraison (COD)
+   537→                      </p>
+   538→                      <p className="text-xs text-muted-foreground">
+   539→                        Payez en espèces au livreur à la réception
+   540→                      </p>
+   541→                    </div>
+   542→                    <Check className="size-5 text-primary" />
+   543→                  </div>
+   544→                </div>
+   545→
+   546→                <OrderSummary
+   547→                  items={items}
+   548→                  subtotal={subtotal}
+   549→                  discount={discount}
+   550→                  coupon={coupon}
+   551→                  setCoupon={setCoupon}
+   552→                  couponApplied={couponApplied}
+   553→                  applyCoupon={applyCoupon}
+   554→                  shippingCost={shippingCost}
+   555→                  total={total}
+   556→                />
+   557→
+   558→                <div className="flex items-center justify-between gap-3 pt-2">
+   559→                  <Button
+   560→                    variant="ghost"
+   561→                    onClick={() => setStep(1)}
+   562→                    className="rounded-full"
+   563→                  >
+   564→                    <ChevronLeft className="size-4" />
+   565→                    Retour
+   566→                  </Button>
+   567→                  <Button
+   568→                    onClick={submitOrder}
+   569→                    disabled={submitting || !selectedCarrier}
+   570→                    size="lg"
+   571→                    className="h-12 gap-2 rounded-full bg-ink px-6 text-white shadow-pharma hover:bg-ink/90"
+   572→                  >
+   573→                    {submitting ? (
+   574→                      <Loader2 className="size-4 animate-spin" />
+   575→                    ) : (
+   576→                      <ShieldCheck className="size-4" />
+   577→                    )}
+   578→                    {submitting ? "Traitement…" : `Commander · ${formatDA(total)}`}
+   579→                  </Button>
+   580→                </div>
+   581→              </div>
+   582→            )}
+   583→
+   584→            {/* STEP 3 — Confirmation */}
+   585→            {step === 3 && order && (
+   586→              <div className="flex flex-col items-center gap-5 py-6 text-center">
+   587→                <div className="grid size-20 place-items-center rounded-full bg-primary/10 text-primary">
+   588→                  <PartyPopper className="size-10" />
+   589→                </div>
+   590→                <div>
+   591→                  <h2 className="font-display text-2xl font-semibold text-ink sm:text-3xl">
+   592→                    Merci pour votre commande !
+   593→                  </h2>
+   594→                  <p className="mt-2 max-w-md text-sm text-muted-foreground">
+   595→                    Votre commande a bien été enregistrée. Notre équipe vous
+   596→                    contactera sous peu pour confirmer la livraison.
+   597→                  </p>
+   598→                </div>
+   599→
+   600→                <div className="w-full max-w-sm rounded-2xl border border-border/70 bg-muted/30 p-5">
+   601→                  <p className="text-xs uppercase tracking-wider text-muted-foreground">
+   602→                    Numéro de commande
+   603→                  </p>
+   604→                  <div className="mt-1 flex items-center justify-center gap-2">
+   605→                    <span className="font-display text-xl font-semibold text-ink">
+   606→                      {order.orderNumber}
+   607→                    </span>
+   608→                    <button
+   609→                      onClick={() => {
+   610→                        navigator.clipboard?.writeText(order.orderNumber);
+   611→                        toast.success("Numéro copié");
+   612→                      }}
+   613→                      className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+   614→                      aria-label="Copier le numéro"
+   615→                    >
+   616→                      <Copy className="size-4" />
+   617→                    </button>
+   618→                  </div>
+   619→                  <Separator className="my-4" />
+   620→                  <dl className="space-y-2 text-sm">
+   621→                    <div className="flex justify-between">
+   622→                      <dt className="text-muted-foreground">Transporteur</dt>
+   623→                      <dd className="font-medium text-foreground">
+   624→                        {carrierLabel(order.carrier ?? "")}
+   625→                      </dd>
+   626→                    </div>
+   627→                    <div className="flex justify-between">
+   628→                      <dt className="text-muted-foreground">Wilaya</dt>
+   629→                      <dd className="font-medium text-foreground">{order.wilaya}</dd>
+   630→                    </div>
+   631→                    <div className="flex justify-between">
+   632→                      <dt className="text-muted-foreground">Total</dt>
+   633→                      <dd className="font-display text-base font-semibold text-ink">
+   634→                        {formatDA(order.total)}
+   635→                      </dd>
+   636→                    </div>
+   637→                  </dl>
+   638→                </div>
+   639→
+   640→                <p className="flex items-center gap-2 text-xs text-muted-foreground">
+   641→                  <Phone className="size-3.5 text-primary" />
+   642→                  Vous recevrez un SMS avec le suivi{" "}
+   643→                  {carrierLabel(order.carrier ?? "")} sous 24h.
+   644→                </p>
+   645→
+   646→                <Button
+   647→                  onClick={() => setOpen(false)}
+   648→                  size="lg"
+   649→                  className="mt-2 h-12 gap-2 rounded-full bg-ink px-7 text-white shadow-pharma hover:bg-ink/90"
+   650→                >
+   651→                  <Home className="size-4" />
+   652→                  Retour à la boutique
+   653→                </Button>
+   654→              </div>
+   655→            )}
+   656→          </div>
+   657→        </ScrollArea>
+   658→      </DialogContent>
+   659→    </Dialog>
+   660→  );
+   661→}
+   662→
+   663→/* ---------------- Helpers ---------------- */
+   664→
+   665→function getCookie(name: string): string | null {
+   666→  if (typeof document === "undefined") return null;
+   667→  const match = document.cookie.match(
+   668→    new RegExp("(?:^|; )" + name.replace(/([.$?*|{}()[\]\\/+^])/g, "\\$1") + "=([^;]*)"),
+   669→  );
+   670→  return match ? decodeURIComponent(match[1]) : null;
+   671→}
+   672→
+   673→function Field({
+   674→  label,
+   675→  icon: Icon,
+   676→  required,
+   677→  children,
+   678→}: {
+   679→  label: string;
+   680→  icon?: typeof User;
+   681→  required?: boolean;
+   682→  children: React.ReactNode;
+   683→}) {
+   684→  return (
+   685→    <div className="flex flex-col gap-1.5">
+   686→      <Label className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+   687→        {Icon && <Icon className="size-3.5 text-muted-foreground" />}
+   688→        {label}
+   689→        {required && <span className="text-dz-red">*</span>}
+   690→      </Label>
+   691→      {children}
+   692→    </div>
+   693→  );
+   694→}
+   695→
+   696→function DeliveryModeOption({
+   697→  label,
+   698→  price,
+   699→  selected,
+   700→  onSelect,
+   701→}: {
+   702→  mode: "home" | "stopdesk";
+   703→  label: string;
+   704→  price: number;
+   705→  selected: boolean;
+   706→  onSelect: () => void;
+   707→}) {
+   708→  return (
+   709→    <button
+   710→      onClick={onSelect}
+   711→      className={cn(
+   712→        "flex items-center justify-between rounded-xl border-2 px-3 py-2.5 text-left transition-colors",
+   713→        selected
+   714→          ? "border-primary bg-primary/5"
+   715→          : "border-border/70 hover:border-primary/40",
+   716→      )}
+   717→    >
+   718→      <span className="text-xs font-medium text-foreground">{label}</span>
+   719→      <span className="font-display text-sm font-semibold text-ink">
+   720→        {price > 0 ? formatDA(price) : "—"}
+   721→      </span>
+   722→    </button>
+   723→  );
+   724→}
+   725→
+   726→function OrderSummary({
+   727→  items,
+   728→  subtotal,
+   729→  discount,
+   730→  coupon,
+   731→  setCoupon,
+   732→  couponApplied,
+   733→  applyCoupon,
+   734→  shippingCost,
+   735→  total,
+   736→}: {
+   737→  items: ReturnType<typeof useCart.getState>["items"];
+   738→  subtotal: number;
+   739→  discount: number;
+   740→  coupon: string;
+   741→  setCoupon: (v: string) => void;
+   742→  couponApplied: boolean;
+   743→  applyCoupon: () => void;
+   744→  shippingCost: number | null;
+   745→  total: number | null;
+   746→}) {
+   747→  return (
+   748→    <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
+   749→      <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+   750→        Récapitulatif
+   751→      </p>
+   752→      <ScrollArea className={cn(items.length > 3 ? "max-h-40" : "")}>
+   753→        <ul className="space-y-2">
+   754→          {items.map((i) => (
+   755→            <li
+   756→              key={`${i.productId}-${i.colorName ?? ""}`}
+   757→              className="flex items-center gap-3"
+   758→            >
+   759→              <div className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-background">
+   760→                {i.image && (
+   761→                  <Image
+   762→                    src={i.image}
+   763→                    alt={i.name}
+   764→                    fill
+   765→                    sizes="44px"
+   766→                    className="object-cover"
+   767→                  />
+   768→                )}
+   769→                <span className="absolute -right-1 -top-1 grid size-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold text-white">
+   770→                  {i.quantity}
+   771→                </span>
+   772→              </div>
+   773→              <span className="line-clamp-1 flex-1 text-sm text-foreground">
+   774→                {i.name}
+   775→                {i.colorName && (
+   776→                  <span className="text-muted-foreground"> · {i.colorName}</span>
+   777→                )}
+   778→              </span>
+   779→              <span className="text-sm font-medium text-ink">
+   780→                {formatDA(i.price * i.quantity)}
+   781→              </span>
+   782→            </li>
+   783→          ))}
+   784→        </ul>
+   785→      </ScrollArea>
+   786→
+   787→      {/* Coupon */}
+   788→      <div className="mt-3 flex gap-2">
+   789→        <Input
+   790→          value={coupon}
+   791→          onChange={(e) => setCoupon(e.target.value.toUpperCase())}
+   792→          placeholder="Code promo (DZ10)"
+   793→          disabled={couponApplied}
+   794→          className="h-9 rounded-lg text-sm uppercase"
+   795→        />
+   796→        <Button
+   797→          variant="outline"
+   798→          size="sm"
+   799→          onClick={applyCoupon}
+   800→          disabled={couponApplied || !coupon.trim()}
+   801→          className="h-9 rounded-lg border-primary/30 px-4 text-primary hover:bg-primary hover:text-primary-foreground"
+   802→        >
+   803→          {couponApplied ? (
+   804→            <>
+   805→              <Check className="size-4" /> Appliqué
+   806→            </>
+   807→          ) : (
+   808→            "Appliquer"
+   809→          )}
+   810→        </Button>
+   811→      </div>
+   812→
+   813→      <Separator className="my-3" />
+   814→      <div className="space-y-1.5 text-sm">
+   815→        <div className="flex justify-between text-muted-foreground">
+   816→          <span>Sous-total</span>
+   817→          <span className="text-foreground">{formatDA(subtotal)}</span>
+   818→        </div>
+   819→        {discount > 0 && (
+   820→          <div className="flex justify-between text-dz-red">
+   821→            <span>Remise DZ10 (−10%)</span>
+   822→            <span>−{formatDA(discount)}</span>
+   823→          </div>
+   824→        )}
+   825→        <div className="flex justify-between text-muted-foreground">
+   826→          <span>Livraison</span>
+   827→          <span className="text-foreground">
+   828→            {shippingCost == null
+   829→              ? "Calculée à l'étape suivante"
+   830→              : shippingCost > 0
+   831→                ? formatDA(shippingCost)
+   832→                : "Offerte"}
+   833→          </span>
+   834→        </div>
+   835→        {total != null && (
+   836→          <>
+   837→            <Separator className="my-2" />
+   838→            <div className="flex items-center justify-between">
+   839→              <span className="font-medium text-foreground">Total</span>
+   840→              <span className="font-display text-lg font-semibold text-ink">
+   841→                {formatDA(total)}
+   842→              </span>
+   843→            </div>
+   844→          </>
+   845→        )}
+   846→      </div>
+   847→    </div>
+   848→  );
+   849→}
+   850→

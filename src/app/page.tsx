@@ -53,7 +53,7 @@ export default async function Home() {
   });
 
   return (
-    <div className="flex min-h-screen flex-col bg-cream">
+    <div className="flex min-h-screen flex-col bg-background">
       <Header />
 
       <main className="flex-1">
@@ -65,9 +65,8 @@ export default async function Home() {
 
         <ProductRail
           id="coups-de-coeur"
-          eyebrow="Sélection pharmacien"
+          eyebrow="Sélection"
           title="Coups de cœur"
-          description="Nos pharmacien(ne)s ont sélectionné pour vous les indispensables du moment."
           products={featured}
           cta={{ label: "Voir la boutique", href: "#boutique" }}
         />
@@ -78,7 +77,6 @@ export default async function Home() {
           id="bestsellers-rail"
           eyebrow="Les plus vendus"
           title="Best-sellers"
-          description="Les produits préférés de nos clients, plébiscités pour leur efficacité."
           products={bestsellers}
           cta={{ label: "Tout voir", href: "#boutique" }}
         />
@@ -87,7 +85,6 @@ export default async function Home() {
           id="nouveautes"
           eyebrow="Nouveautés"
           title="Dernières arrivées"
-          description="Les nouveautés qui viennent d'arriver en parapharmacie."
           products={nouveautes}
           cta={{ label: "Tout voir", href: "#boutique" }}
         />

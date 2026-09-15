@@ -48,7 +48,6 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [loading, setLoading] = useState(false);
 
-  // Fetch with current filters/sort
   const fetchProducts = useCallback(
     async (signal?: AbortSignal) => {
       setLoading(true);
@@ -63,7 +62,7 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
         });
         const data = await res.json();
         setProducts((data.products ?? []) as Product[]);
-      } catch (e) {
+      } catch {
         // ignore abort errors
       } finally {
         setLoading(false);
@@ -72,15 +71,25 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
     [activeCategory, searchQuery, sort, limit],
   );
 
-  // Refetch when filters change
   useEffect(() => {
     const ctrl = new AbortController();
     fetchProducts(ctrl.signal);
     return () => ctrl.abort();
   }, [activeCategory, searchQuery, sort, limit, fetchProducts]);
 
+  const activeCat = categories.find((c) => c.slug === activeCategory);
+
   return (
-    <section id="boutique" className="scroll-mt-24 py-16 sm:py-20">
+    <section
+      id="boutique"
+      className="relative scroll-mt-24 border-t border-white/5 bg-[oklch(0.12_0.015_160)] py-16 sm:py-24"
+    >
+      {/* subtle top glow */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-64 bg-gradient-to-b from-[oklch(0.55_0.13_158_0.08)] to-transparent"
+      />
+
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         {/* Heading */}
         <ScrollReveal y={28} className="flex flex-col gap-3">
@@ -88,62 +97,63 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
             <span className="h-px w-8 bg-primary" />
             Boutique
           </span>
-          <h2 className="font-display text-[clamp(2rem,4.5vw,3.4rem)] font-semibold leading-[1.05] tracking-tight text-ink">
+          <h2 className="font-display text-[clamp(2rem,5vw,3.4rem)] font-semibold leading-[1.05] tracking-tight text-foreground">
             Toute la parapharmacie
           </h2>
           <p className="max-w-2xl text-base text-muted-foreground">
-            Filtrez par catégorie, triez par prix ou par note, et découvrez des
-            produits sélectionnés par nos pharmaciens.
+            Filtrez par catégorie, triez par prix ou par note.
           </p>
         </ScrollReveal>
 
         {/* Filter bar */}
-        <div className="sticky top-16 z-30 -mx-4 mt-8 px-4 py-3 lg:top-20">
-          <div className="glass-strong flex flex-col gap-3 rounded-2xl border border-border/60 p-3 shadow-sm lg:flex-row lg:items-center lg:justify-between lg:gap-4">
-            {/* Category pills (scrollable on mobile) */}
+        <div className="sticky top-[4.5rem] z-30 mt-8 lg:top-24">
+          <div className="glass flex flex-col gap-3 rounded-2xl border border-white/10 p-3 shadow-lg lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+            {/* Category pills */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <button
                 onClick={() => setActiveCategory(null)}
                 className={cn(
                   "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
                   !activeCategory
-                    ? "bg-ink text-white"
-                    : "bg-background text-foreground/70 hover:bg-accent",
+                    ? "gradient-pharma text-white"
+                    : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground",
                 )}
               >
                 Tout
               </button>
-              {categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => setActiveCategory(cat.slug)}
-                  className={cn(
-                    "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
-                    activeCategory === cat.slug
-                      ? "bg-ink text-white"
-                      : "bg-background text-foreground/70 hover:bg-accent",
-                  )}
-                  style={
-                    activeCategory === cat.slug
-                      ? { backgroundColor: cat.color ?? "#0B5C3B" }
-                      : undefined
-                  }
-                >
-                  {cat.name}
-                </button>
-              ))}
+              {categories.map((cat) => {
+                const active = activeCategory === cat.slug;
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => setActiveCategory(cat.slug)}
+                    className={cn(
+                      "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
+                      active
+                        ? "text-white"
+                        : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground",
+                    )}
+                    style={
+                      active
+                        ? { backgroundColor: cat.color ?? "#0B5C3B" }
+                        : undefined
+                    }
+                  >
+                    {cat.name}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="flex items-center gap-2">
-              {/* Search (inline for mobile) */}
+              {/* Search */}
               <div className="relative flex-1 lg:w-56 lg:flex-none">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Rechercher…"
-                  className="h-9 rounded-full pl-9 pr-8 text-sm"
-                  aria-label="Rechercher dans la boutique"
+                  className="h-9 rounded-full border-white/10 bg-white/5 pl-9 pr-8 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-primary"
                 />
                 {searchQuery && (
                   <button
@@ -160,7 +170,7 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
               <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
                 <SelectTrigger
                   size="sm"
-                  className="h-9 w-[150px] rounded-full bg-background sm:w-[180px]"
+                  className="h-9 w-[150px] rounded-full border-white/10 bg-white/5 text-foreground sm:w-[180px]"
                   aria-label="Trier les produits"
                 >
                   <SlidersHorizontal className="size-3.5 text-muted-foreground" />
@@ -192,19 +202,17 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
                   {products.length}
                 </span>{" "}
                 produit{products.length > 1 ? "s" : ""}
-                {activeCategory && (
+                {activeCat && (
                   <>
-                    {" "}
-                    dans{" "}
+                    {" "}dans{" "}
                     <span className="font-medium text-foreground">
-                      {categories.find((c) => c.slug === activeCategory)?.name}
+                      {activeCat.name}
                     </span>
                   </>
                 )}
                 {searchQuery && (
                   <>
-                    {" "}
-                    pour «&nbsp;<span className="text-foreground">{searchQuery}</span>&nbsp;»
+                    {" "}pour «&nbsp;<span className="text-foreground">{searchQuery}</span>&nbsp;»
                   </>
                 )}
               </>
@@ -214,17 +222,16 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
 
         {/* Grid */}
         {products.length === 0 && !loading ? (
-          <div className="mt-12 flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border/70 bg-card/50 p-12 text-center">
+          <div className="mt-12 flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-white/10 bg-card/30 p-12 text-center">
             <PackageSearch className="size-10 text-muted-foreground/60" />
-            <p className="font-display text-lg text-ink">Aucun produit trouvé</p>
+            <p className="font-display text-lg text-foreground">Aucun produit trouvé</p>
             <p className="max-w-sm text-sm text-muted-foreground">
-              Essayez de modifier votre recherche ou de réinitialiser les
-              filtres pour voir toute la boutique.
+              Modifiez votre recherche ou réinitialisez les filtres.
             </p>
             <Button
               variant="outline"
               size="sm"
-              className="mt-2 rounded-full"
+              className="mt-2 rounded-full border-white/15 bg-white/5 text-foreground hover:bg-white/10"
               onClick={() => {
                 setActiveCategory(null);
                 setSearchQuery("");
@@ -235,7 +242,7 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
             </Button>
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
             {products.map((p, i) => (
               <ProductCard key={p.id} product={p} index={i} />
             ))}
@@ -250,12 +257,12 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
               size="lg"
               onClick={() => setLimit((l) => l + PAGE_SIZE)}
               disabled={loading}
-              className="h-12 gap-2 rounded-full border-primary/30 px-7 text-sm font-medium text-ink hover:bg-primary hover:text-primary-foreground"
+              className="h-12 gap-2 rounded-full border-white/15 bg-white/5 px-7 text-sm font-medium text-foreground hover:bg-white/10"
             >
               {loading ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
-                <Badge className="rounded-full bg-primary/10 text-primary">
+                <Badge className="rounded-full bg-primary/15 text-primary">
                   +{PAGE_SIZE}
                 </Badge>
               )}

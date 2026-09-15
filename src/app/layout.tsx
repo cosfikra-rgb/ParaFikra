@@ -18,24 +18,22 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Pharma DZ — Parapharmacie Algérienne | Soins & Bien-être",
+  title: "Pharma DZ — Parapharmacie Algérienne",
   description:
-    "Pharma DZ, votre parapharmacie algérienne de confiance. Cosmétiques, compléments alimentaires, soins bébé et dermocosmétique. Livraison ZR Express & Yalidine dans les 58 wilayas.",
+    "Pharma DZ, votre parapharmacie algérienne. Soins, cosmétiques, compléments alimentaires et bien-être. Livraison disponible partout en Algérie.",
   keywords: [
     "parapharmacie",
     "Algérie",
-    "cosmétique",
     "dermocosmétique",
     "compléments alimentaires",
-    "livraison Yalidine",
-    "ZR Express",
+    "livraison Algérie",
     "Pharma DZ",
   ],
   authors: [{ name: "Pharma DZ" }],
   openGraph: {
     title: "Pharma DZ — Parapharmacie Algérienne",
     description:
-      "Soins, cosmétiques et bien-être. Livraison partout en Algérie via ZR Express & Yalidine.",
+      "Soins, cosmétiques et bien-être. Livraison disponible partout en Algérie.",
     siteName: "Pharma DZ",
     type: "website",
     locale: "fr_DZ",
@@ -54,7 +52,7 @@ export default function RootLayout({
       >
         <ThemeProvider
           attribute="class"
-          defaultTheme="light"
+          defaultTheme="dark"
           enableSystem={false}
           disableTransitionOnChange
         >

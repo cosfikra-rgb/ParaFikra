@@ -107,7 +107,7 @@ export function CartDrawer() {
               <ShoppingBag className="size-9 text-muted-foreground" />
             </div>
             <div>
-              <p className="font-display text-lg text-ink">
+              <p className="font-display text-lg text-foreground">
                 Votre panier est vide
               </p>
               <p className="mt-1 max-w-xs text-sm text-muted-foreground">
@@ -121,7 +121,7 @@ export function CartDrawer() {
                 const el = document.querySelector("#boutique");
                 if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
               }}
-              className="mt-2 h-11 gap-2 rounded-full bg-ink px-6 text-white hover:bg-ink/90"
+              className="mt-2 h-11 gap-2 rounded-full gradient-pharma px-6 text-white hover:opacity-90"
             >
               Découvrir la boutique
               <ArrowRight className="size-4" />
@@ -192,7 +192,7 @@ export function CartDrawer() {
                           <Plus className="size-3.5" />
                         </button>
                       </div>
-                      <span className="text-sm font-semibold text-ink">
+                      <span className="text-sm font-semibold text-foreground">
                         {formatDA(item.price * item.quantity)}
                       </span>
                     </div>
@@ -208,7 +208,7 @@ export function CartDrawer() {
           <div className="border-t border-border/60 p-5">
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">Sous-total</span>
-              <span className="font-display text-xl font-semibold text-ink">
+              <span className="font-display text-xl font-semibold text-foreground">
                 {formatDA(subtotal)}
               </span>
             </div>
@@ -219,7 +219,7 @@ export function CartDrawer() {
             <Button
               onClick={goCheckout}
               size="lg"
-              className="mt-4 h-12 w-full gap-2 rounded-full bg-ink text-white shadow-pharma hover:bg-ink/90"
+              className="mt-4 h-12 w-full gap-2 rounded-full gradient-pharma text-white shadow-pharma hover:opacity-90"
             >
               Passer commande
               <ArrowRight className="size-4" />

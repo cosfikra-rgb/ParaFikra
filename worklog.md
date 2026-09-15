@@ -157,3 +157,26 @@ Work Log:
 
 Stage Summary:
 - Production-ready. All user requirements met: premium non-generic design (GSAP + Framer Motion), pharmacy DZ palette (green/red/dark), full admin (inventory add/subtract/set, multi-color + multi-image products, quality recharts KPIs), Meta Ads connection (CAPI + insights), Yalidine + ZR Express unified delivery SDK with tracking, Algeria-oriented (58 wilayas, French, DA currency, COD).
+
+---
+Task ID: 9
+Agent: orchestrator (main)
+Task: Storefront redesign per user feedback — dark theme, strip AI-slop copy, remove delivery company names, redesign boutique, fix responsiveness
+
+Work Log:
+- Switched storefront to DARK theme: layout defaultTheme="dark" → html.dark applied. All tokens (bg-cream/bg-card/text-ink/etc.) now resolve to dark palette. Admin already dark — consistent.
+- Hero rewrite: removed "Parapharmacie algérienne premium" eyebrow (AI slop) → minimal "Soins · Cosmétique · Bien-être" pill. Headline "Soins & bien-être, livrés chez vous." Removed carrier names from subtitle ("livrés partout en Algérie"). Dark-friendly bg: deep gradient + green/red glows + pattern. Hero image right-side with opacity + fade-to-background. Mobile image card.
+- TrustMarquee: removed "ZR Express & Yalidine" item → replaced with "Livraison disponible" / "58 wilayas". Dark bg-card/40 backdrop.
+- Footer: removed ZR Express/Yalidine badges → "Livraison disponible" / "58 wilayas" / "Paiement à la livraison". Dark surface oklch(0.1 0.015 160). Brand blurb shortened.
+- Checkout dialog: carrier radio cards (Yalidine/ZR Express) collapsed into single "Livraison standard" card showing home/stopdesk price (backend still sends carrier code). carrierLabel() returns "Livraison standard". Step 2 subtitle "Choisissez le mode de réception". Confirmation SMS text no longer names carrier. "Transporteur → Livraison standard" on confirmation.
+- Boutique (product-grid) REDESIGN: dark premium section (oklch 0.12 bg + top glow), glass filter bar (sticky top-[4.5rem] mobile / top-24 desktop), category pills with per-cat color, search + sort, 2/3/4-col grid, cleaner load-more. Shorter heading copy.
+- Fixed dark-mode breakage: replaced all `bg-ink text-white` (white-on-white in dark) with `gradient-pharma text-white` (CTAs) or `bg-foreground text-background` (badges). `text-ink` → `text-foreground` across store. White buttons (footer/promo) use explicit dark text color.
+- Removed verbose/AI-slop descriptions from ProductRail sections (Coups de cœur / Best-sellers / Nouveautés) and categories section.
+- Metadata (layout.tsx) description/keywords stripped of carrier names.
+
+Stage Summary:
+- Verified via Agent Browser: dark theme applied (html.dark=true), hero headline fully visible, "Livraison disponible" trust row (no carrier names), boutique grid 8 cards + sticky filter bar, mobile 390px no horizontal scroll, footer mt-auto sticky.
+- Full checkout flow verified: add-to-cart → 3-step checkout → "Livraison standard" (no carrier names) → order confirmed PDZ2026801524, "Transporteur → Livraison standard".
+- Admin dashboard (/admin) still renders cleanly in dark, no errors.
+- Lint: 0 errors (2 pre-existing TanStack warnings). Dev log clean.
+- User feedback addressed: dark theme ✓, no carrier names (just "Livraison disponible") ✓, removed "Parapharmacie algérienne premium" eyebrow ✓, boutique redesigned ✓, responsiveness fixed (no horiz scroll, sticky header) ✓, texts trimmed ✓.

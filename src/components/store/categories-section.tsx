@@ -30,18 +30,17 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
               <span className="h-px w-8 bg-primary" />
               Catalogue
             </span>
-            <h2 className="font-display text-[clamp(2rem,4.5vw,3.4rem)] font-semibold leading-[1.05] tracking-tight text-ink">
+            <h2 className="font-display text-[clamp(2rem,4.5vw,3.4rem)] font-semibold leading-[1.05] tracking-tight text-foreground">
               Explorez par catégorie
             </h2>
             <p className="mt-4 text-pretty text-base text-muted-foreground">
-              Du dermocosmétique aux compléments alimentaires : tout ce dont
-              votre routine a besoin, sélectionné avec soin.
+              Du dermocosmétique aux compléments alimentaires.
             </p>
           </ScrollReveal>
 
           <ScrollReveal y={20} delay={0.1} className="hidden sm:block">
             <span className="text-sm text-muted-foreground">
-              {categories.length} catégories · 500+ produits
+              {categories.length} catégories
             </span>
           </ScrollReveal>
         </div>
@@ -60,10 +59,10 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
                   transition={{ type: "spring", stiffness: 320, damping: 22 }}
                   onClick={() => selectCategory(cat.slug)}
                   className={cn(
-                    "group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border bg-card p-5 text-left transition-colors",
+                    "group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border bg-card/50 p-5 text-left transition-colors",
                     isActive
                       ? "border-primary shadow-pharma"
-                      : "border-border/70 hover:border-primary/40",
+                      : "border-white/10 hover:border-primary/40 hover:bg-card",
                   )}
                 >
                   {/* Accent stripe */}
@@ -75,7 +74,7 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
                   {/* Cross motif */}
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute -right-8 -top-8 size-28 rounded-full opacity-10 transition-opacity duration-300 group-hover:opacity-25"
+                    className="pointer-events-none absolute -right-8 -top-8 size-28 rounded-full opacity-15 transition-opacity duration-300 group-hover:opacity-30"
                     style={{ backgroundColor: accent }}
                   />
 
@@ -86,13 +85,13 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
                     >
                       <Icon className="size-5" strokeWidth={2} />
                     </span>
-                    <span className="grid size-7 place-items-center rounded-full text-muted-foreground transition-colors group-hover:bg-ink group-hover:text-white">
+                    <span className="grid size-7 place-items-center rounded-full text-muted-foreground transition-colors group-hover:bg-foreground group-hover:text-background">
                       <ArrowUpRight className="size-4" />
                     </span>
                   </div>
 
                   <div className="mt-6">
-                    <h3 className="font-display text-base font-semibold leading-tight text-ink">
+                    <h3 className="font-display text-base font-semibold leading-tight text-foreground">
                       {cat.name}
                     </h3>
                     <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">

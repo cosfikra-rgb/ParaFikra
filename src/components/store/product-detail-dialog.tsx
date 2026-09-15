@@ -201,7 +201,7 @@ export function ProductDetailDialog({
                       </Badge>
                     )}
                   {product.isBestseller && (
-                    <Badge className="bg-ink text-white">Best-seller</Badge>
+                    <Badge className="bg-foreground text-background">Best-seller</Badge>
                   )}
                   {product.isNew && (
                     <Badge className="bg-primary text-primary-foreground">
@@ -255,7 +255,7 @@ export function ProductDetailDialog({
                       {product.brand}
                     </span>
                   )}
-                  <h2 className="mt-1 font-display text-2xl font-semibold leading-tight text-ink sm:text-3xl">
+                  <h2 className="mt-1 font-display text-2xl font-semibold leading-tight text-foreground sm:text-3xl">
                     {product.name}
                   </h2>
 
@@ -278,7 +278,7 @@ export function ProductDetailDialog({
                 </div>
 
                 <div className="flex items-baseline gap-3">
-                  <span className="font-display text-3xl font-semibold text-ink">
+                  <span className="font-display text-3xl font-semibold text-foreground">
                     {formatDA(product.price)}
                   </span>
                   {product.compareAtPrice &&
@@ -366,7 +366,7 @@ export function ProductDetailDialog({
                     onClick={handleAdd}
                     disabled={outOfStock}
                     size="lg"
-                    className="h-11 flex-1 gap-2 rounded-full bg-ink text-white shadow-pharma hover:bg-ink/90"
+                    className="h-11 flex-1 gap-2 rounded-full gradient-pharma text-white shadow-pharma hover:opacity-90"
                   >
                     <ShoppingCart className="size-4" />
                     Ajouter au panier

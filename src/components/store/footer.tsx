@@ -55,10 +55,10 @@ export function Footer() {
   return (
     <footer
       id="contact"
-      className="mt-auto scroll-mt-24 border-t border-border/60 bg-ink text-white"
+      className="mt-auto scroll-mt-24 border-t border-white/10 bg-[oklch(0.1_0.015_160)] text-white"
     >
       {/* Newsletter band */}
-      <div className="border-b border-white/10 bg-gradient-to-r from-ink via-ink to-[oklch(0.22_0.04_160)]">
+      <div className="border-b border-white/10 bg-gradient-to-r from-[oklch(0.1_0.015_160)] via-[oklch(0.12_0.02_160)] to-[oklch(0.14_0.04_160)]">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 py-10 sm:px-6 lg:flex-row lg:items-center">
           <div>
             <h3 className="font-display text-2xl font-semibold sm:text-3xl">
@@ -87,7 +87,7 @@ export function Footer() {
             <Button
               type="submit"
               disabled={subscribed}
-              className="h-12 gap-2 rounded-full bg-white px-5 text-sm font-semibold text-ink hover:bg-white/90"
+              className="h-12 gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[oklch(0.16_0.015_160)] hover:bg-white/90"
             >
               {subscribed ? (
                 <>
@@ -128,8 +128,8 @@ export function Footer() {
             </span>
           </Link>
           <p className="max-w-xs text-sm leading-relaxed text-white/70">
-            La parapharmacie algérienne de confiance. Soins, compléments
-            alimentaires et essentiels du bien-être, livrés partout en Algérie.
+            Soins, compléments alimentaires et essentiels du bien-être, livrés
+            partout en Algérie.
           </p>
           <div className="flex items-center gap-2">
             <a
@@ -205,25 +205,24 @@ export function Footer() {
           </p>
           <div className="flex flex-wrap gap-2">
             {[
-              { label: "ZR Express", icon: Truck },
-              { label: "Yalidine", icon: Truck },
-              { label: "COD", icon: Banknote },
+              { label: "Livraison disponible", icon: Truck },
+              { label: "58 wilayas", icon: MapPin },
+              { label: "Paiement à la livraison", icon: Banknote },
               { label: "Authentique", icon: ShieldCheck },
             ].map((b) => (
               <span
                 key={b.label}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-white/80"
               >
-                <b.icon className="size-3.5 text-pharma-mint" />
+                <b.icon className="size-3.5 text-primary" />
                 {b.label}
               </span>
             ))}
           </div>
           <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs text-white/60">
-            <p className="font-medium text-white/80">Livraison 58 wilayas</p>
+            <p className="font-medium text-white/80">Livraison partout en Algérie</p>
             <p className="mt-1">
-              Paiement à la livraison disponible partout en Algérie. Retours
-              sous 7 jours.
+              Paiement à la livraison disponible. Retours sous 7 jours.
             </p>
           </div>
         </div>

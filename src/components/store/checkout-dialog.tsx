@@ -248,10 +248,8 @@ export function CheckoutDialog() {
     }
   };
 
-  const carrierLabel = (code: string) => {
-    if (code === "zrexpress") return "ZR Express";
-    if (code === "yalidine") return "Yalidine";
-    return code;
+  const carrierLabel = (_code: string) => {
+    return "Livraison standard";
   };
 
   return (
@@ -317,7 +315,7 @@ export function CheckoutDialog() {
             {step === 1 && (
               <div className="flex flex-col gap-5">
                 <div>
-                  <h2 className="font-display text-xl font-semibold text-ink">
+                  <h2 className="font-display text-xl font-semibold text-foreground">
                     Coordonnées de livraison
                   </h2>
                   <p className="text-sm text-muted-foreground">
@@ -435,7 +433,7 @@ export function CheckoutDialog() {
                     onClick={goToStep2}
                     disabled={!step1Valid}
                     size="lg"
-                    className="h-12 gap-2 rounded-full bg-ink px-6 text-white shadow-pharma hover:bg-ink/90"
+                    className="h-12 gap-2 rounded-full gradient-pharma text-white shadow-pharma hover:opacity-90"
                   >
                     Continuer
                     <ChevronRight className="size-4" />
@@ -448,15 +446,15 @@ export function CheckoutDialog() {
             {step === 2 && (
               <div className="flex flex-col gap-5">
                 <div>
-                  <h2 className="font-display text-xl font-semibold text-ink">
+                  <h2 className="font-display text-xl font-semibold text-foreground">
                     Mode de livraison & paiement
                   </h2>
                   <p className="text-sm text-muted-foreground">
-                    Choisissez votre transporteur et le mode de réception.
+                    Choisissez le mode de réception de votre commande.
                   </p>
                 </div>
 
-                {/* Carrier options */}
+                {/* Delivery options (generic — carrier name hidden) */}
                 {feesLoading ? (
                   <div className="grid place-items-center py-10 text-sm text-muted-foreground">
                     <Loader2 className="size-6 animate-spin text-primary" />
@@ -464,59 +462,40 @@ export function CheckoutDialog() {
                   </div>
                 ) : fees ? (
                   <div className="flex flex-col gap-3">
-                    {fees.carriers.map((c) => (
-                      <div
-                        key={c.carrier}
-                        className={cn(
-                          "rounded-2xl border p-4 transition-colors",
-                          selectedCarrier === c.carrier
-                            ? "border-primary bg-primary/5"
-                            : "border-border/70 hover:border-primary/40",
-                        )}
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3">
-                            <div className="grid size-10 place-items-center rounded-xl gradient-pharma text-white">
-                              <Truck className="size-5" />
-                            </div>
-                            <div>
-                              <p className="font-display text-base font-semibold text-ink">
-                                {c.name}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                Livraison 24-72h
-                              </p>
-                            </div>
+                    <div className="rounded-2xl border border-primary bg-primary/5 p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="grid size-10 place-items-center rounded-xl gradient-pharma text-white">
+                            <Truck className="size-5" />
                           </div>
-                          <RadioGroup
-                            value={selectedCarrier === c.carrier ? "on" : "off"}
-                            onValueChange={() => setSelectedCarrier(c.carrier)}
-                            className="flex"
-                          >
-                            <RadioGroupItem value="on" id={`c-${c.carrier}`} />
-                          </RadioGroup>
+                          <div>
+                            <p className="font-display text-base font-semibold text-foreground">
+                              Livraison standard
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              24-72h · partout en Algérie
+                            </p>
+                          </div>
                         </div>
-
-                        {selectedCarrier === c.carrier && (
-                          <div className="mt-3 grid grid-cols-2 gap-2">
-                            <DeliveryModeOption
-                              mode="home"
-                              label="À domicile"
-                              price={c.home}
-                              selected={deliveryMode === "home"}
-                              onSelect={() => setDeliveryMode("home")}
-                            />
-                            <DeliveryModeOption
-                              mode="stopdesk"
-                              label="Stop desk"
-                              price={c.stopdesk}
-                              selected={deliveryMode === "stopdesk"}
-                              onSelect={() => setDeliveryMode("stopdesk")}
-                            />
-                          </div>
-                        )}
                       </div>
-                    ))}
+
+                      <div className="mt-3 grid grid-cols-2 gap-2">
+                        <DeliveryModeOption
+                          mode="home"
+                          label="À domicile"
+                          price={fees.fees.home}
+                          selected={deliveryMode === "home"}
+                          onSelect={() => setDeliveryMode("home")}
+                        />
+                        <DeliveryModeOption
+                          mode="stopdesk"
+                          label="Stop desk"
+                          price={fees.fees.stopdesk}
+                          selected={deliveryMode === "stopdesk"}
+                          onSelect={() => setDeliveryMode("stopdesk")}
+                        />
+                      </div>
+                    </div>
                   </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">
@@ -568,7 +547,7 @@ export function CheckoutDialog() {
                     onClick={submitOrder}
                     disabled={submitting || !selectedCarrier}
                     size="lg"
-                    className="h-12 gap-2 rounded-full bg-ink px-6 text-white shadow-pharma hover:bg-ink/90"
+                    className="h-12 gap-2 rounded-full gradient-pharma text-white shadow-pharma hover:opacity-90"
                   >
                     {submitting ? (
                       <Loader2 className="size-4 animate-spin" />
@@ -588,7 +567,7 @@ export function CheckoutDialog() {
                   <PartyPopper className="size-10" />
                 </div>
                 <div>
-                  <h2 className="font-display text-2xl font-semibold text-ink sm:text-3xl">
+                  <h2 className="font-display text-2xl font-semibold text-foreground sm:text-3xl">
                     Merci pour votre commande !
                   </h2>
                   <p className="mt-2 max-w-md text-sm text-muted-foreground">
@@ -602,7 +581,7 @@ export function CheckoutDialog() {
                     Numéro de commande
                   </p>
                   <div className="mt-1 flex items-center justify-center gap-2">
-                    <span className="font-display text-xl font-semibold text-ink">
+                    <span className="font-display text-xl font-semibold text-foreground">
                       {order.orderNumber}
                     </span>
                     <button
@@ -630,7 +609,7 @@ export function CheckoutDialog() {
                     </div>
                     <div className="flex justify-between">
                       <dt className="text-muted-foreground">Total</dt>
-                      <dd className="font-display text-base font-semibold text-ink">
+                      <dd className="font-display text-base font-semibold text-foreground">
                         {formatDA(order.total)}
                       </dd>
                     </div>
@@ -639,14 +618,13 @@ export function CheckoutDialog() {
 
                 <p className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Phone className="size-3.5 text-primary" />
-                  Vous recevrez un SMS avec le suivi{" "}
-                  {carrierLabel(order.carrier ?? "")} sous 24h.
+                  Vous recevrez un SMS avec le suivi de votre commande sous 24h.
                 </p>
 
                 <Button
                   onClick={() => setOpen(false)}
                   size="lg"
-                  className="mt-2 h-12 gap-2 rounded-full bg-ink px-7 text-white shadow-pharma hover:bg-ink/90"
+                  className="mt-2 h-12 gap-2 rounded-full gradient-pharma text-white shadow-pharma hover:opacity-90"
                 >
                   <Home className="size-4" />
                   Retour à la boutique
@@ -716,7 +694,7 @@ function DeliveryModeOption({
       )}
     >
       <span className="text-xs font-medium text-foreground">{label}</span>
-      <span className="font-display text-sm font-semibold text-ink">
+      <span className="font-display text-sm font-semibold text-foreground">
         {price > 0 ? formatDA(price) : "—"}
       </span>
     </button>
@@ -766,7 +744,7 @@ function OrderSummary({
                     className="object-cover"
                   />
                 )}
-                <span className="absolute -right-1 -top-1 grid size-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px] font-bold text-white">
+                <span className="absolute -right-1 -top-1 grid size-4 min-w-4 place-items-center rounded-full bg-foreground px-1 text-[10px] font-bold text-background">
                   {i.quantity}
                 </span>
               </div>
@@ -776,7 +754,7 @@ function OrderSummary({
                   <span className="text-muted-foreground"> · {i.colorName}</span>
                 )}
               </span>
-              <span className="text-sm font-medium text-ink">
+              <span className="text-sm font-medium text-foreground">
                 {formatDA(i.price * i.quantity)}
               </span>
             </li>
@@ -837,7 +815,7 @@ function OrderSummary({
             <Separator className="my-2" />
             <div className="flex items-center justify-between">
               <span className="font-medium text-foreground">Total</span>
-              <span className="font-display text-lg font-semibold text-ink">
+              <span className="font-display text-lg font-semibold text-foreground">
                 {formatDA(total)}
               </span>
             </div>

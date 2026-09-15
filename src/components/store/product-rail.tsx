@@ -33,7 +33,7 @@ export function ProductRail({
   };
 
   return (
-    <section id={id} className="scroll-mt-24 py-16 sm:py-20">
+    <section id={id} className="relative scroll-mt-24 py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-end">
           <ScrollReveal y={28} className="max-w-2xl">
@@ -41,7 +41,7 @@ export function ProductRail({
               <span className="h-px w-8 bg-primary" />
               {eyebrow}
             </span>
-            <h2 className="font-display text-[clamp(1.9rem,4.4vw,3.2rem)] font-semibold leading-[1.05] tracking-tight text-ink">
+            <h2 className="font-display text-[clamp(1.9rem,4.4vw,3.2rem)] font-semibold leading-[1.05] tracking-tight text-foreground">
               {title}
             </h2>
             {description && (
@@ -54,7 +54,7 @@ export function ProductRail({
               <Button
                 variant="ghost"
                 onClick={() => scrollTo(cta.href)}
-                className="group h-10 gap-1.5 rounded-full px-4 text-sm font-medium text-ink hover:bg-accent"
+                className="group h-10 gap-1.5 rounded-full px-4 text-sm font-medium text-foreground hover:bg-white/10"
               >
                 {cta.label}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
@@ -63,7 +63,7 @@ export function ProductRail({
           )}
         </div>
 
-        <div className="mt-10 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+        <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
           {products.map((p, i) => (
             <ProductCard key={p.id} product={p} index={i} />
           ))}

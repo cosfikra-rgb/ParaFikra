@@ -40,7 +40,7 @@ export function PromoBanner() {
     <section id="bestsellers" className="relative scroll-mt-24 py-16 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <ScrollReveal y={30}>
-          <div className="relative isolate overflow-hidden rounded-3xl border border-ink/10 bg-ink p-8 text-white shadow-pharma sm:p-12">
+          <div className="relative isolate overflow-hidden rounded-3xl border border-white/10 bg-[oklch(0.13_0.02_160)] p-8 text-white shadow-pharma sm:p-12">
             {/* Decorative bg */}
             <div
               aria-hidden
@@ -74,7 +74,7 @@ export function PromoBanner() {
                     <Button
                       size="lg"
                       onClick={scrollToBoutique}
-                      className="h-12 gap-2 rounded-full bg-white px-7 text-sm font-semibold text-ink hover:bg-white/90"
+                      className="h-12 gap-2 rounded-full bg-white px-7 text-sm font-semibold text-[oklch(0.16_0.015_160)] hover:bg-white/90"
                     >
                       J&apos;en profite
                       <ArrowRight className="size-4" />
