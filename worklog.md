@@ -215,3 +215,18 @@ Stage Summary:
 - Category cards: 8 portrait gradient cards (296×395 desktop, 173×231 mobile), distinct editorial design with category-color gradients + icon watermarks.
 - Mobile 390px: no horizontal scroll, no overflow. Lint 0 errors. Dev log clean.
 - User feedback addressed: product images render properly ✓, bottom search removed (navbar only) ✓, category cards genuinely redesigned ✓.
+
+---
+Task ID: 11
+Agent: orchestrator (main)
+Task: Redesign category cards WITHOUT dynamic icons (admin changes them → meaningless)
+
+Work Log:
+- Removed the `resolveCategoryIcon(cat.icon)` dependency entirely. The card no longer renders a category-icon watermark — that icon was dynamic (driven by the admin's icon field) so it became meaningless whenever the admin renamed/rethemed a category.
+- New visual anchor: a big **display-serif index number** ("01"…"08") in `font-display text-[7rem]` at low opacity (white/15 → white/30 on hover). This is purely positional — never tied to what the category is called — so it stays meaningful regardless of admin edits.
+- Kept: portrait aspect-[3/4], category-color gradient base (still uses cat.color so each card keeps its accent), dark veil, count pill, inverting arrow button (the only remaining icon — universal "go" affordance, not category-specific), name + description at bottom.
+- Removed the now-unused `resolveCategoryIcon` import.
+
+Stage Summary:
+- Verified: each card has exactly 1 svg (the ArrowUpRight), big index "01"–"08" as the visual anchor. No dynamic icon.
+- Mobile 390px: no horizontal scroll, 8 portrait cards (173×231). Lint 0 errors. Dev log clean.

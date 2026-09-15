@@ -4,7 +4,6 @@ import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import type { Category } from "@/lib/types";
 import { ScrollReveal } from "@/components/pharma/scroll-reveal";
-import { resolveCategoryIcon } from "@/components/store/icon-map";
 import { useUI } from "@/lib/store/ui";
 
 interface CategoriesSectionProps {
@@ -44,13 +43,13 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
           </ScrollReveal>
         </div>
 
-        {/* Editorial collection cards — portrait, gradient-driven */}
+        {/* Collection cards — typographic, index-driven, no dynamic icons */}
         <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
           {categories.map((cat, i) => {
-            const Icon = resolveCategoryIcon(cat.icon);
             const isActive = activeCategory === cat.slug;
             const accent = cat.color ?? "#0B5C3B";
             const count = cat._count?.products ?? 0;
+            const index = String(i + 1).padStart(2, "0");
 
             return (
               <ScrollReveal key={cat.id} y={32} delay={Math.min(i * 0.05, 0.4)}>
@@ -63,26 +62,27 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
                 >
                   {/* Gradient base */}
                   <span
-                    className="absolute inset-0 transition-transform duration-500 group-hover:scale-105"
+                    className="absolute inset-0 transition-transform duration-700 ease-out group-hover:scale-110"
                     style={{
-                      background: `linear-gradient(160deg, ${accent} 0%, ${accent}cc 45%, ${accent}66 100%)`,
+                      background: `linear-gradient(155deg, ${accent} 0%, ${accent}aa 50%, ${accent}55 100%)`,
                     }}
                   />
                   {/* Dark veil for legibility */}
-                  <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                  <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/5" />
                   {/* Active ring */}
                   {isActive && (
                     <span className="absolute inset-0 rounded-2xl ring-2 ring-inset ring-white/80" />
                   )}
 
-                  {/* Big icon watermark */}
-                  <Icon
-                    className="absolute -right-6 top-1/4 size-32 -translate-y-1/2 text-white/15 transition-all duration-500 group-hover:text-white/25 group-hover:scale-110"
-                    strokeWidth={1.5}
+                  {/* Big display index number (the visual anchor — never meaningless) */}
+                  <span
                     aria-hidden
-                  />
+                    className="pointer-events-none absolute -top-4 left-3 font-display text-[7rem] font-semibold leading-none text-white/15 transition-all duration-500 group-hover:text-white/30 sm:text-[8rem]"
+                  >
+                    {index}
+                  </span>
 
-                  {/* Top row: count pill + arrow */}
+                  {/* Top row: count + arrow */}
                   <div className="absolute inset-x-0 top-0 flex items-center justify-between p-3.5">
                     <span className="rounded-full bg-black/30 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-sm">
                       {count} {count > 1 ? "produits" : "produit"}
@@ -92,7 +92,7 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
                     </span>
                   </div>
 
-                  {/* Bottom: name */}
+                  {/* Bottom: name + description */}
                   <div className="absolute inset-x-0 bottom-0 p-4">
                     <h3 className="font-display text-lg font-semibold leading-tight text-white sm:text-xl">
                       {cat.name}
