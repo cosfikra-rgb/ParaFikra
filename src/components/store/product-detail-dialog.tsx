@@ -33,14 +33,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselPrevious,
-  CarouselNext,
-  type CarouselApi,
-} from "@/components/ui/carousel";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 
@@ -55,7 +47,6 @@ export function ProductDetailDialog({
   const cachedProduct = activeId ? productMap[activeId] : undefined;
   const [fetchedProduct, setFetchedProduct] = useState<Product | null>(null);
   const [fetchedId, setFetchedId] = useState<string | null>(null);
-  const [api, setApi] = useState<CarouselApi>();
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
   const [qty, setQty] = useState(1);
   const [current, setCurrent] = useState(0);
@@ -94,15 +85,15 @@ export function ProductDetailDialog({
 
   const product = cachedProduct ?? usableFetched;
 
-  // Track carousel current
-  useEffect(() => {
-    if (!api) return;
-    const onSelect = () => setCurrent(api.selectedScrollSnap());
-    api.on("select", onSelect);
-    return () => {
-      api.off("select", onSelect);
-    };
-  }, [api]);
+  // Reset gallery selection when the active product changes
+  // (React-recommended "adjust state during render" pattern — avoids setState in effect)
+  const [prevActiveId, setPrevActiveId] = useState<string | null>(activeId);
+  if (activeId !== prevActiveId) {
+    setPrevActiveId(activeId);
+    setCurrent(0);
+    setSelectedColorIdx(0);
+    setQty(1);
+  }
 
   const open = !!activeId;
   const stock = product?.inventory?.quantity ?? 0;
@@ -160,32 +151,25 @@ export function ProductDetailDialog({
           </div>
         ) : product ? (
           <div className="grid max-h-[90vh] grid-cols-1 md:grid-cols-2">
-            {/* Left: image carousel */}
-            <div className="relative flex flex-col gap-3 border-b border-border/60 bg-muted/30 p-3 md:border-b-0 md:border-r">
-              <div className="relative aspect-square overflow-hidden rounded-xl bg-background">
-                <Carousel opts={{ loop: true }} setApi={setApi} className="h-full">
-                  <CarouselContent className="ml-0">
-                    {images.map((img, i) => (
-                      <CarouselItem key={img.id ?? i} className="pl-0">
-                        <div className="relative h-full w-full">
-                          <Image
-                            src={img.url}
-                            alt={img.alt ?? product.name}
-                            fill
-                            sizes="(max-width: 768px) 100vw, 50vw"
-                            className="object-cover"
-                          />
-                        </div>
-                      </CarouselItem>
-                    ))}
-                  </CarouselContent>
-                  {images.length > 1 && (
-                    <>
-                      <CarouselPrevious className="-left-2 size-9 rounded-full bg-background/80 shadow-md hover:bg-background" />
-                      <CarouselNext className="-right-2 size-9 rounded-full bg-background/80 shadow-md hover:bg-background" />
-                    </>
-                  )}
-                </Carousel>
+            {/* Left: image gallery */}
+            <div className="flex flex-col gap-3 border-b border-white/10 bg-muted/20 p-4 md:border-b-0 md:border-r">
+              {/* Main image */}
+              <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-background">
+                {images[current]?.url ? (
+                  <Image
+                    src={images[current].url}
+                    alt={images[current].alt ?? product.name}
+                    fill
+                    priority
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                    className="object-cover transition-opacity duration-300"
+                  />
+                ) : (
+                  <div className="grid h-full place-items-center text-muted-foreground">
+                    <Loader2 className="size-6 animate-spin" />
+                  </div>
+                )}
+
                 {/* Badges */}
                 <div className="absolute left-3 top-3 flex flex-col gap-1.5">
                   {product.compareAtPrice &&
@@ -201,7 +185,9 @@ export function ProductDetailDialog({
                       </Badge>
                     )}
                   {product.isBestseller && (
-                    <Badge className="bg-foreground text-background">Best-seller</Badge>
+                    <Badge className="bg-foreground text-background">
+                      Best-seller
+                    </Badge>
                   )}
                   {product.isNew && (
                     <Badge className="bg-primary text-primary-foreground">
@@ -209,6 +195,74 @@ export function ProductDetailDialog({
                     </Badge>
                   )}
                 </div>
+
+                {/* Prev / next (desktop hover) */}
+                {images.length > 1 && (
+                  <>
+                    <button
+                      onClick={() =>
+                        setCurrent((c) => (c - 1 + images.length) % images.length)
+                      }
+                      className="absolute left-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-background/80 text-foreground shadow-md transition-colors hover:bg-background"
+                      aria-label="Image précédente"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="m15 18-6-6 6-6" />
+                      </svg>
+                    </button>
+                    <button
+                      onClick={() =>
+                        setCurrent((c) => (c + 1) % images.length)
+                      }
+                      className="absolute right-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-background/80 text-foreground shadow-md transition-colors hover:bg-background"
+                      aria-label="Image suivante"
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </button>
+                  </>
+                )}
+
+                {/* Dots */}
+                {images.length > 1 && (
+                  <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
+                    {images.map((_, i) => (
+                      <button
+                        key={i}
+                        onClick={() => setCurrent(i)}
+                        className={cn(
+                          "h-1.5 rounded-full transition-all",
+                          current === i
+                            ? "w-5 bg-primary"
+                            : "w-1.5 bg-foreground/30 hover:bg-foreground/50",
+                        )}
+                        aria-label={`Image ${i + 1}`}
+                      />
+                    ))}
+                  </div>
+                )}
+
                 {outOfStock && (
                   <div className="absolute inset-0 grid place-items-center bg-background/70 backdrop-blur-[2px]">
                     <span className="rounded-full border border-dz-red/30 bg-background px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-dz-red">
@@ -224,12 +278,12 @@ export function ProductDetailDialog({
                   {images.map((img, i) => (
                     <button
                       key={img.id ?? i}
-                      onClick={() => api?.scrollTo(i)}
+                      onClick={() => setCurrent(i)}
                       className={cn(
-                        "relative size-16 shrink-0 overflow-hidden rounded-lg border-2 transition-colors",
+                        "relative size-16 shrink-0 overflow-hidden rounded-lg border-2 transition-all sm:size-20",
                         current === i
-                          ? "border-primary"
-                          : "border-transparent opacity-70 hover:opacity-100",
+                          ? "border-primary opacity-100"
+                          : "border-transparent opacity-60 hover:opacity-100",
                       )}
                       aria-label={`Image ${i + 1}`}
                     >
@@ -237,7 +291,7 @@ export function ProductDetailDialog({
                         src={img.url}
                         alt=""
                         fill
-                        sizes="64px"
+                        sizes="80px"
                         className="object-cover"
                       />
                     </button>

@@ -6,7 +6,6 @@ import type { Category } from "@/lib/types";
 import { ScrollReveal } from "@/components/pharma/scroll-reveal";
 import { resolveCategoryIcon } from "@/components/store/icon-map";
 import { useUI } from "@/lib/store/ui";
-import { cn } from "@/lib/utils";
 
 interface CategoriesSectionProps {
   categories: Category[];
@@ -45,7 +44,8 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
           </ScrollReveal>
         </div>
 
-        <div className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        {/* Editorial collection cards — portrait, gradient-driven */}
+        <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
           {categories.map((cat, i) => {
             const Icon = resolveCategoryIcon(cat.icon);
             const isActive = activeCategory === cat.slug;
@@ -55,51 +55,53 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
             return (
               <ScrollReveal key={cat.id} y={32} delay={Math.min(i * 0.05, 0.4)}>
                 <motion.button
-                  whileHover={{ y: -4 }}
-                  transition={{ type: "spring", stiffness: 320, damping: 22 }}
                   onClick={() => selectCategory(cat.slug)}
-                  className={cn(
-                    "group relative flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border bg-card/50 p-5 text-left transition-colors",
-                    isActive
-                      ? "border-primary shadow-pharma"
-                      : "border-white/10 hover:border-primary/40 hover:bg-card",
-                  )}
+                  whileHover={{ y: -6 }}
+                  transition={{ type: "spring", stiffness: 320, damping: 24 }}
+                  className="group relative block aspect-[3/4] w-full overflow-hidden rounded-2xl border border-white/10 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  aria-pressed={isActive}
                 >
-                  {/* Accent stripe */}
+                  {/* Gradient base */}
                   <span
-                    className="absolute inset-x-0 top-0 h-1"
-                    style={{ backgroundColor: accent }}
+                    className="absolute inset-0 transition-transform duration-500 group-hover:scale-105"
+                    style={{
+                      background: `linear-gradient(160deg, ${accent} 0%, ${accent}cc 45%, ${accent}66 100%)`,
+                    }}
                   />
+                  {/* Dark veil for legibility */}
+                  <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                  {/* Active ring */}
+                  {isActive && (
+                    <span className="absolute inset-0 rounded-2xl ring-2 ring-inset ring-white/80" />
+                  )}
 
-                  {/* Cross motif */}
-                  <span
+                  {/* Big icon watermark */}
+                  <Icon
+                    className="absolute -right-6 top-1/4 size-32 -translate-y-1/2 text-white/15 transition-all duration-500 group-hover:text-white/25 group-hover:scale-110"
+                    strokeWidth={1.5}
                     aria-hidden
-                    className="pointer-events-none absolute -right-8 -top-8 size-28 rounded-full opacity-15 transition-opacity duration-300 group-hover:opacity-30"
-                    style={{ backgroundColor: accent }}
                   />
 
-                  <div className="flex items-start justify-between">
-                    <span
-                      className="grid size-12 place-items-center rounded-xl text-white shadow-sm"
-                      style={{ backgroundColor: accent }}
-                    >
-                      <Icon className="size-5" strokeWidth={2} />
+                  {/* Top row: count pill + arrow */}
+                  <div className="absolute inset-x-0 top-0 flex items-center justify-between p-3.5">
+                    <span className="rounded-full bg-black/30 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-sm">
+                      {count} {count > 1 ? "produits" : "produit"}
                     </span>
-                    <span className="grid size-7 place-items-center rounded-full text-muted-foreground transition-colors group-hover:bg-foreground group-hover:text-background">
+                    <span className="grid size-8 place-items-center rounded-full bg-white/15 text-white backdrop-blur-sm transition-all duration-300 group-hover:bg-white group-hover:text-[oklch(0.16_0.015_160)]">
                       <ArrowUpRight className="size-4" />
                     </span>
                   </div>
 
-                  <div className="mt-6">
-                    <h3 className="font-display text-base font-semibold leading-tight text-foreground">
+                  {/* Bottom: name */}
+                  <div className="absolute inset-x-0 bottom-0 p-4">
+                    <h3 className="font-display text-lg font-semibold leading-tight text-white sm:text-xl">
                       {cat.name}
                     </h3>
-                    <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                      {cat.description ?? "Découvrir la sélection"}
-                    </p>
-                    <p className="mt-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/80">
-                      {count} produit{count > 1 ? "s" : ""}
-                    </p>
+                    {cat.description && (
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-white/70">
+                        {cat.description}
+                      </p>
+                    )}
                   </div>
                 </motion.button>
               </ScrollReveal>

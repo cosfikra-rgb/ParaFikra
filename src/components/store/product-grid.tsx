@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { Search, X, SlidersHorizontal, Loader2, PackageSearch } from "lucide-react";
+import { X, SlidersHorizontal, Loader2, PackageSearch } from "lucide-react";
 import type { Category, Product } from "@/lib/types";
 import { ScrollReveal } from "@/components/pharma/scroll-reveal";
 import { ProductCard } from "@/components/store/product-card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
   Select,
@@ -146,25 +145,17 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
             </div>
 
             <div className="flex items-center gap-2">
-              {/* Search */}
-              <div className="relative flex-1 lg:w-56 lg:flex-none">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Rechercher…"
-                  className="h-9 rounded-full border-white/10 bg-white/5 pl-9 pr-8 text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-primary"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                    aria-label="Effacer la recherche"
-                  >
-                    <X className="size-3.5" />
-                  </button>
-                )}
-              </div>
+              {/* Active search chip (driven by the navbar search) */}
+              {searchQuery && (
+                <button
+                  onClick={() => setSearchQuery("")}
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border-primary/30 bg-primary/10 px-3 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
+                  aria-label="Effacer la recherche"
+                >
+                  «&nbsp;{searchQuery.length > 14 ? searchQuery.slice(0, 14) + "…" : searchQuery}&nbsp;»
+                  <X className="size-3.5" />
+                </button>
+              )}
 
               {/* Sort */}
               <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>

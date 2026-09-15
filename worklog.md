@@ -180,3 +180,38 @@ Stage Summary:
 - Admin dashboard (/admin) still renders cleanly in dark, no errors.
 - Lint: 0 errors (2 pre-existing TanStack warnings). Dev log clean.
 - User feedback addressed: dark theme ✓, no carrier names (just "Livraison disponible") ✓, removed "Parapharmacie algérienne premium" eyebrow ✓, boutique redesigned ✓, responsiveness fixed (no horiz scroll, sticky header) ✓, texts trimmed ✓.
+
+---
+Task ID: 10
+Agent: orchestrator (main)
+Task: Fix product detail images, remove duplicate bottom search, redesign category cards
+
+Work Log:
+1. PRODUCT DETAIL IMAGES — root cause: embla Carousel height chain broke (CarouselContent/CarouselItem didn't propagate h-full → inner div.h-full resolved to 0 → Image fill had no height). FIX: replaced the embla carousel with a simple state-driven gallery:
+   - Main image in a `relative aspect-square w-full` container with `Image fill priority` (renders at 478×478, visible)
+   - Prev/next arrow buttons (absolute, bg-background/80) using setCurrent((c) => (c+1)%length)
+   - Dot indicators at bottom (active = w-5 bg-primary, inactive = w-1.5 bg-foreground/30)
+   - Thumbnail strip below (size-16/size-20, border-primary when active)
+   - Reset gallery selection (current, selectedColorIdx, qty) when activeId changes via React "adjust state during render" pattern (avoids setState-in-effect lint error)
+   - Removed unused embla Carousel imports + api state + api-tracking useEffect
+   - Patched DB (src/lib/patch-images.ts): each product now has 3 DISTINCT images instead of 2 identical URLs
+
+2. BOTTOM SEARCH REMOVED — the boutique filter bar had its own search input duplicating the navbar search (both drove the same searchQuery in UI store). FIX: removed the search input from product-grid filter bar; replaced with an "active search chip" that appears only when searchQuery is non-empty (shows the query + X to clear). The navbar search (desktop md:flex + mobile row) remains the single entry point. Removed unused Search + Input imports.
+
+3. CATEGORY CARDS REDESIGNED (genuinely different this time) — replaced the old generic "stripe + icon box + arrow" cards with an editorial portrait design:
+   - Portrait aspect ratio (aspect-[3/4]) instead of auto height
+   - Full-bleed gradient background using the category's own color (linear-gradient 160deg, color → color/cc → color/66)
+   - Dark veil gradient (from-black/70 via-transparent) for text legibility
+   - Large icon as a watermark (size-32, text-white/15, top-right) that scales + brightens on hover
+   - Count pill (bg-black/30 backdrop-blur) top-left, arrow circle top-right (inverts on hover)
+   - Category name in font-display at the bottom in white
+   - Active state = white ring inset
+   - Spring hover lift (whileHover y:-6)
+   - 2-col mobile / 3-col tablet / 4-col desktop (173px cards on mobile, 296px on desktop)
+
+Stage Summary:
+- Verified via Agent Browser: product detail main image 478×478 visible, next/prev/thumbnails/dots all swap the image correctly, 3 distinct images per product.
+- Boutique filter bar: 0 search inputs (only sort select + active-search chip). Navbar is the single search entry.
+- Category cards: 8 portrait gradient cards (296×395 desktop, 173×231 mobile), distinct editorial design with category-color gradients + icon watermarks.
+- Mobile 390px: no horizontal scroll, no overflow. Lint 0 errors. Dev log clean.
+- User feedback addressed: product images render properly ✓, bottom search removed (navbar only) ✓, category cards genuinely redesigned ✓.
