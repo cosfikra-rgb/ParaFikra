@@ -1,8 +1,8 @@
 import { AdminShell } from "@/components/admin/admin-shell";
 
 export const metadata = {
-  title: "Admin · Pharma DZ",
-  description: "Tableau de bord d'administration Pharma DZ",
+  title: "Admin · ParaFikra",
+  description: "Tableau de bord d'administration ParaFikra",
 };
 
 export default function AdminPage() {

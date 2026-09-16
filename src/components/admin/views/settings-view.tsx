@@ -32,8 +32,8 @@ export function SettingsView() {
   const [loading, setLoading] = React.useState(true);
 
   const [profile, setProfile] = React.useState({
-    name: "Admin Pharma DZ",
-    email: "admin@pharmadz.dz",
+    name: "Admin ParaFikra",
+    email: "",
   });
 
   const [meta, setMeta] = React.useState({

@@ -18,23 +18,23 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Pharma DZ — Parapharmacie Algérienne",
+  title: "ParaFikra — Parapharmacie Algérienne",
   description:
-    "Pharma DZ, votre parapharmacie algérienne. Soins, cosmétiques, compléments alimentaires et bien-être. Livraison disponible partout en Algérie.",
+    "ParaFikra, votre parapharmacie algérienne. Soins, cosmétiques, compléments alimentaires et bien-être. Livraison disponible partout en Algérie.",
   keywords: [
     "parapharmacie",
     "Algérie",
     "dermocosmétique",
     "compléments alimentaires",
     "livraison Algérie",
-    "Pharma DZ",
+    "ParaFikra",
   ],
-  authors: [{ name: "Pharma DZ" }],
+  authors: [{ name: "ParaFikra" }],
   openGraph: {
-    title: "Pharma DZ — Parapharmacie Algérienne",
+    title: "ParaFikra — Parapharmacie Algérienne",
     description:
       "Soins, cosmétiques et bien-être. Livraison disponible partout en Algérie.",
-    siteName: "Pharma DZ",
+    siteName: "ParaFikra",
     type: "website",
     locale: "fr_DZ",
   },
@@ -52,7 +52,8 @@ export default function RootLayout({
       >
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
+          defaultTheme="light"
+          forcedTheme="light"
           enableSystem={false}
           disableTransitionOnChange
         >

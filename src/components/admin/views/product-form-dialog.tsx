@@ -279,7 +279,7 @@ export function ProductFormDialog() {
           <DialogDescription className="text-xs">
             {isEdit
               ? "Mettez à jour les informations, images et variantes de couleur."
-              : "Ajoutez un nouveau produit au catalogue Pharma DZ."}
+              : "Ajoutez un nouveau produit au catalogue ParaFikra."}
           </DialogDescription>
         </DialogHeader>
 
@@ -324,7 +324,7 @@ export function ProductFormDialog() {
                       onChange={(e) =>
                         setForm((f) => ({ ...f, brand: e.target.value }))
                       }
-                      placeholder="Pharma DZ"
+                      placeholder="ParaFikra"
                       className="bg-background/60"
                     />
                   </Field>

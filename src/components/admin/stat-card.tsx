@@ -44,7 +44,7 @@ export function StatCard({
   return (
     <Card
       className={cn(
-        "glass relative overflow-hidden gap-0 p-5 shadow-sm",
+        "pf-admin-stat relative overflow-hidden gap-0 p-5 shadow-sm",
         "border-border/60",
         className,
       )}
@@ -67,7 +67,7 @@ export function StatCard({
           </p>
           <div
             className={cn(
-              "mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl",
+              "pf-admin-stat-value mt-3 text-2xl font-semibold tracking-tight tabular-nums",
               accentColor,
             )}
           >

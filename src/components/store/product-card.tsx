@@ -60,7 +60,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       transition={{ duration: 0.4, delay: Math.min(index * 0.04, 0.24) }}
       whileHover={{ y: -4 }}
       onClick={() => openProduct(product.id)}
-      className="group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-white/10 bg-card/40 transition-colors hover:border-primary/40 hover:bg-card"
+      className="pf-product-card group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-white/10 bg-card/40 transition-colors hover:border-primary/40 hover:bg-card"
     >
       {/* Image */}
       <div className="relative aspect-square overflow-hidden bg-muted/30">

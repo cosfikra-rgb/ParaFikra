@@ -38,14 +38,14 @@ export function OrdersBarChart({ data }: Props) {
           tickLine={false}
           axisLine={false}
           minTickGap={24}
-          tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+          tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
         />
         <YAxis
           allowDecimals={false}
           tickLine={false}
           axisLine={false}
           width={32}
-          tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+          tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
         />
         <ChartTooltip
           cursor={{ fill: "var(--muted)", opacity: 0.4 }}

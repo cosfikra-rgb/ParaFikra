@@ -58,11 +58,11 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
           signal,
         });
         const data = await res.json();
-        setProducts((data.products ?? []) as Product[]);
+        if (!signal?.aborted) setProducts((data.products ?? []) as Product[]);
       } catch {
         // ignore abort errors
       } finally {
-        setLoading(false);
+        if (!signal?.aborted) setLoading(false);
       }
     },
     [activeCategory, searchQuery, sort, limit],
@@ -70,13 +70,14 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
 
   useEffect(() => {
     const ctrl = new AbortController();
-    fetchProducts(ctrl.signal);
-    return () => ctrl.abort();
+    const timer = window.setTimeout(() => fetchProducts(ctrl.signal), 150);
+    return () => { window.clearTimeout(timer); ctrl.abort(); };
   }, [activeCategory, searchQuery, sort, limit, fetchProducts]);
 
   return (
     <section id="boutique" className="scroll-mt-20 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="pf-catalog-heading"><div><span className="pf-eyebrow">LA SÉLECTION PARAFIKRA</span><h2>À chaque jour, <em>son essentiel.</em></h2></div><p>Vos soins préférés.<br/>Votre nouvelle routine.</p></div>
         {/* Filter row: category chips + sort */}
         <div className="flex items-center gap-3">
           <div className="flex flex-1 items-center gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -105,7 +106,7 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
                   )}
                   style={
                     active
-                      ? { backgroundColor: cat.color ?? "#0B5C3B" }
+                      ? { backgroundColor: "#073570" }
                       : undefined
                   }
                 >

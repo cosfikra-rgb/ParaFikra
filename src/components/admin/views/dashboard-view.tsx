@@ -7,7 +7,7 @@ import {
   Wallet,
   Boxes,
   AlertTriangle,
-  ArrowUpRight,
+  RefreshCw,
   ArrowRight,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -19,10 +19,10 @@ import { RevenueAreaChart } from "@/components/admin/charts/revenue-area-chart";
 import { OrdersBarChart } from "@/components/admin/charts/orders-bar-chart";
 import { CarrierPieChart } from "@/components/admin/charts/carrier-pie-chart";
 import { StatusDonutChart } from "@/components/admin/charts/status-donut-chart";
-import { api, carrierMeta, orderStatusMeta } from "@/components/admin/lib";
+import { api } from "@/components/admin/lib";
 import { useAdminUI } from "@/lib/store/admin-ui";
 import { AdminStats, SalesPoint, TopProduct, LowStockProduct } from "@/lib/types";
-import { formatDA, formatDate, relativeTime } from "@/lib/format";
+import { formatDA } from "@/lib/format";
 import { toast } from "sonner";
 import Image from "next/image";
 
@@ -49,16 +49,17 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export function DashboardView() {
-  const { refreshTick, setView } = useAdminUI();
+  const { refreshTick, setView, refresh } = useAdminUI();
   const [stats, setStats] = React.useState<StatsResponse | null>(null);
   const [sales, setSales] = React.useState<SalesPoint[]>([]);
   const [top, setTop] = React.useState<TopProduct[]>([]);
   const [low, setLow] = React.useState<LowStockProduct[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let alive = true;
-    setLoading(true);
+    Promise.resolve().then(() => { if (alive) { setLoading(true); setError(null); } });
     Promise.all([
       api<StatsResponse>("/api/admin/stats"),
       api<{ series: SalesPoint[] }>("/api/admin/sales-chart?days=14"),
@@ -72,7 +73,7 @@ export function DashboardView() {
         setTop(t.products);
         setLow(l.products);
       })
-      .catch((e) => toast.error("Erreur chargement stats", { description: e.message }))
+      .catch((e) => { if (alive) { setError("Les données ne sont pas disponibles pour le moment."); toast.error("Erreur chargement stats", { description: e.message }); } })
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
@@ -84,7 +85,7 @@ export function DashboardView() {
     const split = stats.carrierSplit;
     return [
       { name: "Yalidine", value: split.yalidine ?? 0, color: "var(--pharma)" },
-      { name: "ZR Express", value: split.zrexpress ?? 0, color: "var(--dz-red)" },
+      { name: "ZR Express", value: split.zrexpress ?? 0, color: "#7c9fc8" },
       { name: "Aucun", value: split.none ?? 0, color: "#71717a" },
     ].filter((d) => d.value > 0);
   }, [stats]);
@@ -103,6 +104,8 @@ export function DashboardView() {
   if (loading) {
     return <DashboardSkeleton />;
   }
+
+  if (error) return <Card className="p-8"><h2 className="text-lg font-semibold">Chargement interrompu</h2><p className="text-muted-foreground">{error}</p><Button className="w-fit" onClick={refresh}><RefreshCw size={16}/>Réessayer</Button></Card>;
 
   return (
     <div className="space-y-6">
@@ -169,6 +172,8 @@ export function DashboardView() {
         />
       </div>
 
+      {((stats?.pendingOrders ?? 0) > 0 || (stats?.lowStockCount ?? 0) > 0) && <div className="pf-admin-attention"><div><AlertTriangle size={19}/><span><strong>À suivre aujourd’hui</strong> · {stats?.pendingOrders ?? 0} commandes en attente · {stats?.lowStockCount ?? 0} alertes de stock</span></div><button onClick={() => setView((stats?.pendingOrders ?? 0) > 0 ? "orders" : "inventory")}>{(stats?.pendingOrders ?? 0) > 0 ? "Gérer les commandes" : "Consulter les stocks"}<ArrowRight size={16}/></button></div>}
+
       {/* CHARTS GRID */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Revenue */}
@@ -180,13 +185,10 @@ export function DashboardView() {
                   Évolution du revenu
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  14 derniers jours · revenu & portion livrée
+                  14 derniers jours · total et commandes livrées
                 </CardDescription>
               </div>
-              <Badge variant="outline" className="gap-1.5 border-primary/30 bg-primary/10 text-primary">
-                <TrendingUp className="size-3" />
-                {formatDA(stats?.revenue ?? 0)}
-              </Badge>
+              <div className="pf-admin-chart-note"><span/>Revenu</div>
             </div>
           </CardHeader>
           <CardContent className="p-4">
@@ -201,7 +203,7 @@ export function DashboardView() {
               Répartition par transporteur
             </CardTitle>
             <CardDescription className="text-xs">
-              Commandes (30j) par carrier
+              Commandes sur les 30 derniers jours
             </CardDescription>
           </CardHeader>
           <CardContent className="p-4">

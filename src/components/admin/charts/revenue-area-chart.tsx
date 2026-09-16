@@ -37,7 +37,7 @@ export function RevenueAreaChart({ data }: Props) {
       <AreaChart data={data} margin={{ left: 8, right: 12, top: 12, bottom: 0 }}>
         <defs>
           <linearGradient id="rev-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="var(--pharma)" stopOpacity={0.55} />
+            <stop offset="5%" stopColor="var(--pharma)" stopOpacity={0.22} />
             <stop offset="95%" stopColor="var(--pharma)" stopOpacity={0.05} />
           </linearGradient>
           <linearGradient id="del-grad" x1="0" y1="0" x2="0" y2="1">
@@ -56,14 +56,14 @@ export function RevenueAreaChart({ data }: Props) {
           tickLine={false}
           axisLine={false}
           minTickGap={24}
-          tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+          tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
         />
         <YAxis
           tickFormatter={formatDACompact}
           tickLine={false}
           axisLine={false}
           width={64}
-          tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+          tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
         />
         <ChartTooltip
           cursor={{ stroke: "var(--border)", strokeDasharray: "4 4" }}
