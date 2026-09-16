@@ -1,13 +1,14 @@
 // Pharma DZ — Parapharmacie Algérienne
-// Prisma schema (SQLite)
+// Prisma schema (Supabase PostgreSQL)
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 // ─────────────────────────────────────────────
@@ -29,35 +30,35 @@ model Category {
 }
 
 model Product {
-  id            String       @id @default(cuid())
-  name          String
-  slug          String       @unique
-  description   String
-  longDescription String?
-  brand         String?
-  ingredients   String?
-  usage         String?
-  price         Float
-  compareAtPrice Float?
-  costPrice     Float       @default(0)
-  sku           String       @unique
-  barcode       String?
-  rating        Float        @default(0)
-  reviewCount   Int          @default(0)
-  salesCount    Int          @default(0)
-  isFeatured    Boolean      @default(false)
-  isBestseller  Boolean      @default(false)
-  isNew         Boolean      @default(false)
-  prescriptionRequired Boolean @default(false)
-  tags          String       @default("")
-  categoryId    String
-  category      Category     @relation(fields: [categoryId], references: [id])
-  images        ProductImage[]
-  colors        ColorVariant[]
-  inventory     Inventory?
-  orderItems    OrderItem[]
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  id                   String         @id @default(cuid())
+  name                 String
+  slug                 String         @unique
+  description          String
+  longDescription      String?
+  brand                String?
+  ingredients          String?
+  usage                String?
+  price                Float
+  compareAtPrice       Float?
+  costPrice            Float          @default(0)
+  sku                  String         @unique
+  barcode              String?
+  rating               Float          @default(0)
+  reviewCount          Int            @default(0)
+  salesCount           Int            @default(0)
+  isFeatured           Boolean        @default(false)
+  isBestseller         Boolean        @default(false)
+  isNew                Boolean        @default(false)
+  prescriptionRequired Boolean        @default(false)
+  tags                 String         @default("")
+  categoryId           String
+  category             Category       @relation(fields: [categoryId], references: [id])
+  images               ProductImage[]
+  colors               ColorVariant[]
+  inventory            Inventory?
+  orderItems           OrderItem[]
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
 
   @@index([categoryId])
   @@index([isFeatured])
@@ -87,29 +88,29 @@ model ColorVariant {
 }
 
 model Inventory {
-  id        String   @id @default(cuid())
-  quantity  Int      @default(0)
-  reserved  Int      @default(0)
-  lowStockThreshold Int @default(10)
-  location  String?
-  productId String   @unique
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  movements InventoryMovement[]
-  updatedAt DateTime @updatedAt
+  id                String              @id @default(cuid())
+  quantity          Int                 @default(0)
+  reserved          Int                 @default(0)
+  lowStockThreshold Int                 @default(10)
+  location          String?
+  productId         String              @unique
+  product           Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  movements         InventoryMovement[]
+  updatedAt         DateTime            @updatedAt
 
   @@index([quantity])
 }
 
 model InventoryMovement {
-  id          String    @id @default(cuid())
-  type        String    // "add" | "subtract" | "set" | "order" | "return"
-  delta       Int       // change applied (can be negative)
+  id           String    @id @default(cuid())
+  type         String // "add" | "subtract" | "set" | "order" | "return"
+  delta        Int // change applied (can be negative)
   resultingQty Int
-  reason      String?
-  note        String?
-  inventoryId String
-  inventory   Inventory @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
-  createdAt   DateTime  @default(now())
+  reason       String?
+  note         String?
+  inventoryId  String
+  inventory    Inventory @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+  createdAt    DateTime  @default(now())
 
   @@index([inventoryId])
   @@index([createdAt])
@@ -120,34 +121,34 @@ model InventoryMovement {
 // ─────────────────────────────────────────────
 
 model Order {
-  id              String      @id @default(cuid())
-  orderNumber     String      @unique
-  status          String      @default("pending") // pending | confirmed | preparing | shipped | delivered | cancelled | returned
-  customerName    String
-  customerPhone   String
-  customerEmail   String?
-  wilaya          String
-  commune         String
-  address         String
-  notes           String?
-  subtotal        Float
-  shippingCost    Float       @default(0)
-  discount        Float       @default(0)
-  total           Float
-  paymentMethod   String      @default("cod") // cod | card | ccp
+  id             String      @id @default(cuid())
+  orderNumber    String      @unique
+  status         String      @default("pending") // pending | confirmed | preparing | shipped | delivered | cancelled | returned
+  customerName   String
+  customerPhone  String
+  customerEmail  String?
+  wilaya         String
+  commune        String
+  address        String
+  notes          String?
+  subtotal       Float
+  shippingCost   Float       @default(0)
+  discount       Float       @default(0)
+  total          Float
+  paymentMethod  String      @default("cod") // cod | card | ccp
   // Delivery
-  carrier         String?     // yalidine | zrexpress | none
-  trackingNumber  String?
-  deliveryStatus  String      @default("pending") // pending | created | picked | in_transit | delivered | returned
+  carrier        String? // yalidine | zrexpress | none
+  trackingNumber String?
+  deliveryStatus String      @default("pending") // pending | created | picked | in_transit | delivered | returned
   // Meta ads attribution
-  utmSource       String?
-  utmCampaign     String?
-  utmAd           String?
-  fbc             String?     // Facebook click id
-  fbp             String?     // Facebook browser id
-  items           OrderItem[]
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  utmSource      String?
+  utmCampaign    String?
+  utmAd          String?
+  fbc            String? // Facebook click id
+  fbp            String? // Facebook browser id
+  items          OrderItem[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
 
   @@index([status])
   @@index([createdAt])
@@ -155,16 +156,16 @@ model Order {
 }
 
 model OrderItem {
-  id          String  @id @default(cuid())
-  orderId     String
-  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId   String
-  product     Product @relation(fields: [productId], references: [id])
-  productName String
+  id           String  @id @default(cuid())
+  orderId      String
+  order        Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String
+  product      Product @relation(fields: [productId], references: [id])
+  productName  String
   productImage String?
-  colorName   String?
-  unitPrice   Float
-  quantity    Int
+  colorName    String?
+  unitPrice    Float
+  quantity     Int
 
   @@index([orderId])
 }
@@ -174,40 +175,40 @@ model OrderItem {
 // ─────────────────────────────────────────────
 
 model MetaAdMetric {
-  id          String   @id @default(cuid())
-  date        DateTime
-  campaignId  String
+  id           String   @id @default(cuid())
+  date         DateTime
+  campaignId   String
   campaignName String
-  adsetId     String?
-  adId        String?
-  impressions Int      @default(0)
-  clicks      Int      @default(0)
-  spend       Float    @default(0)
-  reach       Int      @default(0)
-  conversions Int      @default(0)
-  revenue     Float    @default(0)
-  cpc         Float    @default(0)
-  cpm         Float    @default(0)
-  ctr         Float    @default(0)
-  roas        Float    @default(0)
-  createdAt   DateTime @default(now())
+  adsetId      String?
+  adId         String?
+  impressions  Int      @default(0)
+  clicks       Int      @default(0)
+  spend        Float    @default(0)
+  reach        Int      @default(0)
+  conversions  Int      @default(0)
+  revenue      Float    @default(0)
+  cpc          Float    @default(0)
+  cpm          Float    @default(0)
+  ctr          Float    @default(0)
+  roas         Float    @default(0)
+  createdAt    DateTime @default(now())
 
   @@unique([date, campaignId, adId])
   @@index([date])
 }
 
 model MetaConnection {
-  id            String   @id @default(cuid())
-  name          String
-  accessToken   String
-  adAccountId   String
-  pixelId       String?
-  appId         String?
-  appSecret     String?
-  isActive      Boolean  @default(true)
-  lastSync      DateTime?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id          String    @id @default(cuid())
+  name        String
+  accessToken String
+  adAccountId String
+  pixelId     String?
+  appId       String?
+  appSecret   String?
+  isActive    Boolean   @default(true)
+  lastSync    DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }
 
 // ─────────────────────────────────────────────
@@ -226,13 +227,13 @@ model Admin {
 
 // Coupon / promotions
 model Coupon {
-  id          String   @id @default(cuid())
-  code        String   @unique
-  type        String   // percent | fixed
-  value       Float
-  active      Boolean  @default(true)
-  expiresAt   DateTime?
-  usageLimit  Int?
-  usedCount   Int      @default(0)
-  createdAt   DateTime @default(now())
+  id         String    @id @default(cuid())
+  code       String    @unique
+  type       String // percent | fixed
+  value      Float
+  active     Boolean   @default(true)
+  expiresAt  DateTime?
+  usageLimit Int?
+  usedCount  Int       @default(0)
+  createdAt  DateTime  @default(now())
 }
