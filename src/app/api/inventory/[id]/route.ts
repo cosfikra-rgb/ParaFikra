@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireStaff } from "@/lib/auth/roles";
 
 /**
  * PATCH /api/inventory/:id
@@ -12,6 +13,8 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const { error, status } = await requireStaff(["admin"]);
+  if (error) return NextResponse.json({ error }, { status });
   const body = await req.json();
   const { action, value, reason, note } = body as {
     action: "add" | "subtract" | "set";

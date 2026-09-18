@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireStaff } from "@/lib/auth/roles";
 
 /** GET /api/admin/sales-chart?days=14 — daily revenue & order counts. */
 export async function GET(req: NextRequest) {
+  const { error, status } = await requireStaff(["admin", "confirmateur"]);
+  if (error) { const { NextResponse: NR } = await import("next/server"); return NR.json({ error }, { status }); }
   const { searchParams } = new URL(req.url);
   const days = parseInt(searchParams.get("days") ?? "14");
   const since = new Date(Date.now() - days * 86400000);

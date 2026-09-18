@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { LayoutDashboard, Package, Boxes, Truck, ShoppingBag, Megaphone, Settings, Menu, ArrowUpRight } from "lucide-react";
+import { LayoutDashboard, Package, Boxes, Truck, ShoppingBag, Megaphone, Settings, Menu, ArrowUpRight, Users, LogOut } from "lucide-react";
 import { useAdminUI, type AdminView } from "@/lib/store/admin-ui";
+import { useAuth } from "@/components/auth/auth-provider";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 
 const NAV = [
@@ -13,6 +14,7 @@ const NAV = [
   { id: "inventory", label: "Inventaire", icon: Boxes },
   { id: "delivery", label: "Livraison", icon: Truck },
   { id: "meta", label: "Meta Ads", icon: Megaphone },
+  { id: "team", label: "Équipe", icon: Users },
   { id: "settings", label: "Paramètres", icon: Settings },
 ] satisfies { id: AdminView; label: string; icon: typeof Menu }[];
 
@@ -25,7 +27,8 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   return <nav className="pf-admin-nav" aria-label="Gestion de la boutique"><span className="pf-admin-nav-label">VOTRE BOUTIQUE</span>{NAV.map(({id, label, icon: Icon}) => <button key={id} aria-current={view === id ? "page" : undefined} onClick={() => { setView(id); onNavigate?.(); }}><Icon size={18} strokeWidth={1.6}/><span>{label}</span>{view === id && <span className="pf-admin-active-marker"/>}</button>)}</nav>;
 }
 function SidebarFooter() {
-  return <div className="pf-admin-sidebar-footer"><Link href="/" className="pf-admin-shop-link">Voir la boutique <ArrowUpRight size={17}/></Link><div className="pf-admin-profile"><span>PF</span><div><strong>Équipe ParaFikra</strong><small>Administration</small></div></div></div>;
+  const { profile, signOut } = useAuth();
+  return <div className="pf-admin-sidebar-footer"><Link href="/" className="pf-admin-shop-link">Voir la boutique <ArrowUpRight size={17}/></Link><div className="pf-admin-profile"><span>{(profile?.name ?? "PF").slice(0,2).toUpperCase()}</span><div><strong>{profile?.name ?? "Équipe ParaFikra"}</strong><small>{profile?.role === "admin" ? "Administrateur" : "Administration"}</small></div></div><button onClick={signOut} className="mt-3 flex w-full items-center gap-2 rounded-md px-1 py-2 text-[13px] text-[#c5d5e9] hover:text-white"><LogOut size={15}/> Déconnexion</button></div>;
 }
 export function Sidebar() {
   return <aside className="pf-admin-sidebar"><Brand/><NavList/><SidebarFooter/></aside>;

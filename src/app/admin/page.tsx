@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { getStaffSession } from "@/lib/auth/roles";
 import { AdminShell } from "@/components/admin/admin-shell";
 
 export const metadata = {
@@ -5,6 +7,9 @@ export const metadata = {
   description: "Tableau de bord d'administration ParaFikra",
 };
 
-export default function AdminPage() {
+export default async function AdminPage() {
+  const session = await getStaffSession();
+  if (!session) redirect("/login?next=/admin");
+  if (session.role !== "admin") redirect("/confirmation");
   return <AdminShell />;
 }

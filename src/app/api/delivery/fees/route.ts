@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
   const perCarrier = await Promise.all(
     Object.values(carriers).map(async (c) => {
       const fee = await c.getFee(wilaya);
-      return { carrier: c.code, name: c.name, ...fee };
+      return { carrier: c.code, name: c.name, home: fee.home, stopdesk: fee.stopdesk };
     }),
   );
 

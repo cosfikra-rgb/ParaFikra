@@ -45,6 +45,63 @@ export function getMetaCredentials(): MetaCredentials | null {
   return null;
 }
 
+/** DB-backed credentials (MetaConnection table) — preferred when present. */
+export async function getDbMetaCredentials(): Promise<(MetaCredentials & { id: string }) | null> {
+  try {
+    const { db } = await import("@/lib/db");
+    const conn = await db.metaConnection.findFirst({
+      where: { isActive: true },
+      orderBy: { updatedAt: "desc" },
+    });
+    if (!conn) return null;
+    return {
+      id: conn.id,
+      accessToken: conn.accessToken,
+      adAccountId: conn.adAccountId,
+      pixelId: conn.pixelId ?? undefined,
+      appId: conn.appId ?? undefined,
+      appSecret: conn.appSecret ?? undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getEffectiveMetaCredentials(): Promise<MetaCredentials | null> {
+  const dbCred = await getDbMetaCredentials();
+  if (dbCred) return dbCred;
+  return getMetaCredentials();
+}
+
+/**
+ * Verify Meta credentials against the real Graph API.
+ * Returns { ok, accountName?, error? } — no mock, always a live call.
+ */
+export async function verifyMetaConnection(cred: MetaCredentials): Promise<{
+  ok: boolean;
+  accountName?: string;
+  error?: string;
+}> {
+  try {
+    const accountId = cred.adAccountId.startsWith("act_")
+      ? cred.adAccountId
+      : `act_${cred.adAccountId}`;
+    const res = await fetch(
+      `${GRAPH}/${accountId}?fields=name,account_status&access_token=${encodeURIComponent(cred.accessToken)}`,
+    );
+    const json = await res.json();
+    if (json?.error) {
+      return { ok: false, error: json.error.message ?? "Token Meta invalide" };
+    }
+    if (json?.name || json?.id) {
+      return { ok: true, accountName: json.name ?? json.id };
+    }
+    return { ok: false, error: "Réponse Meta inattendue" };
+  } catch (e: any) {
+    return { ok: false, error: e.message ?? "Échec connexion Meta" };
+  }
+}
+
 export interface CampaignInsight {
   campaignId: string;
   campaignName: string;
@@ -65,7 +122,7 @@ export interface CampaignInsight {
  * Falls back to deterministic mock data when not connected.
  */
 export async function fetchInsights(days = 14): Promise<CampaignInsight[]> {
-  const cred = getMetaCredentials();
+  const cred = (await getEffectiveMetaCredentials()) ?? getMetaCredentials();
   if (!cred) return mockInsights(days);
 
   try {
@@ -123,7 +180,7 @@ export async function sendPurchaseEvent(event: {
   userAgent?: string;
   sourceUrl?: string;
 }): Promise<{ success: boolean; eventId?: string }> {
-  const cred = getMetaCredentials();
+  const cred = (await getEffectiveMetaCredentials()) ?? getMetaCredentials();
   if (!cred?.pixelId) return { success: false };
 
   const eventId = `pharma-dz-${event.orderId}-${Date.now()}`;

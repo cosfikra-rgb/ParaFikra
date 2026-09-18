@@ -94,6 +94,11 @@ export interface Order {
   deliveryStatus: string;
   utmSource: string | null;
   utmCampaign: string | null;
+  confirmNote?: string | null;
+  confirmedBy?: string | null;
+  confirmedAt?: string | null;
+  callAttempts?: number;
+  lastCallAt?: string | null;
   items?: OrderItem[];
   createdAt: string;
 }

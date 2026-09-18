@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { carrierStatus } from "@/lib/delivery/carriers";
+import { carrierStatusLive } from "@/lib/delivery/carriers";
 
 export async function GET() {
-  return NextResponse.json({ carriers: carrierStatus() });
+  const carriers = await carrierStatusLive();
+  return NextResponse.json({ carriers });
 }

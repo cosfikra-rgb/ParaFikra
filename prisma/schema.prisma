@@ -146,6 +146,12 @@ model Order {
   utmAd          String?
   fbc            String? // Facebook click id
   fbp            String? // Facebook browser id
+  // Confirmation workflow (confirmateur de commandes)
+  confirmedBy    String?
+  confirmedAt    DateTime?
+  confirmNote    String?
+  callAttempts   Int       @default(0)
+  lastCallAt     DateTime?
   items          OrderItem[]
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
@@ -201,18 +207,50 @@ model MetaConnection {
   id          String    @id @default(cuid())
   name        String
   accessToken String
-  adAccountId String
+  adAccountId String    @unique
   pixelId     String?
   appId       String?
   appSecret   String?
   isActive    Boolean   @default(true)
   lastSync    DateTime?
+  lastCheck   DateTime?
+  lastError   String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 }
 
 // ─────────────────────────────────────────────
-//  Admin
+//  Auth — Supabase Auth mirror (roles & team)
+// ─────────────────────────────────────────────
+
+model Profile {
+  id        String   @id // Supabase auth.users.id
+  email     String   @unique
+  name      String
+  role      String   @default("confirmateur") // admin | confirmateur
+  isActive  Boolean  @default(true)
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([role])
+  @@index([isActive])
+}
+
+model DeliveryConnection {
+  id        String   @id @default(cuid())
+  carrier   String   @unique // yalidine | zrexpress
+  apiId     String?
+  apiToken  String // encrypted at rest in production (plain for now)
+  isActive  Boolean  @default(true)
+  lastCheck DateTime?
+  lastError String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ─────────────────────────────────────────────
+//  Admin (legacy local admin — kept for migration)
 // ─────────────────────────────────────────────
 
 model Admin {

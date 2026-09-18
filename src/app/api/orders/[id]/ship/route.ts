@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireStaff } from "@/lib/auth/roles";
 import { getCarrier, type CarrierCode } from "@/lib/delivery/carriers";
 
-/** POST /api/orders/:id/ship — create a parcel with the selected carrier. */
+/** POST /api/orders/:id/ship — create a parcel with the selected carrier (admin only). */
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const { error, status } = await requireStaff(["admin"]);
+  if (error) return NextResponse.json({ error }, { status });
   const { id } = await params;
   const { carrier: carrierCode } = await req.json();
 
@@ -36,7 +39,7 @@ export async function POST(
     product: productLabel,
     price: order.total,
     quantity: order.items.reduce((s, i) => s + i.quantity, 0),
-    note: order.notes,
+    note: order.notes ?? undefined,
   });
 
   if (result.success) {

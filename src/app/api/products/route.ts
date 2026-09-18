@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { slugify } from "@/lib/format";
+import { requireStaff } from "@/lib/auth/roles";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -50,6 +51,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const { error, status } = await requireStaff(["admin"]);
+  if (error) return NextResponse.json({ error }, { status });
   try {
     const body = await req.json();
     const {

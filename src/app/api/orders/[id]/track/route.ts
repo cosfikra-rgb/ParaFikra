@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireStaff } from "@/lib/auth/roles";
 import { getCarrier, DELIVERY_STATE_LABELS, type CarrierCode } from "@/lib/delivery/carriers";
 
 /** GET /api/orders/:id/track — fetch live tracking from the carrier. */
@@ -7,6 +8,8 @@ export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  const { error, status } = await requireStaff(["admin", "confirmateur"]);
+  if (error) return NextResponse.json({ error }, { status });
   const { id } = await params;
   const order = await db.order.findUnique({ where: { id } });
   if (!order)

@@ -13,6 +13,7 @@ import { OrdersView } from "./views/orders-view";
 import { OrderDetailDialog } from "./views/order-detail-dialog";
 import { DeliveryView } from "./views/delivery-view";
 import { MetaAdsView } from "./views/meta-ads-view";
+import { TeamView } from "./views/team-view";
 import { SettingsView } from "./views/settings-view";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
@@ -23,6 +24,7 @@ const VIEWS: Record<string, React.ComponentType> = {
   orders: OrdersView,
   delivery: DeliveryView,
   meta: MetaAdsView,
+  team: TeamView,
   settings: SettingsView,
 };
 
@@ -33,6 +35,7 @@ const VIEW_TITLES: Record<string, { title: string; subtitle: string }> = {
   orders: { title: "Commandes", subtitle: "Suivi & expédition des commandes clients" },
   delivery: { title: "Livraison", subtitle: "Transporteurs Yalidine & ZR Express" },
   meta: { title: "Meta Ads", subtitle: "Performance publicitaire & CAPI" },
+  team: { title: "Équipe", subtitle: "Comptes confirmateurs de commandes & admins" },
   settings: { title: "Paramètres", subtitle: "Profil, Meta & clés API transporteurs" },
 };
 

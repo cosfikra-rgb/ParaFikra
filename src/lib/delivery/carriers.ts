@@ -71,6 +71,64 @@ export interface DeliveryCarrier {
   getFee(wilaya: string): Promise<DeliveryFee>;
 }
 
+/** DB-backed carrier credentials (DeliveryConnection table). Cached per-process. */
+let deliveryDbCache: Record<string, { apiId?: string | null; apiToken: string } | null> | null = null;
+
+export async function getDeliveryDbCreds(): Promise<Record<string, { apiId?: string | null; apiToken: string } | null>> {
+  if (deliveryDbCache) return deliveryDbCache;
+  try {
+    const { db } = await import("@/lib/db");
+    const rows = await db.deliveryConnection.findMany({ where: { isActive: true } });
+    const map: Record<string, any> = {};
+    for (const r of rows) map[r.carrier] = { apiId: r.apiId, apiToken: r.apiToken };
+    deliveryDbCache = map;
+    return map;
+  } catch {
+    return {};
+  }
+}
+
+export function clearDeliveryDbCache() {
+  deliveryDbCache = null;
+}
+
+/**
+ * Verify carrier credentials with a REAL API call (no mock).
+ * Yalidine: GET /villes (authenticated wilaya list).
+ * ZR Express/Procolis: GET /user (profile) — falls back to parcel list probe.
+ */
+export async function verifyCarrierConnection(
+  code: CarrierCode,
+  apiId?: string,
+  apiToken?: string,
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    if (code === "yalidine") {
+      if (!apiId || !apiToken) return { ok: false, error: "API ID + Token requis" };
+      const res = await fetch("https://api.yalidine.app/v1/villes/", {
+        headers: { "X-API-ID": apiId, "X-API-TOKEN": apiToken },
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json) return { ok: true };
+      return { ok: false, error: (json as any)?.message ?? `Yalidine: HTTP ${res.status}` };
+    }
+    if (!apiToken) return { ok: false, error: "API Token requis" };
+    const res = await fetch("https://procolis.com/api/v1/user", {
+      headers: { Authorization: `Bearer ${apiToken}` },
+    });
+    if (res.ok) return { ok: true };
+    // Fallback probe: some Procolis keys only allow parcel endpoints
+    const probe = await fetch("https://procolis.com/api/v1/parcels?limit=1", {
+      headers: { Authorization: `Bearer ${apiToken}` },
+    });
+    if (probe.ok) return { ok: true };
+    const json = await probe.json().catch(() => null);
+    return { ok: false, error: (json as any)?.message ?? `ZR Express: HTTP ${probe.status}` };
+  } catch (e: any) {
+    return { ok: false, error: e.message ?? "Échec connexion transporteur" };
+  }
+}
+
 // ─────────────────────────────────────────────
 //  Yalidine
 // ─────────────────────────────────────────────
@@ -88,19 +146,30 @@ class YalidineCarrier implements DeliveryCarrier {
     const token = process.env.YALIDINE_API_TOKEN;
     return id && token ? { id, token } : null;
   }
+  private async dbAuth(): Promise<{ id: string; token: string } | null> {
+    const map = await getDeliveryDbCreds();
+    const c = map["yalidine"];
+    if (c?.apiToken && c?.apiId) return { id: c.apiId, token: c.apiToken };
+    return null;
+  }
   get hasCredentials() {
     return !!this.auth;
   }
+  async hasLiveCredentials(): Promise<boolean> {
+    if (this.auth) return true;
+    return !!(await this.dbAuth());
+  }
 
   async createParcel(input: ParcelInput): Promise<ParcelResult> {
-    if (!this.auth) return this.mockCreate(input);
+    const live = this.auth ?? (await this.dbAuth());
+    if (!live) return this.mockCreate(input);
     try {
       const res = await fetch(`${this.base}/parcels`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-API-ID": this.auth.id,
-          "X-API-TOKEN": this.auth.token,
+          "X-API-ID": live.id,
+          "X-API-TOKEN": live.token,
         },
         body: JSON.stringify({
           name: input.fullName,
@@ -130,14 +199,15 @@ class YalidineCarrier implements DeliveryCarrier {
   }
 
   async track(tracking: string): Promise<TrackingResult> {
-    if (!this.auth) return this.mockTrack(tracking);
+    const live = this.auth ?? (await this.dbAuth());
+    if (!live) return this.mockTrack(tracking);
     try {
       const res = await fetch(
         `${this.base}/parcels/trackings?tracking=${tracking}`,
         {
           headers: {
-            "X-API-ID": this.auth.id,
-            "X-API-TOKEN": this.auth.token,
+            "X-API-ID": live.id,
+            "X-API-TOKEN": live.token,
           },
         },
       );
@@ -210,18 +280,27 @@ class ZrExpressCarrier implements DeliveryCarrier {
   private get token() {
     return process.env.ZREXPRESS_API_TOKEN;
   }
+  private async dbToken(): Promise<string | null> {
+    const map = await getDeliveryDbCreds();
+    return map["zrexpress"]?.apiToken ?? null;
+  }
   get hasCredentials() {
     return !!this.token;
   }
+  async hasLiveCredentials(): Promise<boolean> {
+    if (this.token) return true;
+    return !!(await this.dbToken());
+  }
 
   async createParcel(input: ParcelInput): Promise<ParcelResult> {
-    if (!this.token) return this.mockCreate(input);
+    const live = this.token ?? (await this.dbToken());
+    if (!live) return this.mockCreate(input);
     try {
       const res = await fetch(`${this.base}/parcel/create`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${this.token}`,
+          Authorization: `Bearer ${live}`,
         },
         body: JSON.stringify({
           reference: input.reference,
@@ -250,11 +329,12 @@ class ZrExpressCarrier implements DeliveryCarrier {
   }
 
   async track(tracking: string): Promise<TrackingResult> {
-    if (!this.token) return this.mockTrack(tracking);
+    const live = this.token ?? (await this.dbToken());
+    if (!live) return this.mockTrack(tracking);
     try {
       const res = await fetch(
         `${this.base}/parcel/track?tracking=${tracking}`,
-        { headers: { Authorization: `Bearer ${this.token}` } },
+        { headers: { Authorization: `Bearer ${live}` } },
       );
       const data = await res.json();
       const t = data?.parcel ?? data;
@@ -329,6 +409,26 @@ export function carrierStatus() {
     color: c.color,
     connected: c.hasCredentials,
   }));
+}
+
+export async function carrierStatusLive() {
+  const [dbMap, list] = await Promise.all([getDeliveryDbCreds(), Promise.resolve(listCarriers())]);
+  return Promise.all(
+    list.map(async (c) => {
+      const envConnected = c.hasCredentials;
+      const dbConnected =
+        c.code === "yalidine"
+          ? !!dbMap["yalidine"]?.apiToken
+          : !!dbMap["zrexpress"]?.apiToken;
+      return {
+        code: c.code,
+        name: c.name,
+        color: c.color,
+        connected: envConnected || dbConnected,
+        source: envConnected ? ("env" as const) : dbConnected ? ("db" as const) : ("none" as const),
+      };
+    }),
+  );
 }
 
 function mapState(s?: string): string {

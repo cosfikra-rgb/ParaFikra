@@ -9,6 +9,7 @@ export type AdminView =
   | "orders"
   | "delivery"
   | "meta"
+  | "team"
   | "settings";
 
 interface AdminUIState {

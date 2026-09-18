@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireStaff } from "@/lib/auth/roles";
 
 export async function GET() {
+  const { error, status } = await requireStaff(["admin", "confirmateur"]);
+  if (error) { const { NextResponse: NR } = await import("next/server"); return NR.json({ error }, { status }); }
   const products = await db.product.findMany({
     include: { inventory: true, images: { take: 1, orderBy: { position: "asc" } } },
     orderBy: { inventory: { quantity: "asc" } },

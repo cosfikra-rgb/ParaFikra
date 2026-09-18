@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireStaff } from "@/lib/auth/roles";
 
 export async function GET(req: NextRequest) {
+  const { error: authError, status: authStatus } = await requireStaff(["admin", "confirmateur"]);
+  if (authError) return NextResponse.json({ error: authError }, { status: authStatus });
   const { searchParams } = new URL(req.url);
   const status = searchParams.get("status");
   const carrier = searchParams.get("carrier");
@@ -62,7 +65,7 @@ export async function POST(req: NextRequest) {
 
     // Validate products & compute subtotal
     let subtotal = 0;
-    const itemRows = [];
+    const itemRows: any[] = [];
     for (const it of items) {
       const product = await db.product.findUnique({
         where: { id: it.productId },

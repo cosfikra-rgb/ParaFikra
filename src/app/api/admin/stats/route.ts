@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { requireStaff } from "@/lib/auth/roles";
 
 /** GET /api/admin/stats — KPI summary for the dashboard. */
 export async function GET() {
+  const { error, status } = await requireStaff(["admin", "confirmateur"]);
+  if (error) { const { NextResponse: NR } = await import("next/server"); return NR.json({ error }, { status }); }
   const [
     totalProducts,
     totalOrders,

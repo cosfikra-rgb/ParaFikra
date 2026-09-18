@@ -23,18 +23,33 @@ import { CarrierInfo } from "@/lib/types";
 import { api } from "@/components/admin/lib";
 
 interface MetaStatus {
-  meta: { connected: boolean; adAccountId: string | null; pixelId: string | null };
-  carriers: CarrierInfo[];
+  meta: {
+    connected: boolean;
+    source?: string;
+    adAccountId: string | null;
+    pixelId: string | null;
+    lastCheck?: string | null;
+    lastError?: string | null;
+    connections?: { id: string; name: string; adAccountId: string; pixelId: string | null; isActive: boolean; lastCheck: string | null; lastError: string | null }[];
+  };
+  carriers: (CarrierInfo & { source?: string })[];
 }
 
+import { useAuth } from "@/components/auth/auth-provider";
+
 export function SettingsView() {
+  const { profile: staff } = useAuth();
   const [status, setStatus] = React.useState<MetaStatus | null>(null);
   const [loading, setLoading] = React.useState(true);
 
   const [profile, setProfile] = React.useState({
-    name: "Admin ParaFikra",
-    email: "",
+    name: staff?.name ?? "Admin ParaFikra",
+    email: staff?.email ?? "",
   });
+
+  React.useEffect(() => {
+    if (staff) setProfile({ name: staff.name, email: staff.email });
+  }, [staff]);
 
   const [meta, setMeta] = React.useState({
     accessToken: "",
@@ -54,48 +69,107 @@ export function SettingsView() {
   const [savingMeta, setSavingMeta] = React.useState(false);
   const [savingCarriers, setSavingCarriers] = React.useState(false);
 
+  const refreshStatus = React.useCallback(async () => {
+    try {
+      const s = await api<MetaStatus>("/api/meta/status");
+      setStatus(s);
+    } catch (e: any) {
+      toast.error("Erreur chargement statut", { description: e.message });
+    }
+  }, []);
+
   React.useEffect(() => {
     let alive = true;
     setLoading(true);
-    api<MetaStatus>("/api/meta/status")
-      .then((s) => alive && setStatus(s))
-      .catch((e) =>
-        toast.error("Erreur chargement statut", { description: e.message }),
-      )
-      .finally(() => alive && setLoading(false));
+    refreshStatus().finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [refreshStatus]);
 
   const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingProfile(true);
-    await new Promise((r) => setTimeout(r, 600));
-    setSavingProfile(false);
-    toast.success("Profil enregistré (simulation)", {
-      description: "Les modifications sont locales pour la démo.",
-    });
+    try {
+      const supabase = (await import("@/lib/supabase/client")).createClient();
+      const { error } = await supabase.auth.updateUser({
+        data: { name: profile.name },
+      });
+      if (error) throw error;
+      // Mirror to Prisma profile via team endpoint (self update not allowed → update display only)
+      toast.success("Profil mis à jour", {
+        description: "Le nom sera visible après reconnexion.",
+      });
+    } catch (err: any) {
+      toast.error("Échec", { description: err.message });
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
   const saveMeta = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!meta.accessToken || !meta.adAccountId) {
+      toast.error("Access Token et Ad Account ID requis");
+      return;
+    }
     setSavingMeta(true);
-    await new Promise((r) => setTimeout(r, 600));
-    setSavingMeta(false);
-    toast.success("Connexion Meta simulée", {
-      description: "Ajoutez META_ACCESS_TOKEN dans .env pour la connexion réelle.",
-    });
+    try {
+      // REAL verification: live Graph API call, persisted only if Meta accepts it
+      const r = await api<{ connection: any; accountName?: string }>("/api/meta/connect", {
+        method: "POST",
+        body: JSON.stringify(meta),
+      });
+      toast.success("Meta connecté (vérifié en direct)", {
+        description: `Compte: ${r.accountName ?? meta.adAccountId}`,
+      });
+      setMeta((m) => ({ ...m, accessToken: "", appSecret: "" }));
+      refreshStatus();
+    } catch (err: any) {
+      toast.error("Connexion Meta refusée", { description: err.message });
+    } finally {
+      setSavingMeta(false);
+    }
   };
 
   const saveCarriers = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingCarriers(true);
-    await new Promise((r) => setTimeout(r, 600));
-    setSavingCarriers(false);
-    toast.success("Clés transporteurs enregistrées (simulation)", {
-      description: "Ajoutez YALIDINE_API_ID, YALIDINE_API_TOKEN, ZREXPRESS_API_TOKEN dans .env.",
-    });
+    try {
+      const jobs: Promise<any>[] = [];
+      if (carriers.zrexpressToken) {
+        jobs.push(
+          api("/api/delivery/config", {
+            method: "POST",
+            body: JSON.stringify({ carrier: "zrexpress", apiToken: carriers.zrexpressToken }),
+          }),
+        );
+      }
+      if (carriers.yalidineApiId && carriers.yalidineApiToken) {
+        jobs.push(
+          api("/api/delivery/config", {
+            method: "POST",
+            body: JSON.stringify({
+              carrier: "yalidine",
+              apiId: carriers.yalidineApiId,
+              apiToken: carriers.yalidineApiToken,
+            }),
+          }),
+        );
+      }
+      if (!jobs.length) {
+        toast.error("Renseignez au moins un transporteur");
+        return;
+      }
+      await Promise.all(jobs);
+      toast.success("Transporteurs vérifiés et activés (appel API réel)");
+      setCarriers({ yalidineApiId: "", yalidineApiToken: "", zrexpressToken: "" });
+      refreshStatus();
+    } catch (err: any) {
+      toast.error("Transporteur refusé", { description: err.message });
+    } finally {
+      setSavingCarriers(false);
+    }
   };
 
   if (loading) {
@@ -366,8 +440,7 @@ export function SettingsView() {
             <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-card/40 p-3">
               <p className="text-xs text-muted-foreground">
                 <KeyRound className="mr-1 inline size-3" />
-                Pour activer réellement les transporteurs, ajoutez les variables
-                dans le fichier <code className="rounded bg-muted px-1 py-0.5 text-[10px]">.env</code>.
+                Connexion vérifiée en direct via l&apos;API du transporteur. Seul un admin peut gérer ces clés.
               </p>
               <Button
                 type="submit"

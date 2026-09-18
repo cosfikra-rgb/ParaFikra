@@ -1,0 +1,246 @@
+"use client";
+
+import * as React from "react";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  PhoneCall,
+  CheckCircle2,
+  XCircle,
+  PhoneMissed,
+  Search,
+  Loader2,
+  Clock,
+  LogOut,
+  Phone,
+  MapPin,
+  Package,
+  RefreshCw,
+} from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { toast } from "sonner";
+import { useAuth } from "@/components/auth/auth-provider";
+import { api } from "@/components/admin/lib";
+import { formatDA, formatDate, relativeTime } from "@/lib/format";
+import type { Order } from "@/lib/types";
+import "../admin/admin.css";
+
+export function ConfirmationShell() {
+  const { profile, signOut } = useAuth();
+  const [orders, setOrders] = React.useState<Order[]>([]);
+  const [stats, setStats] = React.useState({ pending: 0, confirmedToday: 0, cancelledToday: 0 });
+  const [loading, setLoading] = React.useState(true);
+  const [search, setSearch] = React.useState("");
+  const [selected, setSelected] = React.useState<Order | null>(null);
+  const [note, setNote] = React.useState("");
+  const [acting, setActing] = React.useState(false);
+
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (search.trim()) params.set("q", search.trim());
+      const r = await api<{ orders: Order[]; stats: typeof stats }>(
+        `/api/confirmation/queue?${params.toString()}`,
+      );
+      setOrders(r.orders);
+      setStats(r.stats);
+    } catch (e: any) {
+      toast.error("Erreur chargement file", { description: e.message });
+    } finally {
+      setLoading(false);
+    }
+  }, [search]);
+
+  React.useEffect(() => {
+    const t = setTimeout(load, search ? 400 : 0);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  const act = async (action: "confirm" | "cancel" | "retry") => {
+    if (!selected) return;
+    setActing(true);
+    try {
+      await api(`/api/orders/${selected.id}/confirm`, {
+        method: "POST",
+        body: JSON.stringify({ action, note }),
+      });
+      toast.success(
+        action === "confirm"
+          ? "Commande confirmée — prête pour expédition"
+          : action === "cancel"
+            ? "Commande annulée"
+            : "Rappel programmé — reste en attente",
+      );
+      setSelected(null);
+      setNote("");
+      load();
+    } catch (e: any) {
+      toast.error("Échec", { description: e.message });
+    } finally {
+      setActing(false);
+    }
+  };
+
+  return (
+    <div className="pf-admin flex min-h-screen w-full bg-background text-foreground">
+      <aside className="pf-admin-sidebar">
+        <Link className="pf-admin-brand" href="/confirmation">
+          <Image src="/logo.svg" alt="ParaFikra" width={160} height={56} priority />
+          <span>CONFIRMATION COMMANDES</span>
+        </Link>
+        <div className="px-5">
+          <div className="rounded-xl border border-white/20 bg-white/10 p-4 text-sm">
+            <p className="flex items-center gap-2 font-medium"><PhoneCall size={15} /> File d&apos;appel</p>
+            <p className="mt-1 font-mono text-3xl font-semibold tabular-nums">{stats.pending}</p>
+            <p className="mt-1 text-xs text-[#c5d5e9]">en attente de confirmation</p>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-center">
+            <div className="rounded-lg border border-white/20 bg-white/5 p-2.5">
+              <p className="font-mono text-lg font-semibold text-white">{stats.confirmedToday}</p>
+              <p className="text-[10px] text-[#a4bedf]">CONFIRMÉES</p>
+            </div>
+            <div className="rounded-lg border border-white/20 bg-white/5 p-2.5">
+              <p className="font-mono text-lg font-semibold text-white">{stats.cancelledToday}</p>
+              <p className="text-[10px] text-[#a4bedf]">ANNULÉES</p>
+            </div>
+          </div>
+        </div>
+        <div className="pf-admin-sidebar-footer">
+          {profile?.role === "admin" && (
+            <Link href="/admin" className="pf-admin-shop-link">Espace admin →</Link>
+          )}
+          <div className="pf-admin-profile">
+            <span>{(profile?.name ?? "CF").slice(0, 2).toUpperCase()}</span>
+            <div><strong>{profile?.name ?? "Confirmateur"}</strong><small>Confirmateur de commandes</small></div>
+          </div>
+          <button onClick={signOut} className="mt-3 flex w-full items-center gap-2 rounded-md px-1 py-2 text-[13px] text-[#c5d5e9] hover:text-white">
+            <LogOut size={15} /> Déconnexion
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="pf-admin-topbar">
+          <span>ESPACE ÉQUIPE <span>/</span> Confirmation commandes</span>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={load}><RefreshCw size={15} /> Actualiser</Button>
+            <Link href="/" className="text-[13px]">Voir la boutique</Link>
+          </div>
+        </header>
+        <div className="pf-admin-page-heading">
+          <div>
+            <span className="pf-admin-kicker">PARAFIKRA · CONFIRMATION</span>
+            <h1>Confirmer les commandes</h1>
+            <p>Appelez le client — s&apos;il veut vraiment être livré, confirmez pour expédition.</p>
+          </div>
+        </div>
+
+        <main className="flex-1 p-4 sm:p-6">
+          <div className="mx-auto w-full max-w-[1100px] space-y-4">
+            <Card className="glass gap-0 border-border/60 p-3">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input placeholder="Rechercher N° commande, nom, téléphone…" value={search} onChange={(e) => setSearch(e.target.value)} className="h-10 border-border/60 bg-background/60 pl-9" />
+              </div>
+            </Card>
+
+            {loading ? (
+              <div className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>
+            ) : orders.length === 0 ? (
+              <Card className="gap-0 border-border/60 p-12 text-center">
+                <CheckCircle2 className="mx-auto size-10 text-primary" />
+                <h3 className="mt-3 font-display text-lg">File vide — beau travail !</h3>
+                <p className="mt-1 text-sm text-muted-foreground">Aucune commande en attente de confirmation.</p>
+              </Card>
+            ) : (
+              <div className="space-y-3">
+                {orders.map((o) => (
+                  <Card key={o.id} className="gap-0 border-border/60 p-4 transition-shadow hover:shadow-md">
+                    <div className="flex flex-wrap items-start gap-4">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs font-semibold">{o.orderNumber}</span>
+                          <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-[10px] text-amber-700">
+                            <Clock size={10} /> {relativeTime(o.createdAt)}
+                          </Badge>
+                          {(o as any).callAttempts > 0 && (
+                            <Badge variant="outline" className="text-[10px]">{(o as any).callAttempts} appel(s)</Badge>
+                          )}
+                        </div>
+                        <h3 className="mt-1.5 text-base font-semibold">{o.customerName}</h3>
+                        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
+                          <span className="flex items-center gap-1.5"><Phone size={13} /> <a className="font-medium text-foreground" href={`tel:${o.customerPhone}`}>{o.customerPhone}</a></span>
+                          <span className="flex items-center gap-1.5"><MapPin size={13} /> {o.wilaya}, {o.commune}</span>
+                          <span className="flex items-center gap-1.5"><Package size={13} /> {o.items?.reduce((s, i) => s + i.quantity, 0) ?? "—"} article(s)</span>
+                        </div>
+                        <p className="mt-1 text-[13px] text-muted-foreground">{o.items?.map((i) => `${i.productName} ×${i.quantity}`).join(" · ")}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-mono text-lg font-semibold tabular-nums text-primary">{formatDA(o.total)}</p>
+                        <p className="text-[11px] text-muted-foreground">{formatDate(o.createdAt)}</p>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2 border-t border-border/60 pt-3">
+                      <Button size="sm" className="bg-[#073570] text-white hover:bg-[#144981]" onClick={() => { setSelected(o); setNote(""); }}>
+                        <PhoneCall size={14} /> Appeler & décider
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => window.open(`tel:${o.customerPhone}`)}>
+                        <Phone size={14} /> {o.customerPhone}
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        </main>
+      </div>
+
+      <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Confirmation — {selected?.orderNumber}</DialogTitle>
+            <DialogDescription>
+              {selected?.customerName} · {selected?.customerPhone} · {selected?.wilaya}, {selected?.commune} · {selected && formatDA(selected.total)}
+            </DialogDescription>
+          </DialogHeader>
+          {selected && (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-border/60 bg-card/40 p-3 text-sm">
+                <p className="text-xs text-muted-foreground">{selected.address}</p>
+                {selected.notes && <p className="mt-1 text-xs italic">« {selected.notes} »</p>}
+                <p className="mt-2 text-xs">Articles : {selected.items?.map((i) => `${i.productName} ×${i.quantity}`).join(" · ")}</p>
+              </div>
+              <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note d'appel (ex. client joignable, veut livraison à domicile, rappeler demain…)" rows={3} />
+              <DialogFooter className="flex-col gap-2 sm:flex-row">
+                <Button variant="outline" disabled={acting} onClick={() => act("retry")} className="flex-1">
+                  {acting ? <Loader2 className="size-4 animate-spin" /> : <PhoneMissed className="size-4" />} Pas de réponse
+                </Button>
+                <Button variant="outline" disabled={acting} onClick={() => act("cancel")} className="flex-1 border-dz-red/40 text-dz-red hover:bg-dz-red/10">
+                  <XCircle className="size-4" /> Annuler
+                </Button>
+                <Button disabled={acting} onClick={() => act("confirm")} className="flex-1 bg-[#073570] text-white hover:bg-[#144981]">
+                  <CheckCircle2 className="size-4" /> Confirmer → expédition
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
