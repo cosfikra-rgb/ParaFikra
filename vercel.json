@@ -1,7 +1,4 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  // Run serverless functions next to Supabase (eu-central-1) to cut
-  // per-query latency: every DB roundtrip is ~5ms from fra1 vs ~100ms+ from US.
   "regions": ["fra1"]
 }
