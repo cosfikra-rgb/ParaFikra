@@ -20,14 +20,20 @@ export default function LoginPage() {
   );
 }
 
+function NextReader({ onNext }: { onNext: (v: string) => void }) {
+  const params = useSearchParams();
+  const next = params.get("next") ?? "/admin";
+  React.useEffect(() => onNext(next), [next, onNext]);
+  return null;
+}
+
 function LoginForm() {
   const router = useRouter();
-  const params = useSearchParams();
+  const [next, setNext] = React.useState("/admin");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [loading, setLoading] = React.useState(false);
-
-  const next = params.get("next") ?? "/admin";
+  const onNext = React.useCallback((v: string) => setNext(v), []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -69,6 +75,9 @@ function LoginForm() {
         </>
       }
     >
+      <React.Suspense fallback={null}>
+        <NextReader onNext={onNext} />
+      </React.Suspense>
       <Card className="border-[#e0e7f0] bg-white shadow-[0_3px_12px_#143a6408]">
         <CardContent className="p-6">
           <form onSubmit={submit} className="space-y-4">

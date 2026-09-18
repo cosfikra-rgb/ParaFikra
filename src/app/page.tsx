@@ -6,32 +6,40 @@ import { Footer } from "@/components/store/footer";
 import { CartDrawer } from "@/components/store/cart-drawer";
 import { CheckoutDialog } from "@/components/store/checkout-dialog";
 import { ProductDetailDialog } from "@/components/store/product-detail-dialog";
+import { db } from "@/lib/db";
 
-const API = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:3000";
-
-async function fetchJson<T>(path: string): Promise<T> {
-  try {
-    const res = await fetch(`${API}${path}`, {
-      next: { revalidate: 60, tags: ["storefront"] },
-    });
-    if (!res.ok) return {} as T;
-    return (await res.json()) as T;
-  } catch {
-    return {} as T;
-  }
-}
+export const revalidate = 60;
 
 export default async function Home() {
-  const [categoriesRes, gridRes] = await Promise.all([
-    fetchJson<{ categories: Category[] }>("/api/categories"),
-    fetchJson<{ products: Product[] }>("/api/products?limit=12&sort=popular"),
+  // Query the database directly (no HTTP hop) so the storefront works
+  // on any host without extra env configuration.
+  const [categories, products] = await Promise.all([
+    db.category
+      .findMany({
+        orderBy: { order: "asc" },
+        include: { _count: { select: { products: true } } },
+      })
+      .catch(() => []),
+    db.product
+      .findMany({
+        orderBy: { salesCount: "desc" },
+        take: 12,
+        include: {
+          images: { orderBy: { position: "asc" } },
+          colors: true,
+          category: true,
+          inventory: true,
+        },
+      })
+      .catch(() => []),
   ]);
 
-  const categories = categoriesRes.categories ?? [];
-  const products = gridRes.products ?? [];
+  // Serialize (Dates → strings) to match the shared API types.
+  const safeCategories = JSON.parse(JSON.stringify(categories)) as Category[];
+  const safeProducts = JSON.parse(JSON.stringify(products)) as Product[];
 
   const productMap: Record<string, Product> = {};
-  products.forEach((p) => {
+  safeProducts.forEach((p) => {
     if (p && p.id) productMap[p.id] = p;
   });
 
@@ -41,7 +49,7 @@ export default async function Home() {
 
       <main className="flex-1">
         <Hero />
-        <ProductGrid initialProducts={products} categories={categories} />
+        <ProductGrid initialProducts={safeProducts} categories={safeCategories} />
       </main>
 
       <Footer />
