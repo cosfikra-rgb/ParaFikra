@@ -101,7 +101,7 @@ export function DashboardView() {
     }));
   }, [stats]);
 
-  if (loading) {
+  if (loading && !stats) {
     return <DashboardSkeleton />;
   }
 

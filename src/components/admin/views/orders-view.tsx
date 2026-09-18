@@ -17,6 +17,7 @@ import {
   Clock,
   Truck,
   ChevronRight,
+  Loader2,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -249,8 +250,11 @@ export function OrdersView() {
               placeholder="N° commande, téléphone, nom, suivi…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-9 border-border/60 bg-background/60 pl-9"
+              className="h-9 border-border/60 bg-background/60 pl-9 pr-9"
             />
+            {loading && orders.length > 0 && (
+              <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+            )}
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="h-9 w-[170px] border-border/60 bg-background/60">
@@ -299,7 +303,7 @@ export function OrdersView() {
               ))}
             </TableHeader>
             <TableBody>
-              {loading ? (
+              {loading && orders.length === 0 ? (
                 Array.from({ length: 8 }).map((_, i) => (
                   <TableRow key={i} className="border-border/40">
                     <TableCell colSpan={columns.length} className="p-3">

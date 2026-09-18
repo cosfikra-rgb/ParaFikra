@@ -137,7 +137,9 @@ export function ConfirmationShell() {
         <header className="pf-admin-topbar">
           <span>ESPACE ÉQUIPE <span>/</span> Confirmation commandes</span>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={load}><RefreshCw size={15} /> Actualiser</Button>
+            <Button variant="ghost" size="sm" onClick={load} disabled={loading}>
+              <RefreshCw size={15} className={loading ? "animate-spin" : ""} /> Actualiser
+            </Button>
             <Link href="/" className="text-[13px]">Voir la boutique</Link>
           </div>
         </header>
@@ -158,7 +160,7 @@ export function ConfirmationShell() {
               </div>
             </Card>
 
-            {loading ? (
+            {loading && orders.length === 0 ? (
               <div className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}</div>
             ) : orders.length === 0 ? (
               <Card className="gap-0 border-border/60 p-12 text-center">

@@ -121,11 +121,21 @@ export function stockMeta(p: Product): {
   };
 }
 
-/** Fetch JSON helper. */
-export async function api<T = any>(
-  url: string,
-  init?: RequestInit,
-): Promise<T> {
+/** Fetch JSON helper with GET caching + request dedup.
+ *
+ *  - GET responses are cached in memory (default 30s TTL).
+ *  - Identical inflight requests share one promise (no duplicate hits).
+ *  - Any mutation (POST/PATCH/PUT/DELETE) busts the whole GET cache,
+ *    so views never show stale data after an action.
+ */
+const _cache = new Map<string, { data: unknown; exp: number }>();
+const _inflight = new Map<string, Promise<unknown>>();
+
+export function bustApiCache() {
+  _cache.clear();
+}
+
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...init,
     headers: {
@@ -138,6 +148,40 @@ export async function api<T = any>(
     throw new Error((data as any)?.error ?? `Erreur ${res.status}`);
   }
   return data as T;
+}
+
+export async function api<T = any>(
+  url: string,
+  init?: RequestInit,
+  opts?: { ttl?: number; cache?: boolean },
+): Promise<T> {
+  const method = (init?.method ?? "GET").toUpperCase();
+  if (method !== "GET") {
+    // Mutations always bust the cache so subsequent reads are fresh.
+    const out = await fetchJson<T>(url, init);
+    bustApiCache();
+    return out;
+  }
+  if (opts?.cache === false) return fetchJson<T>(url, init);
+
+  const ttl = opts?.ttl ?? 30_000;
+  const now = Date.now();
+  const hit = _cache.get(url);
+  if (hit && hit.exp > now) return hit.data as T;
+
+  const running = _inflight.get(url);
+  if (running) return running as Promise<T>;
+
+  const p = fetchJson<T>(url, init)
+    .then((data) => {
+      _cache.set(url, { data, exp: Date.now() + ttl });
+      return data;
+    })
+    .finally(() => {
+      _inflight.delete(url);
+    });
+  _inflight.set(url, p);
+  return p;
 }
 
 /** Abbreviate large DZD numbers for axes ("12,5 k DA"). */

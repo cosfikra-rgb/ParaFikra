@@ -66,5 +66,9 @@ export const useAdminUI = create<AdminUIState>((set) => ({
     ),
 
   refreshTick: 0,
-  refresh: () => set((s) => ({ refreshTick: s.refreshTick + 1 })),
+  refresh: () => {
+    // Manual refresh = hard refresh: drop cached API data too.
+    import("@/components/admin/lib").then((m) => m.bustApiCache());
+    set((s) => ({ refreshTick: s.refreshTick + 1 }));
+  },
 }));
