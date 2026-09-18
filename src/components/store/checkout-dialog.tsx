@@ -72,8 +72,12 @@ const STEPS: { num: Step; label: string; icon: typeof User }[] = [
   { num: 3, label: "Confirmation", icon: Check },
 ];
 
-const COUPON_CODE = "DZ10";
-const COUPON_RATE = 0.1;
+interface ShippingOffer {
+  id: string;
+  name: string;
+  minSubtotal: number;
+  wilaya: string;
+}
 
 export function CheckoutDialog() {
   const open = useUI((s) => s.checkoutOpen);
@@ -96,6 +100,11 @@ export function CheckoutDialog() {
   const [notes, setNotes] = useState("");
   const [coupon, setCoupon] = useState("");
   const [couponApplied, setCouponApplied] = useState(false);
+  const [couponDiscount, setCouponDiscount] = useState(0);
+  const [couponChecking, setCouponChecking] = useState(false);
+
+  // Live free-shipping offers (admin → Promos)
+  const [offers, setOffers] = useState<ShippingOffer[]>([]);
 
   // Step 2 state
   const [fees, setFees] = useState<FeesResponse | null>(null);
@@ -124,7 +133,7 @@ export function CheckoutDialog() {
     }
   }, [open]);
 
-  // Fetch wilayas on mount
+  // Fetch wilayas + shipping offers on mount
   useEffect(() => {
     if (wilayas.length === 0) {
       fetch("/api/wilayas")
@@ -132,6 +141,10 @@ export function CheckoutDialog() {
         .then((d) => setWilayas(d.wilayas ?? []))
         .catch(() => {});
     }
+    fetch("/api/shipping-offers")
+      .then((r) => r.json())
+      .then((d) => setOffers(d.offers ?? []))
+      .catch(() => {});
   }, [wilayas.length]);
 
   const selectedWilaya = wilayas.find((w) => w.name === wilaya);
@@ -170,12 +183,19 @@ export function CheckoutDialog() {
     commune &&
     address.trim().length >= 5;
 
-  const discount = couponApplied ? Math.round(subtotal * COUPON_RATE) : 0;
-  const shippingCost = fees
+  const discount = couponApplied ? couponDiscount : 0;
+  const baseShipping = fees
     ? fees.carriers.find((c) => c.carrier === selectedCarrier)?.[
         deliveryMode
       ] ?? fees.fees[deliveryMode]
     : 0;
+  // Free shipping if an active offer matches wilaya + subtotal
+  const freeShipping = offers.some(
+    (o) =>
+      subtotal >= o.minSubtotal &&
+      (o.wilaya === "ALL" || o.wilaya === wilaya),
+  );
+  const shippingCost = freeShipping ? 0 : baseShipping;
   const total = Math.max(0, subtotal - discount) + shippingCost;
 
   const goToStep2 = async () => {
@@ -187,15 +207,32 @@ export function CheckoutDialog() {
     await fetchFees();
   };
 
-  const applyCoupon = () => {
-    if (coupon.trim().toUpperCase() === COUPON_CODE) {
-      setCouponApplied(true);
-      toast.success("Code promo appliqué", {
-        description: `−${Math.round(COUPON_RATE * 100)}% sur votre commande`,
+  const applyCoupon = async () => {
+    const code = coupon.trim();
+    if (!code) return;
+    setCouponChecking(true);
+    try {
+      const res = await fetch("/api/coupons/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, subtotal }),
       });
-    } else {
-      toast.error("Code promo invalide");
-      setCouponApplied(false);
+      const data = await res.json();
+      if (data.valid) {
+        setCouponApplied(true);
+        setCouponDiscount(data.discount);
+        toast.success("Code promo appliqué", {
+          description: `−${formatDA(data.discount)} sur votre commande`,
+        });
+      } else {
+        setCouponApplied(false);
+        setCouponDiscount(0);
+        toast.error("Code promo invalide", { description: data.error });
+      }
+    } catch {
+      toast.error("Vérification impossible");
+    } finally {
+      setCouponChecking(false);
     }
   };
 
@@ -217,10 +254,11 @@ export function CheckoutDialog() {
         })),
         shippingCost,
         discount,
+        couponCode: couponApplied ? coupon.trim().toUpperCase() : null,
         paymentMethod: "cod",
         carrier: selectedCarrier || null,
         utmSource: "storefront",
-        utmCampaign: "DZ10",
+        utmCampaign: couponApplied ? coupon.trim().toUpperCase() : null,
         fbp: typeof document !== "undefined" ? getCookie("_fbp") : null,
         fbc: typeof document !== "undefined" ? getCookie("_fbc") : null,
         userAgent:
@@ -416,6 +454,7 @@ export function CheckoutDialog() {
                   coupon={coupon}
                   setCoupon={setCoupon}
                   couponApplied={couponApplied}
+                  couponChecking={couponChecking}
                   applyCoupon={applyCoupon}
                   shippingCost={null}
                   total={null}
@@ -483,18 +522,23 @@ export function CheckoutDialog() {
                         <DeliveryModeOption
                           mode="home"
                           label="À domicile"
-                          price={fees.fees.home}
+                          price={freeShipping ? 0 : fees.fees.home}
                           selected={deliveryMode === "home"}
                           onSelect={() => setDeliveryMode("home")}
                         />
                         <DeliveryModeOption
                           mode="stopdesk"
                           label="Stop desk"
-                          price={fees.fees.stopdesk}
+                          price={freeShipping ? 0 : fees.fees.stopdesk}
                           selected={deliveryMode === "stopdesk"}
                           onSelect={() => setDeliveryMode("stopdesk")}
                         />
                       </div>
+                      {freeShipping && (
+                        <p className="mt-2 rounded-lg border border-primary/30 bg-primary/5 p-2 text-center text-xs font-medium text-primary">
+                          🎉 Livraison offerte grâce à une offre en cours
+                        </p>
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -529,6 +573,7 @@ export function CheckoutDialog() {
                   coupon={coupon}
                   setCoupon={setCoupon}
                   couponApplied={couponApplied}
+                  couponChecking={couponChecking}
                   applyCoupon={applyCoupon}
                   shippingCost={shippingCost}
                   total={total}
@@ -695,7 +740,7 @@ function DeliveryModeOption({
     >
       <span className="text-xs font-medium text-foreground">{label}</span>
       <span className="font-display text-sm font-semibold text-foreground">
-        {price > 0 ? formatDA(price) : "—"}
+        {price > 0 ? formatDA(price) : "Offerte 🎉"}
       </span>
     </button>
   );
@@ -708,6 +753,7 @@ function OrderSummary({
   coupon,
   setCoupon,
   couponApplied,
+  couponChecking,
   applyCoupon,
   shippingCost,
   total,
@@ -718,6 +764,7 @@ function OrderSummary({
   coupon: string;
   setCoupon: (v: string) => void;
   couponApplied: boolean;
+  couponChecking: boolean;
   applyCoupon: () => void;
   shippingCost: number | null;
   total: number | null;
@@ -767,7 +814,7 @@ function OrderSummary({
         <Input
           value={coupon}
           onChange={(e) => setCoupon(e.target.value.toUpperCase())}
-          placeholder="Code promo (DZ10)"
+          placeholder="Code promo"
           disabled={couponApplied}
           className="h-9 rounded-lg text-sm uppercase"
         />
@@ -775,13 +822,15 @@ function OrderSummary({
           variant="outline"
           size="sm"
           onClick={applyCoupon}
-          disabled={couponApplied || !coupon.trim()}
+          disabled={couponApplied || couponChecking || !coupon.trim()}
           className="h-9 rounded-lg border-primary/30 px-4 text-primary hover:bg-primary hover:text-primary-foreground"
         >
           {couponApplied ? (
             <>
               <Check className="size-4" /> Appliqué
             </>
+          ) : couponChecking ? (
+            "Vérification…"
           ) : (
             "Appliquer"
           )}
@@ -796,7 +845,7 @@ function OrderSummary({
         </div>
         {discount > 0 && (
           <div className="flex justify-between text-dz-red">
-            <span>Remise DZ10 (−10%)</span>
+            <span>Remise {coupon.trim().toUpperCase()}</span>
             <span>−{formatDA(discount)}</span>
           </div>
         )}

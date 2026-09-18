@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import Image from "next/image";
 import {
   ShoppingBag,
@@ -43,9 +44,28 @@ export function CartDrawer() {
     setCheckoutOpen(true);
   };
 
-  const SHIPPING_THRESHOLD = 6000;
-  const remaining = Math.max(0, SHIPPING_THRESHOLD - subtotal);
-  const progress = Math.min(100, (subtotal / SHIPPING_THRESHOLD) * 100);
+  // Live free-shipping offers (parameterized in admin → Promos).
+  // Best milestone = lowest active threshold.
+  const [offer, setOffer] = React.useState<{ minSubtotal: number; wilaya: string } | null>(null);
+  React.useEffect(() => {
+    let alive = true;
+    fetch("/api/shipping-offers")
+      .then((r) => r.json())
+      .then((d) => {
+        if (!alive) return;
+        const list = (d.offers ?? []) as { minSubtotal: number; wilaya: string }[];
+        setOffer(list.length ? list.reduce((a, b) => (a.minSubtotal <= b.minSubtotal ? a : b)) : null);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const threshold = offer?.minSubtotal ?? 0;
+  const remaining = Math.max(0, threshold - subtotal);
+  const progress = threshold > 0 ? Math.min(100, (subtotal / threshold) * 100) : 0;
+  const scopeLabel = !offer || offer.wilaya === "ALL" ? "" : ` à ${offer.wilaya}`;
 
   return (
     <Sheet open={isOpen} onOpenChange={(o) => !o && close()}>
@@ -68,8 +88,8 @@ export function CartDrawer() {
           </SheetDescription>
         </SheetHeader>
 
-        {/* Free shipping progress */}
-        {mounted && items.length > 0 && (
+        {/* Free shipping progress (only when an offer is active) */}
+        {mounted && items.length > 0 && offer && (
           <div className="border-b border-border/60 bg-muted/30 px-5 py-3">
             <div className="flex items-center justify-between text-xs">
               <span className="font-medium text-foreground">
@@ -79,7 +99,7 @@ export function CartDrawer() {
                     <span className="text-primary">
                       {formatDA(remaining)}
                     </span>{" "}
-                    pour la livraison offerte à Alger
+                    pour la livraison offerte{scopeLabel}
                   </>
                 ) : (
                   <span className="text-primary">
@@ -88,7 +108,7 @@ export function CartDrawer() {
                 )}
               </span>
               <span className="text-muted-foreground">
-                {formatDA(SHIPPING_THRESHOLD)}
+                {formatDA(threshold)}
               </span>
             </div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border/70">

@@ -46,6 +46,7 @@ export async function POST(req: NextRequest) {
       items,
       shippingCost,
       discount,
+      couponCode,
       paymentMethod = "cod",
       carrier,
       utmSource,
@@ -106,7 +107,28 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const total = subtotal + (shippingCost ?? 0) - (discount ?? 0);
+    // ── Server-side recompute: never trust client totals ──
+    // Free shipping: an active offer matching wilaya + subtotal threshold → 0 DA.
+    const { isFreeShipping } = await import("@/lib/promos");
+    let finalShipping = Math.max(0, Number(shippingCost) || 0);
+    const offers = await db.shippingOffer.findMany({ where: { active: true } });
+    if (isFreeShipping(offers, subtotal, wilaya)) finalShipping = 0;
+
+    // Coupon: re-validate server-side, recompute discount, count usage.
+    let finalDiscount = 0;
+    if (couponCode) {
+      const { evaluateCoupon } = await import("@/lib/promos");
+      const check = await evaluateCoupon(String(couponCode), subtotal);
+      if (check.valid && check.coupon) {
+        finalDiscount = check.discount;
+        await db.coupon.update({
+          where: { id: check.coupon.id },
+          data: { usedCount: { increment: 1 } },
+        });
+      }
+    }
+
+    const total = subtotal + finalShipping - finalDiscount;
     const orderNumber = `PDZ${new Date().getFullYear()}${Date.now().toString().slice(-6)}`;
 
     const order = await db.order.create({
@@ -121,8 +143,8 @@ export async function POST(req: NextRequest) {
         address,
         notes,
         subtotal,
-        shippingCost: shippingCost ?? 0,
-        discount: discount ?? 0,
+        shippingCost: finalShipping,
+        discount: finalDiscount,
         total,
         paymentMethod,
         carrier: carrier ?? null,
