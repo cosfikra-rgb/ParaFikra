@@ -73,13 +73,20 @@ export function OrdersView() {
     { id: "date", desc: true },
   ]);
 
+  // Debounce search so each keystroke doesn't fire a request.
+  const [debouncedSearch, setDebouncedSearch] = React.useState(search);
+  React.useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 400);
+    return () => clearTimeout(t);
+  }, [search]);
+
   React.useEffect(() => {
     let alive = true;
     setLoading(true);
     const params = new URLSearchParams();
     if (statusFilter !== "all") params.set("status", statusFilter);
     if (carrierFilter !== "all") params.set("carrier", carrierFilter);
-    if (search.trim()) params.set("q", search.trim());
+    if (debouncedSearch.trim()) params.set("q", debouncedSearch.trim());
     api<{ orders: Order[] }>(`/api/orders?${params.toString()}`)
       .then((r) => alive && setOrders(r.orders))
       .catch((e) =>
@@ -89,7 +96,7 @@ export function OrdersView() {
     return () => {
       alive = false;
     };
-  }, [refreshTick, statusFilter, carrierFilter, search]);
+  }, [refreshTick, statusFilter, carrierFilter, debouncedSearch]);
 
   const summary = React.useMemo(() => {
     let revenue = 0;

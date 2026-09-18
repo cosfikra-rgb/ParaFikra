@@ -23,7 +23,9 @@ export async function GET(req: NextRequest) {
     ];
   }
 
-  const [queue, counts] = await Promise.all([
+  const today = new Date(new Date().setHours(0, 0, 0, 0));
+  // Everything in ONE parallel batch — no sequential awaits.
+  const [queue, counts, confirmedToday, cancelledToday] = await Promise.all([
     db.order.findMany({
       where,
       orderBy: { createdAt: "asc" },
@@ -35,25 +37,20 @@ export async function GET(req: NextRequest) {
       _count: { status: true },
       where: { status: { in: ["pending", "confirmed", "cancelled"] } },
     }),
+    db.order.count({
+      where: { status: "confirmed", confirmedAt: { gte: today } },
+    }),
+    db.order.count({
+      where: { status: "cancelled", updatedAt: { gte: today } },
+    }),
   ]);
 
-  const stats = {
-    pending: counts.find((c) => c.status === "pending")?._count.status ?? 0,
-    confirmedToday:
-      (await db.order.count({
-        where: {
-          status: "confirmed",
-          confirmedAt: { gte: new Date(new Date().setHours(0, 0, 0, 0)) },
-        },
-      })) ?? 0,
-    cancelledToday:
-      (await db.order.count({
-        where: {
-          status: "cancelled",
-          updatedAt: { gte: new Date(new Date().setHours(0, 0, 0, 0)) },
-        },
-      })) ?? 0,
-  };
-
-  return NextResponse.json({ orders: queue, stats });
+  return NextResponse.json({
+    orders: queue,
+    stats: {
+      pending: counts.find((c) => c.status === "pending")?._count.status ?? 0,
+      confirmedToday,
+      cancelledToday,
+    },
+  });
 }
