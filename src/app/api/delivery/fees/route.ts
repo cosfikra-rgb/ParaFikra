@@ -5,7 +5,10 @@ import { db } from "@/lib/db";
 
 /** POST /api/delivery/fees — body { wilaya: string }
  *  Returns home/stopdesk fees per ACTIVE carrier only.
- *  Price = carrier's custom per-wilaya matrix when enabled, else shared base table.
+ *  Priority per carrier (independent per company):
+ *    1. custom per-wilaya matrix (when enabled)
+ *    2. general flat price for all wilayas (when set)
+ *    3. shared base table
  *  Inactive carriers are hidden (never shown at checkout). */
 export async function POST(req: NextRequest) {
   const { wilaya } = await req.json();
@@ -28,9 +31,14 @@ export async function POST(req: NextRequest) {
     const s = settingOf(c.code);
     const custom =
       s.useCustom && (matrix as any[]).find((f) => f.carrier === c.code);
-    const home = custom ? custom.home : base.home;
-    const stopdesk = custom ? custom.stopdesk : base.stopdesk;
-    return { carrier: c.code, name: c.name, home, stopdesk, custom: !!custom };
+    const source: "custom" | "flat" | "base" = custom
+      ? "custom"
+      : s.flatHome != null || s.flatStopdesk != null
+        ? "flat"
+        : "base";
+    const home = custom ? custom.home : (s.flatHome ?? base.home);
+    const stopdesk = custom ? custom.stopdesk : (s.flatStopdesk ?? base.stopdesk);
+    return { carrier: c.code, name: c.name, home, stopdesk, source };
   });
 
   return NextResponse.json({ wilaya, code, fees: base, carriers: perCarrier });

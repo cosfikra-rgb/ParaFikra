@@ -17,20 +17,25 @@ export async function GET() {
 
 /**
  * POST /api/delivery/settings — admin saves one carrier.
- * { carrier, active?, useCustom?, fees?: [{ wilayaCode, home, stopdesk }] }
+ * { carrier, active?, useCustom?, flatHome?, flatStopdesk?, fees?: [...] }
+ * flatHome/flatStopdesk: general price for ALL wilayas (null/"" clears it).
  * When fees[] is provided it REPLACES the carrier's matrix.
  */
 export async function POST(req: NextRequest) {
   const { error, status } = await requireStaff(["admin"]);
   if (error) return NextResponse.json({ error }, { status });
   const body = await req.json();
-  const { carrier, active, useCustom, fees } = body ?? {};
+  const { carrier, active, useCustom, flatHome, flatStopdesk, fees } = body ?? {};
   if (!["yalidine", "zrexpress"].includes(carrier)) {
     return NextResponse.json({ error: "Transporteur invalide" }, { status: 400 });
   }
   const data: any = {};
   if (typeof active === "boolean") data.active = active;
   if (typeof useCustom === "boolean") data.useCustom = useCustom;
+  if (flatHome !== undefined)
+    data.flatHome = flatHome === "" || flatHome == null ? null : Math.max(0, Number(flatHome));
+  if (flatStopdesk !== undefined)
+    data.flatStopdesk = flatStopdesk === "" || flatStopdesk == null ? null : Math.max(0, Number(flatStopdesk));
   const setting = await db.carrierSetting.upsert({
     where: { carrier },
     update: data,

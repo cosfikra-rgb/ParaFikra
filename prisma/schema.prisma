@@ -251,11 +251,13 @@ model DeliveryConnection {
 
 // Per-carrier storefront settings: visibility + pricing source
 model CarrierSetting {
-  id        String   @id @default(cuid())
-  carrier   String   @unique // yalidine | zrexpress
-  active    Boolean  @default(true) // false = hidden from checkout & shipping
-  useCustom Boolean  @default(false) // true = per-wilaya matrix below, false = shared base table
-  updatedAt DateTime @updatedAt
+  id          String   @id @default(cuid())
+  carrier     String   @unique // yalidine | zrexpress
+  active      Boolean  @default(true) // false = hidden from checkout & shipping
+  useCustom   Boolean  @default(false) // true = per-wilaya matrix below
+  flatHome    Float? // general flat home price for ALL wilayas (null = not set)
+  flatStopdesk Float? // general flat stopdesk price for ALL wilayas (null = not set)
+  updatedAt   DateTime @updatedAt
 }
 
 // Per-carrier per-wilaya prices (used when CarrierSetting.useCustom)

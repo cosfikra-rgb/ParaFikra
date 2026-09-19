@@ -419,7 +419,7 @@ interface PriceRow {
 function CarrierPricing() {
   const { refresh } = useAdminUI();
   const [data, setData] = React.useState<{
-    settings: { carrier: string; active: boolean; useCustom: boolean }[];
+    settings: { carrier: string; active: boolean; useCustom: boolean; flatHome: number | null; flatStopdesk: number | null }[];
     fees: { carrier: string; wilayaCode: number; home: number; stopdesk: number }[];
     base: PriceRow[];
     wilayas: { code: number; name: string }[];
@@ -427,6 +427,8 @@ function CarrierPricing() {
   const [carrier, setCarrier] = React.useState<"yalidine" | "zrexpress">("yalidine");
   const [rows, setRows] = React.useState<PriceRow[]>([]);
   const [useCustom, setUseCustom] = React.useState(false);
+  const [flatHome, setFlatHome] = React.useState("");
+  const [flatStopdesk, setFlatStopdesk] = React.useState("");
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
 
@@ -452,6 +454,8 @@ function CarrierPricing() {
     const setting = data.settings.find((s) => s.carrier === carrier);
     const custom = setting?.useCustom ?? false;
     setUseCustom(custom);
+    setFlatHome(setting?.flatHome != null ? String(setting.flatHome) : "");
+    setFlatStopdesk(setting?.flatStopdesk != null ? String(setting.flatStopdesk) : "");
     const customMap = new Map(data.fees.filter((f) => f.carrier === carrier).map((f) => [f.wilayaCode, f]));
     setRows(
       data.wilayas.map((w) => {
@@ -479,6 +483,8 @@ function CarrierPricing() {
         body: JSON.stringify({
           carrier,
           useCustom,
+          flatHome: flatHome === "" ? null : Number(flatHome),
+          flatStopdesk: flatStopdesk === "" ? null : Number(flatStopdesk),
           fees: useCustom
             ? rows.map((r) => ({ wilayaCode: r.code, home: r.home, stopdesk: r.stopdesk }))
             : undefined,
@@ -525,6 +531,38 @@ function CarrierPricing() {
           <Skeleton className="h-48 w-full" />
         ) : (
           <div className="space-y-4">
+            {/* General flat price — one price for ALL wilayas, per company */}
+            <div className="rounded-lg border border-border/60 bg-card/40 p-4">
+              <p className="text-sm font-medium text-foreground">Prix général — toutes wilayas</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Un seul prix {carrier === "yalidine" ? "Yalidine" : "ZR Express"} partout en Algérie.
+                Vide = grille de base. Ignoré si les tarifs personnalisés sont activés.
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">Domicile (DA)</Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={flatHome}
+                    onChange={(e) => setFlatHome(e.target.value)}
+                    placeholder="Ex. 500"
+                    className="h-9 bg-background/60 font-mono text-sm"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs text-muted-foreground">Stop desk (DA)</Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={flatStopdesk}
+                    onChange={(e) => setFlatStopdesk(e.target.value)}
+                    placeholder="Ex. 300"
+                    className="h-9 bg-background/60 font-mono text-sm"
+                  />
+                </div>
+              </div>
+            </div>
             <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-card/40 p-3">
               <div>
                 <p className="text-sm font-medium text-foreground">Tarifs personnalisés</p>
