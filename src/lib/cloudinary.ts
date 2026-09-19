@@ -5,11 +5,19 @@ let configured = false;
 /** Configure from CLOUDINARY_URL (server only — never expose the secret). */
 export function cloudinaryClient() {
   if (!configured) {
-    const url = process.env.CLOUDINARY_URL;
-    if (!url) throw new Error("CLOUDINARY_URL manquant (ajoutez-le dans Vercel → Environment Variables).");
-    cloudinary.config({ secure: true });
-    // cloudinary.config() reads CLOUDINARY_URL automatically when arg is a URL string
-    cloudinary.config(url);
+    const url = (process.env.CLOUDINARY_URL ?? "").trim();
+    const m = url.match(/^cloudinary:\/\/([^:]+):([^@]+)@([^/?]+)/);
+    if (!m) {
+      throw new Error(
+        "CLOUDINARY_URL invalide — format attendu: cloudinary://API_KEY:API_SECRET@CLOUD_NAME",
+      );
+    }
+    cloudinary.config({
+      cloud_name: m[3],
+      api_key: m[1],
+      api_secret: m[2],
+      secure: true,
+    });
     configured = true;
   }
   return cloudinary;
