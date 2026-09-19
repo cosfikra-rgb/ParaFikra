@@ -31,11 +31,13 @@ export async function POST(req: NextRequest) {
 
   try {
     const admin = await createAdminClient();
+    const usedPassword = password || crypto.randomUUID().slice(0, 12) + "A1!";
     // Try to create the auth user. If it already exists, fetch it.
     let userId: string | null = null;
+    let isNew = false;
     const { data, error: createError } = await admin.auth.admin.createUser({
       email,
-      password: password || crypto.randomUUID().slice(0, 12) + "A1!",
+      password: usedPassword,
       email_confirm: true,
       user_metadata: { name, role },
     });
@@ -50,6 +52,7 @@ export async function POST(req: NextRequest) {
       userId = found.id;
     } else {
       userId = data.user?.id ?? null;
+      isNew = true;
     }
     if (!userId) return NextResponse.json({ error: "Création impossible" }, { status: 500 });
 
@@ -58,7 +61,8 @@ export async function POST(req: NextRequest) {
       update: { email, name, role, isActive: true },
       create: { id: userId, email, name, role, isActive: true },
     });
-    return NextResponse.json({ profile });
+    // One-time reveal: only for freshly created accounts. Never stored.
+    return NextResponse.json({ profile, tempPassword: isNew ? usedPassword : null });
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });
   }

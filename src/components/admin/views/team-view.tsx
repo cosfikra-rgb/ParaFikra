@@ -11,6 +11,8 @@ import {
   KeyRound,
   CheckCircle2,
   Ban,
+  Copy,
+  Check,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -61,6 +63,7 @@ export function TeamView() {
   const [dialog, setDialog] = React.useState(false);
   const [form, setForm] = React.useState({ name: "", email: "", role: "confirmateur", password: "" });
   const [creating, setCreating] = React.useState(false);
+  const [createdCreds, setCreatedCreds] = React.useState<{ email: string; password: string } | null>(null);
   const [resetId, setResetId] = React.useState<string | null>(null);
   const [newPw, setNewPw] = React.useState("");
   const [acting, setActing] = React.useState(false);
@@ -85,13 +88,18 @@ export function TeamView() {
     e.preventDefault();
     setCreating(true);
     try {
-      const r = await api<{ profile: TeamMember }>("/api/auth/team", {
+      const r = await api<{ profile: TeamMember; tempPassword: string | null }>("/api/auth/team", {
         method: "POST",
         body: JSON.stringify(form),
       });
-      toast.success("Compte créé", { description: `${r.profile.name} peut se connecter.` });
       setDialog(false);
       setForm({ name: "", email: "", role: "confirmateur", password: "" });
+      if (r.tempPassword) {
+        // One-time reveal: copy it now, it will never be shown again.
+        setCreatedCreds({ email: r.profile.email, password: r.tempPassword });
+      } else {
+        toast.success("Compte rattaché", { description: `${r.profile.name} peut se connecter.` });
+      }
       load();
       refresh();
     } catch (err: any) {
@@ -273,6 +281,9 @@ export function TeamView() {
         </DialogContent>
       </Dialog>
 
+      {/* One-time credentials reveal */}
+      <CredentialsDialog creds={createdCreds} onClose={() => setCreatedCreds(null)} />
+
       {/* Reset password dialog */}
       <Dialog open={!!resetId} onOpenChange={(o) => !o && setResetId(null)}>
         <DialogContent className="sm:max-w-sm">
@@ -292,6 +303,65 @@ export function TeamView() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function CredentialsDialog({
+  creds,
+  onClose,
+}: {
+  creds: { email: string; password: string } | null;
+  onClose: () => void;
+}) {
+  const [copied, setCopied] = React.useState(false);
+  React.useEffect(() => setCopied(false), [creds]);
+
+  const copy = async () => {
+    if (!creds) return;
+    try {
+      await navigator.clipboard.writeText(
+        `ParaFikra — accès équipe\nEmail: ${creds.email}\nMot de passe: ${creds.password}\nConnexion: /login`,
+      );
+      setCopied(true);
+      toast.success("Identifiants copiés — transmettez-les au membre");
+    } catch {
+      toast.error("Copie impossible — recopiez manuellement");
+    }
+  };
+
+  return (
+    <Dialog open={!!creds} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-md" onInteractOutside={(e) => e.preventDefault()}>
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <CheckCircle2 className="size-5 text-primary" /> Compte créé
+          </DialogTitle>
+          <DialogDescription>
+            Copiez ce mot de passe <strong>maintenant</strong> et transmettez-le au membre (WhatsApp, SMS…).
+            Il ne sera plus jamais affiché — seul un Reset pourra en générer un nouveau.
+          </DialogDescription>
+        </DialogHeader>
+        {creds && (
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">Email</Label>
+              <Input readOnly value={creds.email} className="bg-muted/40 font-mono text-xs" onFocus={(e) => e.target.select()} />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">Mot de passe temporaire</Label>
+              <Input readOnly value={creds.password} className="border-primary/40 bg-primary/5 font-mono text-sm font-semibold" onFocus={(e) => e.target.select()} />
+            </div>
+            <DialogFooter className="gap-2">
+              <Button variant="outline" onClick={onClose}>J&apos;ai noté, fermer</Button>
+              <Button onClick={copy} className="bg-[#073570] text-white hover:bg-[#144981]">
+                {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+                {copied ? "Copié !" : "Copier les identifiants"}
+              </Button>
+            </DialogFooter>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
