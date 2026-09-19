@@ -6,6 +6,7 @@ import {
   Check,
   ChevronRight,
   ChevronLeft,
+  ChevronsUpDown,
   Truck,
   Banknote,
   MapPin,
@@ -44,6 +45,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import {
   RadioGroup,
   RadioGroupItem,
@@ -407,26 +421,12 @@ export function CheckoutDialog() {
                     </Select>
                   </Field>
                   <Field label="Commune" required>
-                    <Select
+                    <CommunePicker
+                      communes={communes}
                       value={commune}
-                      onValueChange={setCommune}
+                      onChange={setCommune}
                       disabled={!wilaya}
-                    >
-                      <SelectTrigger className="h-11 w-full">
-                        <SelectValue
-                          placeholder={
-                            wilaya ? "Choisir une commune" : "Sélectionnez une wilaya"
-                          }
-                        />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {communes.map((c) => (
-                          <SelectItem key={c} value={c}>
-                            {c}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    />
                   </Field>
                   <Field label="Adresse" required>
                     <Input
@@ -738,6 +738,65 @@ function Field({
       </Label>
       {children}
     </div>
+  );
+}
+
+/** Searchable commune picker — 1541 baladiyate need filtering, not a plain list. */
+function CommunePicker({
+  communes,
+  value,
+  onChange,
+  disabled,
+}: {
+  communes: string[];
+  value: string;
+  onChange: (v: string) => void;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          disabled={disabled}
+          className="h-11 w-full justify-between font-normal"
+        >
+          <span className="truncate">
+            {value ||
+              (disabled
+                ? "Sélectionnez une wilaya"
+                : `Choisir une commune (${communes.length})`)}
+          </span>
+          <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+        <Command>
+          <CommandInput placeholder="Rechercher une commune…" />
+          <CommandList>
+            <CommandEmpty>Aucune commune trouvée.</CommandEmpty>
+            <CommandGroup>
+              {communes.map((c) => (
+                <CommandItem
+                  key={c}
+                  value={c}
+                  onSelect={() => {
+                    onChange(c);
+                    setOpen(false);
+                  }}
+                >
+                  <Check className={cn("mr-2 size-4", value === c ? "opacity-100" : "opacity-0")} />
+                  {c}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }
 
