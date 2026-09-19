@@ -10,12 +10,17 @@ import {
   Loader2,
   ChevronRight,
   PackageCheck,
+  Power,
+  Save,
+  TableProperties,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -115,10 +120,13 @@ export function DeliveryView() {
           </>
         ) : (
           carriers.map((c) => (
-            <CarrierStatusCard key={c.code} carrier={c} count={orders.filter((o) => o.carrier === c.code).length} />
+            <CarrierStatusCard key={c.code} carrier={c} count={orders.filter((o) => o.carrier === c.code).length} onChanged={() => useAdminUI.getState().refresh()} />
           ))
         )}
       </div>
+
+      {/* Per-carrier pricing */}
+      <CarrierPricing />
 
       {/* Wilayas served */}
       <Card className="glass gap-0 border-border/60 p-0">
@@ -300,12 +308,36 @@ export function DeliveryView() {
 function CarrierStatusCard({
   carrier,
   count,
+  onChanged,
 }: {
-  carrier: CarrierInfo;
+  carrier: CarrierInfo & { enabled?: boolean };
   count: number;
+  onChanged: () => void;
 }) {
+  const enabled = (carrier as any).enabled ?? true;
+  const [toggling, setToggling] = React.useState(false);
   const isYalidine = carrier.code === "yalidine";
   const color = isYalidine ? "var(--pharma)" : "var(--dz-red)";
+
+  const toggleActive = async () => {
+    setToggling(true);
+    try {
+      await api("/api/delivery/settings", {
+        method: "POST",
+        body: JSON.stringify({ carrier: carrier.code, active: !enabled }),
+      });
+      toast.success(
+        enabled
+          ? `${carrier.name} masqué — n'apparaîtra plus en boutique`
+          : `${carrier.name} réactivé en boutique`,
+      );
+      onChanged();
+    } catch (e: any) {
+      toast.error("Échec", { description: e.message });
+    } finally {
+      setToggling(false);
+    }
+  };
   return (
     <Card
       className="glass relative gap-0 overflow-hidden border-border/60 p-5"
@@ -360,6 +392,203 @@ function CarrierStatusCard({
           ? "API live connectée. Création & suivi de colis réels."
           : "Mode démo actif. Ajoutez les clés API dans Paramètres pour activer."}
       </p>
+      <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-card/40 p-3">
+        <div className="flex items-center gap-2 text-xs">
+          <Power className={`size-3.5 ${enabled ? "text-primary" : "text-muted-foreground"}`} />
+          <span className="font-medium text-foreground">
+            {enabled ? "Visible en boutique" : "Masqué en boutique"}
+          </span>
+        </div>
+        <Button variant="outline" size="sm" className="h-8 text-xs" disabled={toggling} onClick={toggleActive}>
+          {toggling ? <Loader2 className="size-3.5 animate-spin" /> : null}
+          {enabled ? "Désactiver" : "Activer"}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+interface PriceRow {
+  code: number;
+  name: string;
+  home: number;
+  stopdesk: number;
+}
+
+/** Per-carrier price matrix editor (58 wilayas × home/stopdesk). */
+function CarrierPricing() {
+  const { refresh } = useAdminUI();
+  const [data, setData] = React.useState<{
+    settings: { carrier: string; active: boolean; useCustom: boolean }[];
+    fees: { carrier: string; wilayaCode: number; home: number; stopdesk: number }[];
+    base: PriceRow[];
+    wilayas: { code: number; name: string }[];
+  } | null>(null);
+  const [carrier, setCarrier] = React.useState<"yalidine" | "zrexpress">("yalidine");
+  const [rows, setRows] = React.useState<PriceRow[]>([]);
+  const [useCustom, setUseCustom] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
+  const [saving, setSaving] = React.useState(false);
+
+  const load = React.useCallback(async () => {
+    setLoading(true);
+    try {
+      const d = await api<NonNullable<typeof data>>("/api/delivery/settings");
+      setData(d);
+    } catch (e: any) {
+      toast.error("Erreur chargement tarifs", { description: e.message });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    load();
+  }, [load]);
+
+  // Rebuild editable rows when carrier or data changes
+  React.useEffect(() => {
+    if (!data) return;
+    const setting = data.settings.find((s) => s.carrier === carrier);
+    const custom = setting?.useCustom ?? false;
+    setUseCustom(custom);
+    const customMap = new Map(data.fees.filter((f) => f.carrier === carrier).map((f) => [f.wilayaCode, f]));
+    setRows(
+      data.wilayas.map((w) => {
+        const c = customMap.get(w.code);
+        const b = data.base.find((x) => x.code === w.code);
+        return {
+          code: w.code,
+          name: w.name,
+          home: c?.home ?? b?.home ?? 0,
+          stopdesk: c?.stopdesk ?? b?.stopdesk ?? 0,
+        };
+      }),
+    );
+  }, [data, carrier]);
+
+  const setCell = (code: number, field: "home" | "stopdesk", value: string) => {
+    setRows((prev) => prev.map((r) => (r.code === code ? { ...r, [field]: Number(value) || 0 } : r)));
+  };
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await api("/api/delivery/settings", {
+        method: "POST",
+        body: JSON.stringify({
+          carrier,
+          useCustom,
+          fees: useCustom
+            ? rows.map((r) => ({ wilayaCode: r.code, home: r.home, stopdesk: r.stopdesk }))
+            : undefined,
+        }),
+      });
+      toast.success(
+        useCustom
+          ? `Tarifs ${carrier === "yalidine" ? "Yalidine" : "ZR Express"} personnalisés appliqués`
+          : "Tarifs de base partagés appliqués",
+      );
+      load();
+      refresh();
+    } catch (e: any) {
+      toast.error("Échec enregistrement", { description: e.message });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card className="glass gap-0 border-border/60 p-0">
+      <CardHeader className="flex-row items-center gap-3 border-b border-border/60 p-5">
+        <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <TableProperties className="size-5" />
+        </div>
+        <div className="flex-1">
+          <CardTitle className="font-display text-base">Tarifs par transporteur</CardTitle>
+          <CardDescription className="text-xs">
+            Prix différents par société et par wilaya. Désactivé = grille de base partagée.
+          </CardDescription>
+        </div>
+        <Select value={carrier} onValueChange={(v) => setCarrier(v as any)}>
+          <SelectTrigger className="h-9 w-[170px] border-border/60 bg-background/60">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="yalidine">Yalidine</SelectItem>
+            <SelectItem value="zrexpress">ZR Express</SelectItem>
+          </SelectContent>
+        </Select>
+      </CardHeader>
+      <CardContent className="p-5">
+        {loading || !data ? (
+          <Skeleton className="h-48 w-full" />
+        ) : (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-card/40 p-3">
+              <div>
+                <p className="text-sm font-medium text-foreground">Tarifs personnalisés</p>
+                <p className="text-xs text-muted-foreground">
+                  {useCustom
+                    ? "Cette société utilise sa propre grille ci-dessous."
+                    : "Cette société utilise la grille de base partagée."}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Label className="text-xs text-muted-foreground">Personnalisé</Label>
+                <Switch checked={useCustom} onCheckedChange={setUseCustom} />
+              </div>
+            </div>
+            {useCustom && (
+              <div className="max-h-[420px] overflow-y-auto rounded-lg border border-border/60">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="border-border/60 hover:bg-transparent">
+                      <TableHead className="px-4">Wilaya</TableHead>
+                      <TableHead className="px-4 text-right">Domicile (DA)</TableHead>
+                      <TableHead className="px-4 text-right">Stop desk (DA)</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {rows.map((r) => (
+                      <TableRow key={r.code} className="border-border/40">
+                        <TableCell className="px-4 py-1.5 text-xs">
+                          <span className="mr-2 font-mono text-muted-foreground">{r.code}</span>
+                          {r.name}
+                        </TableCell>
+                        <TableCell className="px-4 py-1.5 text-right">
+                          <Input
+                            type="number"
+                            min={0}
+                            value={r.home}
+                            onChange={(e) => setCell(r.code, "home", e.target.value)}
+                            className="ml-auto h-8 w-28 text-right font-mono text-xs"
+                          />
+                        </TableCell>
+                        <TableCell className="px-4 py-1.5 text-right">
+                          <Input
+                            type="number"
+                            min={0}
+                            value={r.stopdesk}
+                            onChange={(e) => setCell(r.code, "stopdesk", e.target.value)}
+                            className="ml-auto h-8 w-28 text-right font-mono text-xs"
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+            <div className="flex justify-end">
+              <Button onClick={save} disabled={saving} className="bg-[#073570] text-white hover:bg-[#144981]">
+                {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+                Enregistrer les tarifs
+              </Button>
+            </div>
+          </div>
+        )}
+      </CardContent>
     </Card>
   );
 }

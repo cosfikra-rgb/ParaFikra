@@ -249,6 +249,27 @@ model DeliveryConnection {
   updatedAt DateTime @updatedAt
 }
 
+// Per-carrier storefront settings: visibility + pricing source
+model CarrierSetting {
+  id        String   @id @default(cuid())
+  carrier   String   @unique // yalidine | zrexpress
+  active    Boolean  @default(true) // false = hidden from checkout & shipping
+  useCustom Boolean  @default(false) // true = per-wilaya matrix below, false = shared base table
+  updatedAt DateTime @updatedAt
+}
+
+// Per-carrier per-wilaya prices (used when CarrierSetting.useCustom)
+model CarrierFee {
+  id         String @id @default(cuid())
+  carrier    String // yalidine | zrexpress
+  wilayaCode Int
+  home       Float
+  stopdesk   Float
+
+  @@unique([carrier, wilayaCode])
+  @@index([carrier])
+}
+
 // ─────────────────────────────────────────────
 //  Admin (legacy local admin — kept for migration)
 // ─────────────────────────────────────────────

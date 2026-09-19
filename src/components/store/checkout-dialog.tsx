@@ -184,18 +184,18 @@ export function CheckoutDialog() {
     address.trim().length >= 5;
 
   const discount = couponApplied ? couponDiscount : 0;
-  const baseShipping = fees
-    ? fees.carriers.find((c) => c.carrier === selectedCarrier)?.[
-        deliveryMode
-      ] ?? fees.fees[deliveryMode]
-    : 0;
+  // (baseShipping removed — pricing comes from the selected carrier below)
   // Free shipping if an active offer matches wilaya + subtotal
   const freeShipping = offers.some(
     (o) =>
       subtotal >= o.minSubtotal &&
       (o.wilaya === "ALL" || o.wilaya === wilaya),
   );
-  const shippingCost = freeShipping ? 0 : baseShipping;
+  // Priced by the SELECTED carrier (each company has its own grid)
+  const activeCarrierFee = fees?.carriers.find((c) => c.carrier === selectedCarrier);
+  const modeHome = activeCarrierFee ? activeCarrierFee.home : (fees?.fees.home ?? 0);
+  const modeStopdesk = activeCarrierFee ? activeCarrierFee.stopdesk : (fees?.fees.stopdesk ?? 0);
+  const shippingCost = freeShipping ? 0 : (deliveryMode === "home" ? modeHome : modeStopdesk);
   const total = Math.max(0, subtotal - discount) + shippingCost;
 
   const goToStep2 = async () => {
@@ -493,14 +493,38 @@ export function CheckoutDialog() {
                   </p>
                 </div>
 
-                {/* Delivery options (generic — carrier name hidden) */}
+                {/* Delivery options — only ACTIVE carriers (priced per company) */}
                 {feesLoading ? (
                   <div className="grid place-items-center py-10 text-sm text-muted-foreground">
                     <Loader2 className="size-6 animate-spin text-primary" />
                     <span className="mt-2">Calcul des frais…</span>
                   </div>
                 ) : fees ? (
+                  fees.carriers.length === 0 ? (
+                    <p className="rounded-xl border border-dz-red/30 bg-dz-red/5 p-4 text-center text-sm text-dz-red">
+                      Aucun transporteur disponible pour cette wilaya pour le moment.
+                    </p>
+                  ) : (
                   <div className="flex flex-col gap-3">
+                    {fees.carriers.length > 1 && (
+                      <div className="grid grid-cols-2 gap-2">
+                        {fees.carriers.map((c) => (
+                          <button
+                            key={c.carrier}
+                            onClick={() => setSelectedCarrier(c.carrier)}
+                            className={cn(
+                              "rounded-xl border-2 px-3 py-2.5 text-left text-xs font-medium transition-colors",
+                              selectedCarrier === c.carrier
+                                ? "border-primary bg-primary/5 text-foreground"
+                                : "border-border/70 text-muted-foreground hover:border-primary/40",
+                            )}
+                          >
+                            <Truck className="mb-1 size-4" />
+                            {c.name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <div className="rounded-2xl border border-primary bg-primary/5 p-4">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
@@ -509,7 +533,7 @@ export function CheckoutDialog() {
                           </div>
                           <div>
                             <p className="font-display text-base font-semibold text-foreground">
-                              Livraison standard
+                              {fees.carriers.find((c) => c.carrier === selectedCarrier)?.name ?? "Livraison standard"}
                             </p>
                             <p className="text-xs text-muted-foreground">
                               24-72h · partout en Algérie
@@ -522,14 +546,14 @@ export function CheckoutDialog() {
                         <DeliveryModeOption
                           mode="home"
                           label="À domicile"
-                          price={freeShipping ? 0 : fees.fees.home}
+                          price={freeShipping ? 0 : modeHome}
                           selected={deliveryMode === "home"}
                           onSelect={() => setDeliveryMode("home")}
                         />
                         <DeliveryModeOption
                           mode="stopdesk"
                           label="Stop desk"
-                          price={freeShipping ? 0 : fees.fees.stopdesk}
+                          price={freeShipping ? 0 : modeStopdesk}
                           selected={deliveryMode === "stopdesk"}
                           onSelect={() => setDeliveryMode("stopdesk")}
                         />
@@ -541,7 +565,8 @@ export function CheckoutDialog() {
                       )}
                     </div>
                   </div>
-                ) : (
+                  ))
+                : (
                   <p className="text-sm text-muted-foreground">
                     Sélectionnez une wilaya à l&apos;étape précédente.
                   </p>

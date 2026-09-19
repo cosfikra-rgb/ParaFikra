@@ -24,6 +24,14 @@ export async function POST(
     return NextResponse.json({ error: "Transporteur invalide" }, { status: 400 });
   }
 
+  // Refuse les transporteurs désactivés en boutique
+  const storefront = await db.carrierSetting
+    .findUnique({ where: { carrier: carrierCode } })
+    .catch(() => null);
+  if (storefront && storefront.active === false) {
+    return NextResponse.json({ error: "Transporteur désactivé" }, { status: 400 });
+  }
+
   const carrier = getCarrier(carrierCode as CarrierCode);
   const productLabel = order.items
     .map((i) => `${i.productName} x${i.quantity}`)

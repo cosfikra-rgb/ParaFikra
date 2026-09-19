@@ -67,7 +67,27 @@ export function OrderDetailDialog() {
   const [tracking, setTracking] = React.useState<TrackingResult | null>(null);
   const [trackingLoading, setTrackingLoading] = React.useState(false);
   const [shippingCarrier, setShippingCarrier] = React.useState<"yalidine" | "zrexpress">("yalidine");
+  const [enabledCarriers, setEnabledCarriers] = React.useState<{ code: string; name: string }[]>([
+    { code: "yalidine", name: "Yalidine" },
+    { code: "zrexpress", name: "ZR Express" },
+  ]);
   const [shipping, setShipping] = React.useState(false);
+
+  // Only carriers enabled in boutique (Delivery → Tarifs) can ship
+  React.useEffect(() => {
+    if (!selectedOrderId) return;
+    api<{ carriers: { code: string; name: string; enabled?: boolean }[] }>("/api/delivery/carriers")
+      .then((r) => {
+        const list = r.carriers.filter((c) => (c as any).enabled !== false);
+        if (list.length) {
+          setEnabledCarriers(list.map((c) => ({ code: c.code, name: c.name })));
+          setShippingCarrier((prev) =>
+            list.some((c) => c.code === prev) ? prev : (list[0].code as "yalidine" | "zrexpress"),
+          );
+        }
+      })
+      .catch(() => {});
+  }, [selectedOrderId]);
 
   React.useEffect(() => {
     if (!selectedOrderId) {
@@ -393,8 +413,9 @@ export function OrderDetailDialog() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="yalidine">Yalidine</SelectItem>
-                        <SelectItem value="zrexpress">ZR Express</SelectItem>
+                        {enabledCarriers.map((c) => (
+                          <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     <Button
