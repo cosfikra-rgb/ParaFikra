@@ -11,6 +11,7 @@ import { useCart } from "@/lib/store/cart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 
 interface ProductCardProps {
   product: Product;
@@ -19,6 +20,7 @@ interface ProductCardProps {
 
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const add = useCart((s) => s.add);
+  const router = useRouter();
 
   const image = product.images?.[0]?.url ?? "/products/cream-1.jpg";
   const stock = product.inventory?.quantity ?? 0;
@@ -32,9 +34,15 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       : 0;
   const defaultColor = product.colors?.[0];
   const defaultSize = product.sizes?.[0];
+  const defaultBrand = product.brands?.[0];
+  const hasVariants = !!(product.brands?.length || product.colors?.length || product.sizes?.length);
 
   const quickAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (hasVariants) {
+      router.push(`/products/${product.slug}`);
+      return;
+    }
     if (outOfStock) {
       toast.error("Produit en rupture de stock");
       return;
@@ -45,6 +53,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       slug: product.slug,
       image,
       price: product.price,
+      brandName: defaultBrand?.name,
       colorName: defaultColor?.name,
       colorHex: defaultColor?.hex,
       sizeName: defaultSize?.name,

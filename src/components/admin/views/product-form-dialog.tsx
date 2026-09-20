@@ -12,6 +12,7 @@ import {
   Palette,
   Ruler,
   FileImage,
+  Tags,
 } from "lucide-react";
 import {
   Dialog,
@@ -58,6 +59,11 @@ interface SizeItem {
   stock: number;
 }
 
+interface BrandItem {
+  name: string;
+  stock: number;
+}
+
 const EMPTY_FORM = {
   name: "",
   brand: "",
@@ -82,6 +88,7 @@ export function ProductFormDialog() {
   const [categories, setCategories] = React.useState<Category[]>([]);
   const [form, setForm] = React.useState({ ...EMPTY_FORM });
   const [images, setImages] = React.useState<ImageItem[]>([]);
+  const [brands, setBrands] = React.useState<BrandItem[]>([]);
   const [colors, setColors] = React.useState<ColorItem[]>([]);
   const [sizes, setSizes] = React.useState<SizeItem[]>([]);
   const [landingPageImage, setLandingPageImage] = React.useState("");
@@ -108,6 +115,7 @@ export function ProductFormDialog() {
       queueMicrotask(() => {
         setForm({ ...EMPTY_FORM });
         setImages([]);
+        setBrands([]);
         setColors([{ name: "Standard", hex: "#0B5C3B", stock: 0 }]);
         setSizes([]);
         setLandingPageImage("");
@@ -145,6 +153,7 @@ export function ProductFormDialog() {
             uid: `${img.id}-${img.position}`,
           })),
         );
+        setBrands((p.brands ?? []).map((variant) => ({ name: variant.name, stock: variant.stock ?? 0 })));
         setColors(
           (p.colors ?? []).length
             ? p.colors.map((c) => ({
@@ -238,6 +247,8 @@ export function ProductFormDialog() {
   const removeColor = (idx: number) => {
     setColors((prev) => prev.filter((_, i) => i !== idx));
   };
+  const addBrand = () => setBrands((prev) => [...prev, { name: "", stock: 0 }]);
+  const removeBrand = (idx: number) => setBrands((prev) => prev.filter((_, i) => i !== idx));
   const addSize = () => setSizes((prev) => [...prev, { name: "", stock: 0 }]);
   const removeSize = (idx: number) => setSizes((prev) => prev.filter((_, i) => i !== idx));
 
@@ -273,6 +284,9 @@ export function ProductFormDialog() {
       costPrice: form.costPrice ? Number(form.costPrice) : 0,
       categoryId: form.categoryId,
       images: images.map((i) => i.url),
+      brands: brands
+        .filter((variant) => variant.name.trim())
+        .map((variant) => ({ name: variant.name.trim(), stock: Number(variant.stock) || 0 })),
       colors: colors.map((c) => ({
         name: c.name.trim() || "Standard",
         hex: c.hex,
@@ -323,7 +337,7 @@ export function ProductFormDialog() {
           </DialogTitle>
           <DialogDescription className="text-xs">
             {isEdit
-              ? "Mettez à jour les informations, images et variantes de couleur."
+              ? "Mettez à jour les informations, images et variantes du produit."
               : "Ajoutez un nouveau produit au catalogue ParaFikra."}
           </DialogDescription>
         </DialogHeader>
@@ -363,7 +377,7 @@ export function ProductFormDialog() {
                       className="bg-background/60"
                     />
                   </Field>
-                  <Field label="Marque">
+                  <Field label="Marque principale (affichage)">
                     <Input
                       value={form.brand}
                       onChange={(e) =>
@@ -700,6 +714,39 @@ export function ProductFormDialog() {
               <TabsContent value="variants" className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
+                    <Tags className="size-4 text-primary" />
+                    <p className="text-xs text-muted-foreground">{brands.length} variante(s) de marque</p>
+                  </div>
+                  <Button type="button" variant="outline" size="sm" className="h-8" onClick={addBrand}>
+                    <Plus className="size-4" /> Ajouter une marque
+                  </Button>
+                </div>
+                <div className="space-y-2">
+                  {brands.map((variant, idx) => (
+                    <div key={idx} className="flex items-center gap-3 rounded-lg border border-border/60 bg-card/40 p-3">
+                      <Input
+                        value={variant.name}
+                        onChange={(e) => setBrands((prev) => prev.map((item, i) => i === idx ? { ...item, name: e.target.value } : item))}
+                        placeholder="Ex: Marque A"
+                        className="h-8 flex-1 bg-background/60"
+                      />
+                      <Label className="text-[10px] text-muted-foreground">Quantité</Label>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={variant.stock}
+                        onChange={(e) => setBrands((prev) => prev.map((item, i) => i === idx ? { ...item, stock: Number(e.target.value) } : item))}
+                        className="h-8 w-20 bg-background/60 text-right font-mono"
+                      />
+                      <Button type="button" variant="ghost" size="icon" className="size-8 text-dz-red" onClick={() => removeBrand(idx)}><Trash2 className="size-3.5" /></Button>
+                    </div>
+                  ))}
+                  {brands.length === 0 && <p className="py-3 text-center text-sm text-muted-foreground">Aucune variante de marque.</p>}
+                </div>
+
+                <div className="mt-6 border-t border-border/60 pt-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
                     <Palette className="size-4 text-primary" />
                     <p className="text-xs text-muted-foreground">
                       {colors.length} variante(s) de couleur
@@ -756,7 +803,7 @@ export function ProductFormDialog() {
                       />
                       <div className="flex items-center gap-1">
                         <Label className="text-[10px] text-muted-foreground">
-                          Stock
+                          Quantité
                         </Label>
                         <Input
                           type="number"
@@ -790,6 +837,7 @@ export function ProductFormDialog() {
                     </p>
                   )}
                 </div>
+                </div>
 
                 <div className="mt-6 border-t border-border/60 pt-5">
                   <div className="flex items-center justify-between">
@@ -810,7 +858,7 @@ export function ProductFormDialog() {
                           placeholder="Ex: M, XL ou 42"
                           className="h-8 flex-1 bg-background/60"
                         />
-                        <Label className="text-[10px] text-muted-foreground">Stock</Label>
+                        <Label className="text-[10px] text-muted-foreground">Quantité</Label>
                         <Input
                           type="number"
                           min="0"

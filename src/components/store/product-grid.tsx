@@ -35,14 +35,11 @@ interface ProductGridProps {
 const PAGE_SIZE = 12;
 
 interface Facets {
-  brands: string[];
-  colors: { name: string; hex: string }[];
-  sizes: string[];
   priceMin: number;
   priceMax: number;
 }
 
-const EMPTY_FACETS: Facets = { brands: [], colors: [], sizes: [], priceMin: 0, priceMax: 0 };
+const EMPTY_FACETS: Facets = { priceMin: 0, priceMax: 0 };
 
 export function ProductGrid({ initialProducts, categories, initialCategory }: ProductGridProps) {
   const {
@@ -59,25 +56,14 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
   const [total, setTotal] = useState(initialProducts.length);
   const [facets, setFacets] = useState<Facets>(EMPTY_FACETS);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [brands, setBrands] = useState<string[]>([]);
-  const [colors, setColors] = useState<string[]>([]);
-  const [sizes, setSizes] = useState<string[]>([]);
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [inStock, setInStock] = useState(false);
   const [onSale, setOnSale] = useState(false);
 
-  const activeFilterCount = brands.length + colors.length + sizes.length + Number(!!minPrice) + Number(!!maxPrice) + Number(inStock) + Number(onSale);
-
-  const toggle = (value: string, values: string[], setValues: (values: string[]) => void) => {
-    setLimit(PAGE_SIZE);
-    setValues(values.includes(value) ? values.filter((item) => item !== value) : [...values, value]);
-  };
+  const activeFilterCount = Number(!!minPrice) + Number(!!maxPrice) + Number(inStock) + Number(onSale);
 
   const clearFilters = () => {
-    setBrands([]);
-    setColors([]);
-    setSizes([]);
     setMinPrice("");
     setMaxPrice("");
     setInStock(false);
@@ -94,9 +80,6 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
         if (searchQuery.trim()) params.set("q", searchQuery.trim());
         params.set("sort", sort);
         params.set("limit", String(limit));
-        brands.forEach((brand) => params.append("brand", brand));
-        colors.forEach((color) => params.append("color", color));
-        sizes.forEach((size) => params.append("size", size));
         if (minPrice) params.set("minPrice", minPrice);
         if (maxPrice) params.set("maxPrice", maxPrice);
         if (inStock) params.set("inStock", "true");
@@ -116,7 +99,7 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
         if (!signal?.aborted) setLoading(false);
       }
     },
-    [activeCategory, initialCategory, searchQuery, sort, limit, brands, colors, sizes, minPrice, maxPrice, inStock, onSale],
+    [activeCategory, initialCategory, searchQuery, sort, limit, minPrice, maxPrice, inStock, onSale],
   );
 
   useEffect(() => {
@@ -194,10 +177,10 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
         {filtersOpen && (
           <div className="mt-4 rounded-2xl border border-border/60 bg-card/50 p-4 shadow-sm sm:p-5">
             <div className="flex items-center justify-between">
-              <div><h3 className="font-semibold">Affiner votre sélection</h3><p className="text-xs text-muted-foreground">Prix, marque, couleur, taille et disponibilité</p></div>
+              <div><h3 className="font-semibold">Affiner votre sélection</h3><p className="text-xs text-muted-foreground">Prix, disponibilité et promotions</p></div>
               {activeFilterCount > 0 && <Button variant="ghost" size="sm" onClick={clearFilters}><X className="size-3.5" /> Tout effacer</Button>}
             </div>
-            <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-5 max-w-2xl">
               <FilterGroup label="Prix (DA)">
                 <div className="flex items-center gap-2">
                   <input type="number" min={0} value={minPrice} onChange={(e) => { setMinPrice(e.target.value); setLimit(PAGE_SIZE); }} placeholder={facets.priceMin ? String(Math.floor(facets.priceMin)) : "Min"} className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm" />
@@ -206,24 +189,6 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
                 </div>
                 <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={onSale} onChange={(e) => { setOnSale(e.target.checked); setLimit(PAGE_SIZE); }} className="size-4 accent-primary" /> Promotions uniquement</label>
                 <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={inStock} onChange={(e) => { setInStock(e.target.checked); setLimit(PAGE_SIZE); }} className="size-4 accent-primary" /> En stock uniquement</label>
-              </FilterGroup>
-
-              <FilterGroup label="Marques">
-                <div className="max-h-36 space-y-2 overflow-y-auto pr-1">
-                  {facets.brands.length ? facets.brands.map((brand) => <label key={brand} className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={brands.includes(brand)} onChange={() => toggle(brand, brands, setBrands)} className="size-4 accent-primary" /><span className="truncate">{brand}</span></label>) : <EmptyFacet />}
-                </div>
-              </FilterGroup>
-
-              <FilterGroup label="Couleurs">
-                <div className="flex flex-wrap gap-2">
-                  {facets.colors.length ? facets.colors.map((color) => <button key={color.name} onClick={() => toggle(color.name, colors, setColors)} title={color.name} className={cn("flex items-center gap-2 rounded-full border px-2.5 py-1.5 text-xs", colors.includes(color.name) ? "border-primary bg-primary/10 text-primary" : "border-border")}><span className="size-3.5 rounded-full border border-black/10" style={{ backgroundColor: color.hex }} />{color.name}</button>) : <EmptyFacet />}
-                </div>
-              </FilterGroup>
-
-              <FilterGroup label="Tailles / pointures">
-                <div className="flex flex-wrap gap-2">
-                  {facets.sizes.length ? facets.sizes.map((size) => <button key={size} onClick={() => toggle(size, sizes, setSizes)} className={cn("min-w-10 rounded-lg border px-2.5 py-1.5 text-xs font-medium", sizes.includes(size) ? "border-primary bg-primary/10 text-primary" : "border-border")}>{size}</button>) : <EmptyFacet />}
-                </div>
               </FilterGroup>
             </div>
           </div>
@@ -297,8 +262,4 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
 
 function FilterGroup({ label, children }: { label: string; children: ReactNode }) {
   return <div><h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-foreground">{label}</h4>{children}</div>;
-}
-
-function EmptyFacet() {
-  return <span className="text-xs text-muted-foreground">Aucune option</span>;
 }

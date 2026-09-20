@@ -47,6 +47,7 @@ export function ProductDetailDialog({
   const cachedProduct = activeId ? productMap[activeId] : undefined;
   const [fetchedProduct, setFetchedProduct] = useState<Product | null>(null);
   const [fetchedId, setFetchedId] = useState<string | null>(null);
+  const [selectedBrandIdx, setSelectedBrandIdx] = useState(0);
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
   const [selectedSizeIdx, setSelectedSizeIdx] = useState(0);
   const [qty, setQty] = useState(1);
@@ -92,19 +93,27 @@ export function ProductDetailDialog({
   if (activeId !== prevActiveId) {
     setPrevActiveId(activeId);
     setCurrent(0);
-    setSelectedColorIdx(0);
-    setSelectedSizeIdx(0);
+    setSelectedBrandIdx(Math.max(0, product?.brands?.findIndex((variant) => variant.stock > 0) ?? 0));
+    setSelectedColorIdx(Math.max(0, product?.colors?.findIndex((variant) => variant.stock > 0) ?? 0));
+    setSelectedSizeIdx(Math.max(0, product?.sizes?.findIndex((variant) => variant.stock > 0) ?? 0));
     setQty(1);
   }
 
   const open = !!activeId;
-  const stock = product?.inventory?.quantity ?? 0;
-  const outOfStock = stock === 0;
   const images = product?.images ?? [];
+  const brands = product?.brands ?? [];
+  const selectedBrand = brands[selectedBrandIdx];
   const colors = product?.colors ?? [];
   const selectedColor = colors[selectedColorIdx];
   const sizes = product?.sizes ?? [];
   const selectedSize = sizes[selectedSizeIdx];
+  const stock = Math.min(
+    product?.inventory?.quantity ?? 0,
+    selectedBrand?.stock ?? Number.POSITIVE_INFINITY,
+    selectedColor?.stock ?? Number.POSITIVE_INFINITY,
+    selectedSize?.stock ?? Number.POSITIVE_INFINITY,
+  );
+  const outOfStock = stock === 0;
 
   const handleAdd = () => {
     if (!product) return;
@@ -119,6 +128,7 @@ export function ProductDetailDialog({
         slug: product.slug,
         image: images[0]?.url ?? "/products/cream-1.jpg",
         price: product.price,
+        brandName: selectedBrand?.name,
         colorName: selectedColor?.name,
         colorHex: selectedColor?.hex,
         sizeName: selectedSize?.name,
@@ -354,6 +364,20 @@ export function ProductDetailDialog({
 
                 <Separator />
 
+                {brands.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-foreground">Marque</span>
+                      {selectedBrand && <span className="text-xs text-muted-foreground">{selectedBrand.name} · {selectedBrand.stock} en stock</span>}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {brands.map((brand, i) => (
+                        <button key={brand.id} onClick={() => { setSelectedBrandIdx(i); setQty((q) => Math.max(1, Math.min(q, brand.stock))); }} disabled={brand.stock === 0} className={cn("rounded-lg border px-3 py-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40", i === selectedBrandIdx ? "border-primary bg-primary/10 text-primary" : "border-border/70 hover:bg-accent")}>{brand.name}</button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Colors */}
                 {colors.length > 0 && (
                   <div className="flex flex-col gap-2">
@@ -371,7 +395,7 @@ export function ProductDetailDialog({
                       {colors.map((c, i) => (
                         <button
                           key={c.id}
-                          onClick={() => setSelectedColorIdx(i)}
+                          onClick={() => { setSelectedColorIdx(i); setQty((q) => Math.max(1, Math.min(q, c.stock))); }}
                           disabled={c.stock === 0}
                           className={cn(
                             "relative flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
@@ -403,7 +427,7 @@ export function ProductDetailDialog({
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {sizes.map((size, i) => (
-                        <button key={size.id} onClick={() => setSelectedSizeIdx(i)} disabled={size.stock === 0} className={cn("min-w-11 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40", i === selectedSizeIdx ? "border-primary bg-primary/10 text-primary" : "border-border/70 hover:bg-accent")}>{size.name}</button>
+                        <button key={size.id} onClick={() => { setSelectedSizeIdx(i); setQty((q) => Math.max(1, Math.min(q, size.stock))); }} disabled={size.stock === 0} className={cn("min-w-11 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40", i === selectedSizeIdx ? "border-primary bg-primary/10 text-primary" : "border-border/70 hover:bg-accent")}>{size.name}</button>
                       ))}
                     </div>
                   </div>

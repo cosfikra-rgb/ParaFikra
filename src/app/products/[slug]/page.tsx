@@ -9,7 +9,7 @@ import { CartDrawer } from "@/components/store/cart-drawer";
 import { CheckoutDialog } from "@/components/store/checkout-dialog";
 
 async function getProduct(slug: string) {
-  return db.product.findUnique({ where: { slug }, include: { category: true, images: { orderBy: { position: "asc" } }, colors: true, sizes: { orderBy: { position: "asc" } }, inventory: true } });
+  return db.product.findUnique({ where: { slug }, include: { category: true, images: { orderBy: { position: "asc" } }, brands: { orderBy: { position: "asc" } }, colors: true, sizes: { orderBy: { position: "asc" } }, inventory: true } });
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {

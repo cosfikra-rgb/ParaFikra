@@ -266,6 +266,7 @@ export function CheckoutDialog() {
         items: items.map((i) => ({
           productId: i.productId,
           quantity: i.quantity,
+          brandName: i.brandName ?? null,
           colorName: i.colorName ?? null,
           sizeName: i.sizeName ?? null,
         })),
@@ -867,7 +868,7 @@ function OrderSummary({
         <ul className="space-y-2">
           {items.map((i) => (
             <li
-              key={`${i.productId}-${i.colorName ?? ""}-${i.sizeName ?? ""}`}
+              key={`${i.productId}-${i.brandName ?? ""}-${i.colorName ?? ""}-${i.sizeName ?? ""}`}
               className="flex items-center gap-3"
             >
               <div className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-background">
@@ -886,6 +887,7 @@ function OrderSummary({
               </div>
               <span className="line-clamp-1 flex-1 text-sm text-foreground">
                 {i.name}
+                {i.brandName && <span className="text-muted-foreground"> · {i.brandName}</span>}
                 {i.colorName && (
                   <span className="text-muted-foreground"> · {i.colorName}</span>
                 )}

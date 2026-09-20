@@ -14,9 +14,6 @@ export async function GET(req: NextRequest) {
   const limit = parseInt(searchParams.get("limit") ?? "0");
   const minPrice = searchParams.get("minPrice");
   const maxPrice = searchParams.get("maxPrice");
-  const brands = searchParams.getAll("brand").filter(Boolean);
-  const colors = searchParams.getAll("color").filter(Boolean);
-  const sizes = searchParams.getAll("size").filter(Boolean);
   const inStock = searchParams.get("inStock") === "true";
   const onSale = searchParams.get("onSale") === "true";
   const minPriceNumber = minPrice ? Number(minPrice) : null;
@@ -49,9 +46,6 @@ export async function GET(req: NextRequest) {
       ...(hasMaxPrice ? { lte: maxPriceNumber } : {}),
     };
   }
-  if (brands.length) where.brand = { in: brands };
-  if (colors.length) where.colors = { some: { name: { in: colors } } };
-  if (sizes.length) where.sizes = { some: { name: { in: sizes } } };
   if (inStock) where.inventory = { is: { quantity: { gt: 0 } } };
   if (onSale) where.compareAtPrice = { not: null };
 
@@ -67,6 +61,7 @@ export async function GET(req: NextRequest) {
       orderBy,
       include: {
         images: { orderBy: { position: "asc" } },
+        brands: { orderBy: { position: "asc" } },
         colors: true,
         sizes: { orderBy: { position: "asc" } },
         category: true,
@@ -78,31 +73,19 @@ export async function GET(req: NextRequest) {
     db.product.findMany({
       where: facetWhere,
       select: {
-        brand: true,
         price: true,
-        colors: { select: { name: true, hex: true } },
-        sizes: { select: { name: true } },
       },
     }),
   ]);
 
-  const brandSet = new Set<string>();
-  const colorMap = new Map<string, string>();
-  const sizeSet = new Set<string>();
   let priceMin = Number.POSITIVE_INFINITY;
   let priceMax = 0;
   for (const product of facetProducts) {
-    if (product.brand) brandSet.add(product.brand);
     priceMin = Math.min(priceMin, product.price);
     priceMax = Math.max(priceMax, product.price);
-    product.colors.forEach((color) => colorMap.set(color.name, color.hex));
-    product.sizes.forEach((size) => sizeSet.add(size.name));
   }
 
   const facets = {
-    brands: [...brandSet].sort((a, b) => a.localeCompare(b, "fr")),
-    colors: [...colorMap].map(([name, hex]) => ({ name, hex })),
-    sizes: [...sizeSet].sort((a, b) => a.localeCompare(b, "fr", { numeric: true })),
     priceMin: Number.isFinite(priceMin) ? priceMin : 0,
     priceMax,
   };
@@ -127,6 +110,7 @@ export async function POST(req: NextRequest) {
       costPrice,
       categoryId,
       images = [],
+      brands = [],
       colors = [],
       sizes = [],
       landingPageImage,
@@ -176,6 +160,13 @@ export async function POST(req: NextRequest) {
             position: i,
           })),
         },
+        brands: {
+          create: brands.map((variant: { name: string; stock?: number }, position: number) => ({
+            name: variant.name,
+            stock: variant.stock ?? stock,
+            position,
+          })),
+        },
         colors: {
           create: colors.length
             ? colors.map((c: { name: string; hex: string; stock?: number }) => ({
@@ -200,7 +191,7 @@ export async function POST(req: NextRequest) {
           },
         },
       },
-      include: { images: true, colors: true, sizes: true, inventory: true, category: true },
+      include: { images: true, brands: true, colors: true, sizes: true, inventory: true, category: true },
     });
 
     if (stock !== 0) {

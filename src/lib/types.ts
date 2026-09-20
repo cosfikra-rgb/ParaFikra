@@ -19,6 +19,13 @@ export interface ColorVariant {
   stock: number;
 }
 
+export interface BrandVariant {
+  id: string;
+  name: string;
+  stock: number;
+  position: number;
+}
+
 export interface SizeVariant {
   id: string;
   name: string;
@@ -66,6 +73,7 @@ export interface Product {
   categoryId: string;
   category?: Category;
   images: ProductImage[];
+  brands: BrandVariant[];
   colors: ColorVariant[];
   sizes: SizeVariant[];
   inventory: Inventory | null;
@@ -77,6 +85,7 @@ export interface OrderItem {
   productId: string;
   productName: string;
   productImage: string | null;
+  brandName: string | null;
   colorName: string | null;
   sizeName: string | null;
   unitPrice: number;

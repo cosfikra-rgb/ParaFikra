@@ -6,7 +6,7 @@ export async function GET() {
     where: { isFeatured: true },
     orderBy: { salesCount: "desc" },
     take: 8,
-    include: { images: { orderBy: { position: "asc" }, take: 2 }, colors: true, category: true, inventory: true },
+    include: { images: { orderBy: { position: "asc" }, take: 2 }, brands: { orderBy: { position: "asc" } }, colors: true, sizes: { orderBy: { position: "asc" } }, category: true, inventory: true },
   });
   return NextResponse.json({ products });
 }

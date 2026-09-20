@@ -26,6 +26,7 @@ export default async function Home() {
         take: 12,
         include: {
           images: { orderBy: { position: "asc" } },
+          brands: { orderBy: { position: "asc" } },
           colors: true,
           sizes: { orderBy: { position: "asc" } },
           category: true,

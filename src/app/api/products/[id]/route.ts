@@ -11,6 +11,7 @@ export async function GET(
     where: { id },
     include: {
       images: { orderBy: { position: "asc" } },
+      brands: { orderBy: { position: "asc" } },
       colors: true,
       sizes: { orderBy: { position: "asc" } },
       category: true,
@@ -46,6 +47,7 @@ export async function PUT(
     isBestseller,
     isNew,
     images,
+    brands,
     colors,
     sizes,
     landingPageImage,
@@ -72,7 +74,7 @@ export async function PUT(
   const product = await db.product.update({
     where: { id },
     data,
-    include: { images: true, colors: true, sizes: true, inventory: true, category: true },
+    include: { images: true, brands: true, colors: true, sizes: true, inventory: true, category: true },
   });
 
   if (Array.isArray(images)) {
@@ -95,6 +97,20 @@ export async function PUT(
           name: c.name,
           hex: c.hex,
           stock: c.stock ?? 0,
+          productId: id,
+        })),
+      });
+    }
+  }
+
+  if (Array.isArray(brands)) {
+    await db.brandVariant.deleteMany({ where: { productId: id } });
+    if (brands.length) {
+      await db.brandVariant.createMany({
+        data: brands.map((variant: { name: string; stock?: number }, position: number) => ({
+          name: variant.name,
+          stock: variant.stock ?? 0,
+          position,
           productId: id,
         })),
       });
@@ -124,7 +140,7 @@ export async function PUT(
 
   const refreshed = await db.product.findUnique({
     where: { id },
-    include: { images: true, colors: true, sizes: { orderBy: { position: "asc" } }, inventory: true, category: true },
+    include: { images: true, brands: { orderBy: { position: "asc" } }, colors: true, sizes: { orderBy: { position: "asc" } }, inventory: true, category: true },
   });
   return NextResponse.json({ product: refreshed });
 }

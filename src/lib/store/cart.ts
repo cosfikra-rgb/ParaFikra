@@ -9,6 +9,7 @@ export interface CartItem {
   slug: string;
   image: string;
   price: number;
+  brandName?: string;
   colorName?: string;
   colorHex?: string;
   sizeName?: string;
@@ -23,8 +24,8 @@ interface CartState {
   close: () => void;
   toggle: () => void;
   add: (item: Omit<CartItem, "quantity">, qty?: number) => void;
-  remove: (productId: string, colorName?: string, sizeName?: string) => void;
-  setQty: (productId: string, colorName: string | undefined, sizeName: string | undefined, qty: number) => void;
+  remove: (productId: string, brandName?: string, colorName?: string, sizeName?: string) => void;
+  setQty: (productId: string, brandName: string | undefined, colorName: string | undefined, sizeName: string | undefined, qty: number) => void;
   clear: () => void;
   count: () => number;
   subtotal: () => number;
@@ -41,7 +42,7 @@ export const useCart = create<CartState>()(
       add: (item, qty = 1) => {
         const items = [...get().items];
         const idx = items.findIndex(
-          (i) => i.productId === item.productId && i.colorName === item.colorName && i.sizeName === item.sizeName,
+          (i) => i.productId === item.productId && i.brandName === item.brandName && i.colorName === item.colorName && i.sizeName === item.sizeName,
         );
         if (idx >= 0) {
           items[idx].quantity = Math.min(items[idx].maxStock, items[idx].quantity + qty);
@@ -50,17 +51,17 @@ export const useCart = create<CartState>()(
         }
         set({ items, isOpen: true });
       },
-      remove: (productId, colorName, sizeName) =>
+      remove: (productId, brandName, colorName, sizeName) =>
         set({
           items: get().items.filter(
-            (i) => !(i.productId === productId && i.colorName === colorName && i.sizeName === sizeName),
+            (i) => !(i.productId === productId && i.brandName === brandName && i.colorName === colorName && i.sizeName === sizeName),
           ),
         }),
-      setQty: (productId, colorName, sizeName, qty) =>
+      setQty: (productId, brandName, colorName, sizeName, qty) =>
         set({
           items: get()
             .items.map((i) => {
-              if (i.productId === productId && i.colorName === colorName && i.sizeName === sizeName) {
+              if (i.productId === productId && i.brandName === brandName && i.colorName === colorName && i.sizeName === sizeName) {
                 return {
                   ...i,
                   quantity: Math.max(0, Math.min(i.maxStock, qty)),

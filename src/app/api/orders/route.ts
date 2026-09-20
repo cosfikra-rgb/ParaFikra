@@ -71,28 +71,50 @@ export async function POST(req: NextRequest) {
     for (const it of items) {
       const product = await db.product.findUnique({
         where: { id: it.productId },
-        include: { images: true, inventory: true, colors: true, sizes: true },
+        include: { images: true, inventory: true, brands: true, colors: true, sizes: true },
       });
       if (!product) continue;
       const qty = Math.max(1, Number(it.quantity) || 1);
+      const chosenBrand = product.brands.find((variant) => variant.name === it.brandName);
+      const chosenColor = product.colors.find((variant) => variant.name === it.colorName);
+      const chosenSize = product.sizes.find((variant) => variant.name === it.sizeName);
+      if (product.brands.length && !chosenBrand)
+        return NextResponse.json({ error: `Choisissez une marque pour ${product.name}` }, { status: 400 });
+      if (product.colors.length && !chosenColor)
+        return NextResponse.json({ error: `Choisissez une couleur pour ${product.name}` }, { status: 400 });
+      if (product.sizes.length && !chosenSize)
+        return NextResponse.json({ error: `Choisissez une taille pour ${product.name}` }, { status: 400 });
+      const available = Math.min(
+        product.inventory?.quantity ?? 0,
+        chosenBrand?.stock ?? Number.POSITIVE_INFINITY,
+        chosenColor?.stock ?? Number.POSITIVE_INFINITY,
+        chosenSize?.stock ?? Number.POSITIVE_INFINITY,
+      );
+      if (qty > available)
+        return NextResponse.json({ error: `Stock insuffisant pour la variante de ${product.name}` }, { status: 409 });
       subtotal += product.price * qty;
       itemRows.push({
         productId: product.id,
         productName: product.name,
         productImage: product.images[0]?.url ?? null,
+        brandName: it.brandName ?? null,
         colorName: it.colorName ?? null,
         sizeName: it.sizeName ?? null,
         unitPrice: product.price,
         quantity: qty,
       });
-      const chosenColor = product.colors.find((variant) => variant.name === it.colorName);
+      if (chosenBrand) {
+        await db.brandVariant.update({
+          where: { id: chosenBrand.id },
+          data: { stock: Math.max(0, chosenBrand.stock - qty) },
+        });
+      }
       if (chosenColor) {
         await db.colorVariant.update({
           where: { id: chosenColor.id },
           data: { stock: Math.max(0, chosenColor.stock - qty) },
         });
       }
-      const chosenSize = product.sizes.find((variant) => variant.name === it.sizeName);
       if (chosenSize) {
         await db.sizeVariant.update({
           where: { id: chosenSize.id },

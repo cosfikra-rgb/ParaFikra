@@ -13,16 +13,29 @@ import { cn } from "@/lib/utils";
 
 export function ProductPageClient({ product }: { product: Product }) {
   const [imageIndex, setImageIndex] = useState(0);
-  const [colorIndex, setColorIndex] = useState(0);
-  const [sizeIndex, setSizeIndex] = useState(0);
+  const [brandIndex, setBrandIndex] = useState(() => Math.max(0, product.brands?.findIndex((variant) => variant.stock > 0) ?? 0));
+  const [colorIndex, setColorIndex] = useState(() => Math.max(0, product.colors?.findIndex((variant) => variant.stock > 0) ?? 0));
+  const [sizeIndex, setSizeIndex] = useState(() => Math.max(0, product.sizes?.findIndex((variant) => variant.stock > 0) ?? 0));
   const [quantity, setQuantity] = useState(1);
   const add = useCart((s) => s.add);
   const images = product.images ?? [];
+  const brands = product.brands ?? [];
   const colors = product.colors ?? [];
   const sizes = product.sizes ?? [];
-  const stock = product.inventory?.quantity ?? 0;
+  const selectedBrand = brands[brandIndex];
   const selectedColor = colors[colorIndex];
   const selectedSize = sizes[sizeIndex];
+  const stock = Math.min(
+    product.inventory?.quantity ?? 0,
+    selectedBrand?.stock ?? Number.POSITIVE_INFINITY,
+    selectedColor?.stock ?? Number.POSITIVE_INFINITY,
+    selectedSize?.stock ?? Number.POSITIVE_INFINITY,
+  );
+
+  const chooseVariant = (setIndex: (index: number) => void, index: number, variantStock: number) => {
+    setIndex(index);
+    setQuantity((current) => Math.max(1, Math.min(current, variantStock)));
+  };
 
   const addToCart = () => {
     if (!stock) return toast.error("Produit en rupture de stock");
@@ -32,6 +45,7 @@ export function ProductPageClient({ product }: { product: Product }) {
       slug: product.slug,
       image: images[0]?.url ?? "/products/cream-1.jpg",
       price: product.price,
+      brandName: selectedBrand?.name,
       colorName: selectedColor?.name,
       colorHex: selectedColor?.hex,
       sizeName: selectedSize?.name,
@@ -60,9 +74,11 @@ export function ProductPageClient({ product }: { product: Product }) {
             <p className="mt-5 text-base leading-relaxed text-muted-foreground">{product.longDescription ?? product.description}</p>
             <div className="mt-6 flex items-baseline gap-3"><span className="font-display text-3xl font-semibold">{formatDA(product.price)}</span>{product.compareAtPrice && product.compareAtPrice > product.price && <span className="text-muted-foreground line-through">{formatDA(product.compareAtPrice)}</span>}</div>
 
-            {colors.length > 0 && <VariantBlock label="Couleur" value={selectedColor?.name}><div className="flex flex-wrap gap-2">{colors.map((color, index) => <button key={color.id} onClick={() => setColorIndex(index)} disabled={!color.stock} className={cn("flex items-center gap-2 rounded-full border px-3 py-2 text-sm disabled:opacity-40", colorIndex === index ? "border-primary bg-primary/10" : "border-border")}><span className="size-4 rounded-full border" style={{ backgroundColor: color.hex }} />{color.name}{colorIndex === index && <Check className="size-3.5 text-primary" />}</button>)}</div></VariantBlock>}
+            {brands.length > 0 && <VariantBlock label="Marque" value={selectedBrand?.name}><div className="flex flex-wrap gap-2">{brands.map((brand, index) => <button key={brand.id} onClick={() => chooseVariant(setBrandIndex, index, brand.stock)} disabled={!brand.stock} className={cn("rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40", brandIndex === index ? "border-primary bg-primary/10 text-primary" : "border-border")}>{brand.name}</button>)}</div></VariantBlock>}
 
-            {sizes.length > 0 && <VariantBlock label="Taille / pointure" value={selectedSize?.name}><div className="flex flex-wrap gap-2">{sizes.map((size, index) => <button key={size.id} onClick={() => setSizeIndex(index)} disabled={!size.stock} className={cn("min-w-12 rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40", sizeIndex === index ? "border-primary bg-primary/10 text-primary" : "border-border")}>{size.name}</button>)}</div></VariantBlock>}
+            {colors.length > 0 && <VariantBlock label="Couleur" value={selectedColor?.name}><div className="flex flex-wrap gap-2">{colors.map((color, index) => <button key={color.id} onClick={() => chooseVariant(setColorIndex, index, color.stock)} disabled={!color.stock} className={cn("flex items-center gap-2 rounded-full border px-3 py-2 text-sm disabled:opacity-40", colorIndex === index ? "border-primary bg-primary/10" : "border-border")}><span className="size-4 rounded-full border" style={{ backgroundColor: color.hex }} />{color.name}{colorIndex === index && <Check className="size-3.5 text-primary" />}</button>)}</div></VariantBlock>}
+
+            {sizes.length > 0 && <VariantBlock label="Taille / pointure" value={selectedSize?.name}><div className="flex flex-wrap gap-2">{sizes.map((size, index) => <button key={size.id} onClick={() => chooseVariant(setSizeIndex, index, size.stock)} disabled={!size.stock} className={cn("min-w-12 rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40", sizeIndex === index ? "border-primary bg-primary/10 text-primary" : "border-border")}>{size.name}</button>)}</div></VariantBlock>}
 
             <div className="mt-7 flex gap-3">
               <div className="flex items-center rounded-full border p-1"><button onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="grid size-10 place-items-center"><Minus className="size-4" /></button><span className="w-9 text-center font-semibold">{quantity}</span><button onClick={() => setQuantity((q) => Math.min(stock || 1, q + 1))} className="grid size-10 place-items-center"><Plus className="size-4" /></button></div>
