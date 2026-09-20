@@ -19,6 +19,13 @@ export interface ColorVariant {
   stock: number;
 }
 
+export interface SizeVariant {
+  id: string;
+  name: string;
+  stock: number;
+  position: number;
+}
+
 export interface ProductImage {
   id: string;
   url: string;
@@ -55,10 +62,12 @@ export interface Product {
   isNew: boolean;
   prescriptionRequired: boolean;
   tags: string;
+  landingPageImage: string | null;
   categoryId: string;
   category?: Category;
   images: ProductImage[];
   colors: ColorVariant[];
+  sizes: SizeVariant[];
   inventory: Inventory | null;
 }
 
@@ -69,6 +78,7 @@ export interface OrderItem {
   productName: string;
   productImage: string | null;
   colorName: string | null;
+  sizeName: string | null;
   unitPrice: number;
   quantity: number;
 }
@@ -94,6 +104,8 @@ export interface Order {
   deliveryStatus: string;
   utmSource: string | null;
   utmCampaign: string | null;
+  utmAd?: string | null;
+  landingPath?: string | null;
   confirmNote?: string | null;
   confirmedBy?: string | null;
   confirmedAt?: string | null;

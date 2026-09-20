@@ -41,6 +41,7 @@ export async function GET(req: NextRequest) {
     include: {
       images: { orderBy: { position: "asc" } },
       colors: true,
+      sizes: { orderBy: { position: "asc" } },
       category: true,
       inventory: true,
     },
@@ -68,6 +69,8 @@ export async function POST(req: NextRequest) {
       categoryId,
       images = [],
       colors = [],
+      sizes = [],
+      landingPageImage,
       stock = 0,
       lowStockThreshold = 15,
       isFeatured,
@@ -103,6 +106,7 @@ export async function POST(req: NextRequest) {
         costPrice: costPrice ? Number(costPrice) : 0,
         sku: `PDZ-${Math.floor(1000 + Math.random() * 9000)}`,
         categoryId,
+        landingPageImage: landingPageImage || null,
         isFeatured: !!isFeatured,
         isBestseller: !!isBestseller,
         isNew: !!isNew,
@@ -122,6 +126,13 @@ export async function POST(req: NextRequest) {
               }))
             : [{ name: "Standard", hex: "#0B5C3B", stock }],
         },
+        sizes: {
+          create: sizes.map((s: { name: string; stock?: number }, i: number) => ({
+            name: s.name,
+            stock: s.stock ?? stock,
+            position: i,
+          })),
+        },
         inventory: {
           create: {
             quantity: stock,
@@ -130,7 +141,7 @@ export async function POST(req: NextRequest) {
           },
         },
       },
-      include: { images: true, colors: true, inventory: true, category: true },
+      include: { images: true, colors: true, sizes: true, inventory: true, category: true },
     });
 
     if (stock !== 0) {

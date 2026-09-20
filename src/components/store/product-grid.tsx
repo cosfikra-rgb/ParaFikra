@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import { useUI } from "@/lib/store/ui";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 type SortKey = "popular" | "price-asc" | "price-desc" | "newest" | "rating";
 
@@ -28,11 +29,12 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 interface ProductGridProps {
   initialProducts: Product[];
   categories: Category[];
+  initialCategory?: string;
 }
 
 const PAGE_SIZE = 12;
 
-export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
+export function ProductGrid({ initialProducts, categories, initialCategory }: ProductGridProps) {
   const {
     activeCategory,
     setActiveCategory,
@@ -50,7 +52,7 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
       setLoading(true);
       try {
         const params = new URLSearchParams();
-        if (activeCategory) params.set("category", activeCategory);
+        if (initialCategory || activeCategory) params.set("category", initialCategory ?? activeCategory!);
         if (searchQuery.trim()) params.set("q", searchQuery.trim());
         params.set("sort", sort);
         params.set("limit", String(limit));
@@ -65,7 +67,7 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
         if (!signal?.aborted) setLoading(false);
       }
     },
-    [activeCategory, searchQuery, sort, limit],
+    [activeCategory, initialCategory, searchQuery, sort, limit],
   );
 
   useEffect(() => {
@@ -81,23 +83,23 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
         {/* Filter row: category chips + sort */}
         <div className="flex items-center gap-3">
           <div className="flex flex-1 items-center gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <button
-              onClick={() => setActiveCategory(null)}
+            <Link
+              href="/#boutique"
               className={cn(
                 "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
-                !activeCategory
+                !(initialCategory ?? activeCategory)
                   ? "gradient-pharma text-white"
                   : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground",
               )}
             >
               Tout
-            </button>
+            </Link>
             {categories.map((cat) => {
-              const active = activeCategory === cat.slug;
+              const active = (initialCategory ?? activeCategory) === cat.slug;
               return (
-                <button
+                <Link
                   key={cat.id}
-                  onClick={() => setActiveCategory(cat.slug)}
+                  href={`/categories/${cat.slug}`}
                   className={cn(
                     "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
                     active
@@ -111,7 +113,7 @@ export function ProductGrid({ initialProducts, categories }: ProductGridProps) {
                   }
                 >
                   {cat.name}
-                </button>
+                </Link>
               );
             })}
           </div>

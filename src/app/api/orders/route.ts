@@ -52,6 +52,7 @@ export async function POST(req: NextRequest) {
       utmSource,
       utmCampaign,
       utmAd,
+      landingPath,
       fbc,
       fbp,
       userAgent,
@@ -70,7 +71,7 @@ export async function POST(req: NextRequest) {
     for (const it of items) {
       const product = await db.product.findUnique({
         where: { id: it.productId },
-        include: { images: true, inventory: true, colors: true },
+        include: { images: true, inventory: true, colors: true, sizes: true },
       });
       if (!product) continue;
       const qty = Math.max(1, Number(it.quantity) || 1);
@@ -80,9 +81,24 @@ export async function POST(req: NextRequest) {
         productName: product.name,
         productImage: product.images[0]?.url ?? null,
         colorName: it.colorName ?? null,
+        sizeName: it.sizeName ?? null,
         unitPrice: product.price,
         quantity: qty,
       });
+      const chosenColor = product.colors.find((variant) => variant.name === it.colorName);
+      if (chosenColor) {
+        await db.colorVariant.update({
+          where: { id: chosenColor.id },
+          data: { stock: Math.max(0, chosenColor.stock - qty) },
+        });
+      }
+      const chosenSize = product.sizes.find((variant) => variant.name === it.sizeName);
+      if (chosenSize) {
+        await db.sizeVariant.update({
+          where: { id: chosenSize.id },
+          data: { stock: Math.max(0, chosenSize.stock - qty) },
+        });
+      }
       // decrement inventory
       if (product.inventory) {
         const newQty = Math.max(0, product.inventory.quantity - qty);
@@ -151,6 +167,7 @@ export async function POST(req: NextRequest) {
         utmSource,
         utmCampaign,
         utmAd,
+        landingPath,
         fbc,
         fbp,
         items: { create: itemRows },
@@ -169,6 +186,9 @@ export async function POST(req: NextRequest) {
         fbp,
         fbc,
         userAgent,
+        sourceUrl: landingPath
+          ? `${req.nextUrl.origin}${landingPath}`
+          : req.nextUrl.origin,
       }).catch(() => {});
     } catch {}
 

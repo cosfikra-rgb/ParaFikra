@@ -5,6 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import type { Category } from "@/lib/types";
 import { ScrollReveal } from "@/components/pharma/scroll-reveal";
 import { useUI } from "@/lib/store/ui";
+import { useRouter } from "next/navigation";
 
 interface CategoriesSectionProps {
   categories: Category[];
@@ -12,11 +13,11 @@ interface CategoriesSectionProps {
 
 export function CategoriesSection({ categories }: CategoriesSectionProps) {
   const { activeCategory, setActiveCategory } = useUI();
+  const router = useRouter();
 
   const selectCategory = (slug: string) => {
     setActiveCategory(activeCategory === slug ? null : slug);
-    const el = document.querySelector("#boutique");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    router.push(`/categories/${slug}`);
   };
 
   return (

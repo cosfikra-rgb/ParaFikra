@@ -479,7 +479,7 @@ function OrderItemRow({ item }: { item: OrderItem }) {
           {item.productName}
         </p>
         <p className="text-xs text-muted-foreground">
-          {item.colorName ? `${item.colorName} · ` : ""}
+          {item.colorName ? `${item.colorName} · ` : ""}{item.sizeName ? `Taille ${item.sizeName} · ` : ""}
           {formatDA(item.unitPrice)} × {item.quantity}
         </p>
       </div>

@@ -28,7 +28,7 @@ export function Header() {
  return <>
   <div className="pf-announcement"><span>Un peu de soin, beaucoup de bien-être.</span><a href="tel:044354435">Besoin d’un conseil ? 044 35 44 35 <ArrowUpRight size={12}/></a></div>
   <header className="pf-header"><div className="pf-header-inner">
-   <a href="#accueil" aria-label="ParaFikra — Accueil"><Image src="/logo.svg" width={157} height={55} alt="ParaFikra — بارافيکرا" priority/></a>
+   <Link href="/#accueil" aria-label="ParaFikra — Accueil"><Image src="/logo.svg" width={157} height={55} alt="ParaFikra — بارافيکرا" priority/></Link>
    <nav className={menu ? "pf-nav is-open" : "pf-nav"} aria-label="Navigation principale">{[["La boutique","#boutique"],["Notre philosophie","#philosophie"],["Contact","#contact"]].map(([label,href])=><a key={href} href={href} onClick={()=>setMenu(false)}>{label}</a>)}<form className="pf-mobile-search" onSubmit={e=>{e.preventDefault();setMenu(false);document.getElementById("boutique")?.scrollIntoView({behavior:"smooth"});}}><input aria-label="Rechercher dans la boutique" placeholder="Rechercher un essentiel…" value={query} onChange={e=>setQuery(e.target.value)}/><button aria-label="Lancer la recherche"><Search size={18}/></button></form></nav>
     <div className="pf-header-actions"><label className="pf-search"><Search size={16}/><input aria-label="Rechercher un produit" placeholder="Votre prochain essentiel…" value={query} onChange={e=>{setQuery(e.target.value);document.getElementById("boutique")?.scrollIntoView({behavior:"smooth"});}}/></label><button className="pf-cart" onClick={open} aria-label={`Ouvrir le panier, ${mounted ? count : 0} articles`}><ShoppingBag size={19}/><span>{mounted ? count : 0}</span></button>{mounted && (profile ? (
       <DropdownMenu>

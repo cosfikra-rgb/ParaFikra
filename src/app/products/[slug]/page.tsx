@@ -1,0 +1,33 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import type { Product } from "@/lib/types";
+import { Header } from "@/components/store/header";
+import { Footer } from "@/components/store/footer";
+import { ProductPageClient } from "@/components/store/product-page-client";
+import { CartDrawer } from "@/components/store/cart-drawer";
+import { CheckoutDialog } from "@/components/store/checkout-dialog";
+
+async function getProduct(slug: string) {
+  return db.product.findUnique({ where: { slug }, include: { category: true, images: { orderBy: { position: "asc" } }, colors: true, sizes: { orderBy: { position: "asc" } }, inventory: true } });
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await getProduct(slug);
+  if (!product) return {};
+  return {
+    title: `${product.name} · ParaFikra`,
+    description: product.description,
+    alternates: { canonical: `/products/${product.slug}` },
+    openGraph: { title: product.name, description: product.description, type: "website" },
+  };
+}
+
+export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const product = await getProduct(slug);
+  if (!product) notFound();
+  const safeProduct = JSON.parse(JSON.stringify(product)) as Product;
+  return <div className="flex min-h-screen flex-col bg-background"><Header /><ProductPageClient product={safeProduct} /><Footer /><CartDrawer /><CheckoutDialog /></div>;
+}

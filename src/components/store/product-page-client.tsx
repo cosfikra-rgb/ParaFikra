@@ -1,0 +1,84 @@
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { Check, ChevronLeft, Minus, Plus, ShoppingCart, ShieldCheck, Truck } from "lucide-react";
+import { toast } from "sonner";
+import type { Product } from "@/lib/types";
+import { formatDA } from "@/lib/format";
+import { useCart } from "@/lib/store/cart";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+export function ProductPageClient({ product }: { product: Product }) {
+  const [imageIndex, setImageIndex] = useState(0);
+  const [colorIndex, setColorIndex] = useState(0);
+  const [sizeIndex, setSizeIndex] = useState(0);
+  const [quantity, setQuantity] = useState(1);
+  const add = useCart((s) => s.add);
+  const images = product.images ?? [];
+  const colors = product.colors ?? [];
+  const sizes = product.sizes ?? [];
+  const stock = product.inventory?.quantity ?? 0;
+  const selectedColor = colors[colorIndex];
+  const selectedSize = sizes[sizeIndex];
+
+  const addToCart = () => {
+    if (!stock) return toast.error("Produit en rupture de stock");
+    add({
+      productId: product.id,
+      name: product.name,
+      slug: product.slug,
+      image: images[0]?.url ?? "/products/cream-1.jpg",
+      price: product.price,
+      colorName: selectedColor?.name,
+      colorHex: selectedColor?.hex,
+      sizeName: selectedSize?.name,
+      maxStock: stock,
+    }, quantity);
+    toast.success("Ajouté au panier");
+  };
+
+  return (
+    <main className="flex-1">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+        <Link href={`/categories/${product.category?.slug ?? ""}`} className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
+          <ChevronLeft className="size-4" /> {product.category?.name ?? "Retour à la boutique"}
+        </Link>
+        <div className="grid gap-8 lg:grid-cols-2 lg:gap-14">
+          <div>
+            <div className="relative aspect-square overflow-hidden rounded-3xl bg-muted/40">
+              <Image src={images[imageIndex]?.url ?? "/products/cream-1.jpg"} alt={product.name} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
+            </div>
+            {images.length > 1 && <div className="mt-3 flex gap-2 overflow-x-auto">{images.map((image, index) => <button key={image.id} onClick={() => setImageIndex(index)} className={cn("relative size-20 shrink-0 overflow-hidden rounded-xl border-2", imageIndex === index ? "border-primary" : "border-transparent")}><Image src={image.url} alt="" fill sizes="80px" className="object-cover" /></button>)}</div>}
+          </div>
+
+          <div className="flex flex-col justify-center">
+            <p className="text-xs font-semibold uppercase tracking-[.2em] text-primary">{product.brand ?? product.category?.name}</p>
+            <h1 className="mt-2 font-display text-4xl font-semibold leading-tight sm:text-5xl">{product.name}</h1>
+            <p className="mt-5 text-base leading-relaxed text-muted-foreground">{product.longDescription ?? product.description}</p>
+            <div className="mt-6 flex items-baseline gap-3"><span className="font-display text-3xl font-semibold">{formatDA(product.price)}</span>{product.compareAtPrice && product.compareAtPrice > product.price && <span className="text-muted-foreground line-through">{formatDA(product.compareAtPrice)}</span>}</div>
+
+            {colors.length > 0 && <VariantBlock label="Couleur" value={selectedColor?.name}><div className="flex flex-wrap gap-2">{colors.map((color, index) => <button key={color.id} onClick={() => setColorIndex(index)} disabled={!color.stock} className={cn("flex items-center gap-2 rounded-full border px-3 py-2 text-sm disabled:opacity-40", colorIndex === index ? "border-primary bg-primary/10" : "border-border")}><span className="size-4 rounded-full border" style={{ backgroundColor: color.hex }} />{color.name}{colorIndex === index && <Check className="size-3.5 text-primary" />}</button>)}</div></VariantBlock>}
+
+            {sizes.length > 0 && <VariantBlock label="Taille / pointure" value={selectedSize?.name}><div className="flex flex-wrap gap-2">{sizes.map((size, index) => <button key={size.id} onClick={() => setSizeIndex(index)} disabled={!size.stock} className={cn("min-w-12 rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40", sizeIndex === index ? "border-primary bg-primary/10 text-primary" : "border-border")}>{size.name}</button>)}</div></VariantBlock>}
+
+            <div className="mt-7 flex gap-3">
+              <div className="flex items-center rounded-full border p-1"><button onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="grid size-10 place-items-center"><Minus className="size-4" /></button><span className="w-9 text-center font-semibold">{quantity}</span><button onClick={() => setQuantity((q) => Math.min(stock || 1, q + 1))} className="grid size-10 place-items-center"><Plus className="size-4" /></button></div>
+              <Button onClick={addToCart} disabled={!stock} size="lg" className="h-12 flex-1 rounded-full gradient-pharma text-white"><ShoppingCart className="size-4" /> Ajouter au panier</Button>
+            </div>
+            <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl border bg-muted/20 p-4 text-sm text-muted-foreground"><span className="flex items-center gap-2"><Truck className="size-4 text-primary" /> Livraison en Algérie</span><span className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" /> Produit authentique</span></div>
+            {(product.ingredients || product.usage) && <div className="mt-8 space-y-5 border-t pt-6">{product.ingredients && <section><h2 className="font-semibold">Ingrédients</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{product.ingredients}</p></section>}{product.usage && <section><h2 className="font-semibold">Mode d’emploi</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{product.usage}</p></section>}</div>}
+          </div>
+        </div>
+      </div>
+
+      {product.landingPageImage && <section className="mx-auto max-w-5xl px-0 pb-12 sm:px-6"><img src={product.landingPageImage} alt={`Présentation détaillée de ${product.name}`} className="h-auto w-full sm:rounded-3xl" /></section>}
+    </main>
+  );
+}
+
+function VariantBlock({ label, value, children }: { label: string; value?: string; children: React.ReactNode }) {
+  return <div className="mt-7"><div className="mb-2 flex justify-between text-xs font-semibold uppercase tracking-wider"><span>{label}</span><span className="text-muted-foreground">{value}</span></div>{children}</div>;
+}

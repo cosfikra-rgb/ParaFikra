@@ -25,6 +25,7 @@ import type { Wilaya, Order } from "@/lib/types";
 import { useCart } from "@/lib/store/cart";
 import { useUI } from "@/lib/store/ui";
 import { formatDA } from "@/lib/format";
+import { readAttribution } from "@/components/store/attribution-capture";
 import {
   Dialog,
   DialogContent,
@@ -253,6 +254,7 @@ export function CheckoutDialog() {
   const submitOrder = async () => {
     setSubmitting(true);
     try {
+      const attribution = readAttribution();
       const body = {
         customerName,
         customerPhone: customerPhone.replace(/\s/g, ""),
@@ -265,14 +267,17 @@ export function CheckoutDialog() {
           productId: i.productId,
           quantity: i.quantity,
           colorName: i.colorName ?? null,
+          sizeName: i.sizeName ?? null,
         })),
         shippingCost,
         discount,
         couponCode: couponApplied ? coupon.trim().toUpperCase() : null,
         paymentMethod: "cod",
         carrier: selectedCarrier || null,
-        utmSource: "storefront",
-        utmCampaign: couponApplied ? coupon.trim().toUpperCase() : null,
+        utmSource: attribution.utmSource ?? "storefront",
+        utmCampaign: attribution.utmCampaign ?? null,
+        utmAd: attribution.utmAd ?? null,
+        landingPath: attribution.landingPath ?? window.location.pathname,
         fbp: typeof document !== "undefined" ? getCookie("_fbp") : null,
         fbc: typeof document !== "undefined" ? getCookie("_fbc") : null,
         userAgent:
@@ -862,7 +867,7 @@ function OrderSummary({
         <ul className="space-y-2">
           {items.map((i) => (
             <li
-              key={`${i.productId}-${i.colorName ?? ""}`}
+              key={`${i.productId}-${i.colorName ?? ""}-${i.sizeName ?? ""}`}
               className="flex items-center gap-3"
             >
               <div className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-background">
@@ -884,6 +889,7 @@ function OrderSummary({
                 {i.colorName && (
                   <span className="text-muted-foreground"> · {i.colorName}</span>
                 )}
+                {i.sizeName && <span className="text-muted-foreground"> · Taille {i.sizeName}</span>}
               </span>
               <span className="text-sm font-medium text-foreground">
                 {formatDA(i.price * i.quantity)}

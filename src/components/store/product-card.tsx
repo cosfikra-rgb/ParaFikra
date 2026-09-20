@@ -1,13 +1,13 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { Star, Plus } from "lucide-react";
 import { toast } from "sonner";
 import type { Product } from "@/lib/types";
 import { formatDA } from "@/lib/format";
 import { useCart } from "@/lib/store/cart";
-import { useUI } from "@/lib/store/ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,6 @@ interface ProductCardProps {
 
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const add = useCart((s) => s.add);
-  const openProduct = useUI((s) => s.openProduct);
 
   const image = product.images?.[0]?.url ?? "/products/cream-1.jpg";
   const stock = product.inventory?.quantity ?? 0;
@@ -32,6 +31,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         )
       : 0;
   const defaultColor = product.colors?.[0];
+  const defaultSize = product.sizes?.[0];
 
   const quickAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -47,6 +47,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       price: product.price,
       colorName: defaultColor?.name,
       colorHex: defaultColor?.hex,
+      sizeName: defaultSize?.name,
       maxStock: stock,
     });
     toast.success("Ajouté au panier");
@@ -59,9 +60,9 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       viewport={{ once: true, margin: "-40px" }}
       transition={{ duration: 0.4, delay: Math.min(index * 0.04, 0.24) }}
       whileHover={{ y: -4 }}
-      onClick={() => openProduct(product.id)}
-      className="pf-product-card group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-white/10 bg-card/40 transition-colors hover:border-primary/40 hover:bg-card"
+      className="pf-product-card group relative flex flex-col overflow-hidden rounded-xl border border-white/10 bg-card/40 transition-colors hover:border-primary/40 hover:bg-card"
     >
+      <Link href={`/products/${product.slug}`} className="absolute inset-0 z-10" aria-label={`Voir ${product.name}`} />
       {/* Image */}
       <div className="relative aspect-square overflow-hidden bg-muted/30">
         <Image
@@ -118,7 +119,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             size="icon"
             variant="ghost"
             className={cn(
-              "size-8 shrink-0 rounded-full text-primary hover:bg-primary hover:text-primary-foreground",
+              "relative z-20 size-8 shrink-0 rounded-full text-primary hover:bg-primary hover:text-primary-foreground",
               outOfStock && "pointer-events-none opacity-30",
             )}
             aria-label="Ajouter au panier"

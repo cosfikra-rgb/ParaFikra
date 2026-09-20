@@ -19,6 +19,7 @@ import {
   Star,
   Sparkles,
   Crown,
+  Tags,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -57,6 +58,7 @@ import { Product, Category } from "@/lib/types";
 import { api, stockMeta } from "@/components/admin/lib";
 import { useAdminUI } from "@/lib/store/admin-ui";
 import { formatDA } from "@/lib/format";
+import { CategoryManagerDialog } from "./category-manager-dialog";
 
 export function ProductsView() {
   const { refreshTick, refresh, setProductFormOpen, openProductEdit } = useAdminUI();
@@ -67,6 +69,7 @@ export function ProductsView() {
   const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [deleteId, setDeleteId] = React.useState<string | null>(null);
+  const [categoriesOpen, setCategoriesOpen] = React.useState(false);
 
   const load = React.useCallback(() => {
     let alive = true;
@@ -330,6 +333,14 @@ export function ProductsView() {
             </SelectContent>
           </Select>
           <Button
+            variant="outline"
+            onClick={() => setCategoriesOpen(true)}
+            className="h-9"
+          >
+            <Tags className="size-4" />
+            Gérer les catégories
+          </Button>
+          <Button
             onClick={() => setProductFormOpen(true)}
             className="h-9 bg-primary text-primary-foreground hover:bg-primary/90"
           >
@@ -338,6 +349,12 @@ export function ProductsView() {
           </Button>
         </div>
       </Card>
+      <CategoryManagerDialog
+        open={categoriesOpen}
+        onOpenChange={setCategoriesOpen}
+        categories={categories}
+        onChanged={refresh}
+      />
 
       <Card className="glass gap-0 border-border/60 p-0">
         <div className="overflow-x-auto">

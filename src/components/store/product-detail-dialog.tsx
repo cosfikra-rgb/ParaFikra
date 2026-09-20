@@ -48,6 +48,7 @@ export function ProductDetailDialog({
   const [fetchedProduct, setFetchedProduct] = useState<Product | null>(null);
   const [fetchedId, setFetchedId] = useState<string | null>(null);
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
+  const [selectedSizeIdx, setSelectedSizeIdx] = useState(0);
   const [qty, setQty] = useState(1);
   const [current, setCurrent] = useState(0);
 
@@ -92,6 +93,7 @@ export function ProductDetailDialog({
     setPrevActiveId(activeId);
     setCurrent(0);
     setSelectedColorIdx(0);
+    setSelectedSizeIdx(0);
     setQty(1);
   }
 
@@ -101,6 +103,8 @@ export function ProductDetailDialog({
   const images = product?.images ?? [];
   const colors = product?.colors ?? [];
   const selectedColor = colors[selectedColorIdx];
+  const sizes = product?.sizes ?? [];
+  const selectedSize = sizes[selectedSizeIdx];
 
   const handleAdd = () => {
     if (!product) return;
@@ -117,6 +121,7 @@ export function ProductDetailDialog({
         price: product.price,
         colorName: selectedColor?.name,
         colorHex: selectedColor?.hex,
+        sizeName: selectedSize?.name,
         maxStock: stock,
       },
       qty,
@@ -385,6 +390,20 @@ export function ProductDetailDialog({
                             <Check className="size-3.5 text-primary" />
                           )}
                         </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {sizes.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-foreground">Taille / pointure</span>
+                      {selectedSize && <span className="text-xs text-muted-foreground">{selectedSize.name} · {selectedSize.stock} en stock</span>}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {sizes.map((size, i) => (
+                        <button key={size.id} onClick={() => setSelectedSizeIdx(i)} disabled={size.stock === 0} className={cn("min-w-11 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40", i === selectedSizeIdx ? "border-primary bg-primary/10 text-primary" : "border-border/70 hover:bg-accent")}>{size.name}</button>
                       ))}
                     </div>
                   </div>

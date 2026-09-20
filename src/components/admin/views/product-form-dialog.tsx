@@ -10,6 +10,8 @@ import {
   GripVertical,
   X,
   Palette,
+  Ruler,
+  FileImage,
 } from "lucide-react";
 import {
   Dialog,
@@ -51,6 +53,11 @@ interface ColorItem {
   stock: number;
 }
 
+interface SizeItem {
+  name: string;
+  stock: number;
+}
+
 const EMPTY_FORM = {
   name: "",
   brand: "",
@@ -76,10 +83,13 @@ export function ProductFormDialog() {
   const [form, setForm] = React.useState({ ...EMPTY_FORM });
   const [images, setImages] = React.useState<ImageItem[]>([]);
   const [colors, setColors] = React.useState<ColorItem[]>([]);
+  const [sizes, setSizes] = React.useState<SizeItem[]>([]);
+  const [landingPageImage, setLandingPageImage] = React.useState("");
   const [saving, setSaving] = React.useState(false);
   const [uploading, setUploading] = React.useState(false);
   const [loadingProduct, setLoadingProduct] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const landingInputRef = React.useRef<HTMLInputElement>(null);
 
   const isEdit = !!selectedProductId;
 
@@ -95,13 +105,17 @@ export function ProductFormDialog() {
     if (!productFormOpen) return;
     if (!selectedProductId) {
       // create mode
-      setForm({ ...EMPTY_FORM });
-      setImages([]);
-      setColors([{ name: "Standard", hex: "#0B5C3B", stock: 0 }]);
+      queueMicrotask(() => {
+        setForm({ ...EMPTY_FORM });
+        setImages([]);
+        setColors([{ name: "Standard", hex: "#0B5C3B", stock: 0 }]);
+        setSizes([]);
+        setLandingPageImage("");
+      });
       return;
     }
     let alive = true;
-    setLoadingProduct(true);
+    queueMicrotask(() => alive && setLoadingProduct(true));
     api<{ product: Product }>(`/api/products/${selectedProductId}`)
       .then((r) => {
         if (!alive) return;
@@ -140,6 +154,8 @@ export function ProductFormDialog() {
               }))
             : [{ name: "Standard", hex: "#0B5C3B", stock: 0 }],
         );
+        setSizes((p.sizes ?? []).map((s) => ({ name: s.name, stock: s.stock ?? 0 })));
+        setLandingPageImage(p.landingPageImage ?? "");
       })
       .catch((e) =>
         toast.error("Erreur chargement produit", { description: e.message }),
@@ -176,6 +192,29 @@ export function ProductFormDialog() {
     }
   };
 
+  const onLandingUpload = async (file?: File) => {
+    if (!file) return;
+    if (file.type !== "image/webp" && !file.name.toLowerCase().endsWith(".webp")) {
+      toast.error("Le visuel Canva doit être exporté au format WebP");
+      return;
+    }
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("files", file);
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Upload failed");
+      setLandingPageImage(json.urls?.[0] ?? "");
+      toast.success("Landing page WebP ajoutée");
+    } catch (e: any) {
+      toast.error("Échec upload", { description: e.message });
+    } finally {
+      setUploading(false);
+      if (landingInputRef.current) landingInputRef.current.value = "";
+    }
+  };
+
   const removeImage = (uid: string) => {
     setImages((prev) => prev.filter((i) => i.uid !== uid));
   };
@@ -199,6 +238,8 @@ export function ProductFormDialog() {
   const removeColor = (idx: number) => {
     setColors((prev) => prev.filter((_, i) => i !== idx));
   };
+  const addSize = () => setSizes((prev) => [...prev, { name: "", stock: 0 }]);
+  const removeSize = (idx: number) => setSizes((prev) => prev.filter((_, i) => i !== idx));
 
   const onSubmit = async () => {
     if (!form.name.trim()) {
@@ -237,6 +278,10 @@ export function ProductFormDialog() {
         hex: c.hex,
         stock: Number(c.stock) || 0,
       })),
+      sizes: sizes
+        .filter((s) => s.name.trim())
+        .map((s) => ({ name: s.name.trim(), stock: Number(s.stock) || 0 })),
+      landingPageImage: landingPageImage || null,
       stock: Number(form.stock) || 0,
       lowStockThreshold: Number(form.lowStockThreshold) || 15,
       isFeatured: form.isFeatured,
@@ -301,7 +346,7 @@ export function ProductFormDialog() {
                   Images
                 </TabsTrigger>
                 <TabsTrigger value="variants" className="text-xs">
-                  Couleurs
+                  Variantes
                 </TabsTrigger>
               </TabsList>
 
@@ -626,6 +671,29 @@ export function ProductFormDialog() {
                     ))}
                   </div>
                 )}
+
+                <div className="mt-6 border-t border-border/60 pt-5">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium">Landing page Canva</p>
+                      <p className="text-xs text-muted-foreground">Exportez votre page Canva en WebP, puis ajoutez-la ici.</p>
+                    </div>
+                    <Button type="button" variant="outline" size="sm" onClick={() => landingInputRef.current?.click()} disabled={uploading}>
+                      <FileImage className="size-4" /> {landingPageImage ? "Remplacer" : "Ajouter le WebP"}
+                    </Button>
+                    <input ref={landingInputRef} type="file" accept="image/webp,.webp" className="hidden" onChange={(e) => onLandingUpload(e.target.files?.[0])} />
+                  </div>
+                  {landingPageImage && (
+                    <div className="relative overflow-hidden rounded-xl border border-border/60 bg-muted">
+                      <div className="relative aspect-[4/3]">
+                        <Image src={landingPageImage} alt="Aperçu landing page" fill sizes="600px" className="object-contain object-top" />
+                      </div>
+                      <Button type="button" variant="destructive" size="sm" className="absolute right-2 top-2" onClick={() => setLandingPageImage("")}>
+                        <Trash2 className="size-4" /> Retirer
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </TabsContent>
 
               {/* Variants / colors */}
@@ -721,6 +789,40 @@ export function ProductFormDialog() {
                       Aucune variante. Cliquez sur « Ajouter une couleur ».
                     </p>
                   )}
+                </div>
+
+                <div className="mt-6 border-t border-border/60 pt-5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Ruler className="size-4 text-primary" />
+                      <p className="text-xs text-muted-foreground">Tailles texte (S, M, L, XL) ou pointures (38, 39, 40…)</p>
+                    </div>
+                    <Button type="button" variant="outline" size="sm" className="h-8" onClick={addSize}>
+                      <Plus className="size-4" /> Ajouter une taille
+                    </Button>
+                  </div>
+                  <div className="mt-3 space-y-2">
+                    {sizes.map((size, idx) => (
+                      <div key={idx} className="flex items-center gap-3 rounded-lg border border-border/60 bg-card/40 p-3">
+                        <Input
+                          value={size.name}
+                          onChange={(e) => setSizes((prev) => prev.map((s, i) => i === idx ? { ...s, name: e.target.value } : s))}
+                          placeholder="Ex: M, XL ou 42"
+                          className="h-8 flex-1 bg-background/60"
+                        />
+                        <Label className="text-[10px] text-muted-foreground">Stock</Label>
+                        <Input
+                          type="number"
+                          min="0"
+                          value={size.stock}
+                          onChange={(e) => setSizes((prev) => prev.map((s, i) => i === idx ? { ...s, stock: Number(e.target.value) } : s))}
+                          className="h-8 w-20 bg-background/60 text-right font-mono"
+                        />
+                        <Button type="button" variant="ghost" size="icon" className="size-8 text-dz-red" onClick={() => removeSize(idx)}><Trash2 className="size-3.5" /></Button>
+                      </div>
+                    ))}
+                    {sizes.length === 0 && <p className="py-3 text-center text-sm text-muted-foreground">Aucune taille — ce produit sera vendu sans sélection de taille.</p>}
+                  </div>
                 </div>
               </TabsContent>
             </Tabs>

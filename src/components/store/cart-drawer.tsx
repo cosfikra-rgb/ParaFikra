@@ -152,7 +152,7 @@ export function CartDrawer() {
             <ul className="divide-y divide-border/60">
               {items.map((item) => (
                 <li
-                  key={`${item.productId}-${item.colorName ?? ""}`}
+                  key={`${item.productId}-${item.colorName ?? ""}-${item.sizeName ?? ""}`}
                   className="flex gap-3 p-4"
                 >
                   <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-muted">
@@ -170,7 +170,7 @@ export function CartDrawer() {
                         {item.name}
                       </h3>
                       <button
-                        onClick={() => remove(item.productId, item.colorName)}
+                        onClick={() => remove(item.productId, item.colorName, item.sizeName)}
                         className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         aria-label="Retirer du panier"
                       >
@@ -186,11 +186,12 @@ export function CartDrawer() {
                         {item.colorName}
                       </div>
                     )}
+                    {item.sizeName && <span className="text-xs text-muted-foreground">Taille : {item.sizeName}</span>}
                     <div className="mt-auto flex items-center justify-between pt-1">
                       <div className="flex items-center gap-0.5 rounded-full border border-border/70 p-0.5">
                         <button
                           onClick={() =>
-                            setQty(item.productId, item.colorName, item.quantity - 1)
+                            setQty(item.productId, item.colorName, item.sizeName, item.quantity - 1)
                           }
                           className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
                           disabled={item.quantity <= 1}
@@ -203,7 +204,7 @@ export function CartDrawer() {
                         </span>
                         <button
                           onClick={() =>
-                            setQty(item.productId, item.colorName, item.quantity + 1)
+                            setQty(item.productId, item.colorName, item.sizeName, item.quantity + 1)
                           }
                           className="grid size-7 place-items-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
                           disabled={item.quantity >= item.maxStock}

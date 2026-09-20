@@ -12,6 +12,7 @@ export async function GET(
     include: {
       images: { orderBy: { position: "asc" } },
       colors: true,
+      sizes: { orderBy: { position: "asc" } },
       category: true,
       inventory: true,
     },
@@ -46,6 +47,8 @@ export async function PUT(
     isNew,
     images,
     colors,
+    sizes,
+    landingPageImage,
     lowStockThreshold,
   } = body;
 
@@ -61,6 +64,7 @@ export async function PUT(
     data.compareAtPrice = compareAtPrice ? Number(compareAtPrice) : null;
   if (costPrice !== undefined) data.costPrice = Number(costPrice);
   if (categoryId !== undefined) data.categoryId = categoryId;
+  if (landingPageImage !== undefined) data.landingPageImage = landingPageImage || null;
   if (isFeatured !== undefined) data.isFeatured = isFeatured;
   if (isBestseller !== undefined) data.isBestseller = isBestseller;
   if (isNew !== undefined) data.isNew = isNew;
@@ -68,7 +72,7 @@ export async function PUT(
   const product = await db.product.update({
     where: { id },
     data,
-    include: { images: true, colors: true, inventory: true, category: true },
+    include: { images: true, colors: true, sizes: true, inventory: true, category: true },
   });
 
   if (Array.isArray(images)) {
@@ -97,6 +101,20 @@ export async function PUT(
     }
   }
 
+  if (Array.isArray(sizes)) {
+    await db.sizeVariant.deleteMany({ where: { productId: id } });
+    if (sizes.length) {
+      await db.sizeVariant.createMany({
+        data: sizes.map((s: { name: string; stock?: number }, position: number) => ({
+          name: s.name,
+          stock: s.stock ?? 0,
+          position,
+          productId: id,
+        })),
+      });
+    }
+  }
+
   if (lowStockThreshold !== undefined && product.inventory) {
     await db.inventory.update({
       where: { id: product.inventory.id },
@@ -106,7 +124,7 @@ export async function PUT(
 
   const refreshed = await db.product.findUnique({
     where: { id },
-    include: { images: true, colors: true, inventory: true, category: true },
+    include: { images: true, colors: true, sizes: { orderBy: { position: "asc" } }, inventory: true, category: true },
   });
   return NextResponse.json({ product: refreshed });
 }
