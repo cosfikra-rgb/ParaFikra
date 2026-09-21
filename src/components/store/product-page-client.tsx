@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import type { Product } from "@/lib/types";
 import { formatDA } from "@/lib/format";
 import { useCart } from "@/lib/store/cart";
+import { useUI } from "@/lib/store/ui";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -16,8 +17,11 @@ export function ProductPageClient({ product }: { product: Product }) {
   const [brandIndex, setBrandIndex] = useState(() => Math.max(0, product.brands?.findIndex((variant) => variant.stock > 0) ?? 0));
   const [colorIndex, setColorIndex] = useState(() => Math.max(0, product.colors?.findIndex((variant) => variant.stock > 0) ?? 0));
   const [sizeIndex, setSizeIndex] = useState(() => Math.max(0, product.sizes?.findIndex((variant) => variant.stock > 0) ?? 0));
+  const [customIndexes, setCustomIndexes] = useState<Record<string, number>>(() => Object.fromEntries((product.variantGroups ?? []).map((group) => [group.id, Math.max(0, group.options.findIndex((option) => option.stock > 0))])));
   const [quantity, setQuantity] = useState(1);
   const add = useCart((s) => s.add);
+  const closeCart = useCart((s) => s.close);
+  const setCheckoutOpen = useUI((s) => s.setCheckoutOpen);
   const images = product.images ?? [];
   const brands = product.brands ?? [];
   const colors = product.colors ?? [];
@@ -25,11 +29,14 @@ export function ProductPageClient({ product }: { product: Product }) {
   const selectedBrand = brands[brandIndex];
   const selectedColor = colors[colorIndex];
   const selectedSize = sizes[sizeIndex];
+  const selectedCustomOptions = (product.variantGroups ?? []).map((group) => ({ group, option: group.options[customIndexes[group.id] ?? 0] }));
+  const customSelections = Object.fromEntries(selectedCustomOptions.filter(({ option }) => option).map(({ group, option }) => [group.name, option.name]));
   const stock = Math.min(
     product.inventory?.quantity ?? 0,
     selectedBrand?.stock ?? Number.POSITIVE_INFINITY,
     selectedColor?.stock ?? Number.POSITIVE_INFINITY,
     selectedSize?.stock ?? Number.POSITIVE_INFINITY,
+    ...selectedCustomOptions.map(({ option }) => option?.stock ?? 0),
   );
 
   const chooseVariant = (setIndex: (index: number) => void, index: number, variantStock: number) => {
@@ -37,7 +44,7 @@ export function ProductPageClient({ product }: { product: Product }) {
     setQuantity((current) => Math.max(1, Math.min(current, variantStock)));
   };
 
-  const addToCart = () => {
+  const addToCart = (buyNow = false) => {
     if (!stock) return toast.error("Produit en rupture de stock");
     add({
       productId: product.id,
@@ -49,9 +56,15 @@ export function ProductPageClient({ product }: { product: Product }) {
       colorName: selectedColor?.name,
       colorHex: selectedColor?.hex,
       sizeName: selectedSize?.name,
+      customVariants: customSelections,
       maxStock: stock,
     }, quantity);
-    toast.success("Ajouté au panier");
+    if (buyNow) {
+      closeCart();
+      setCheckoutOpen(true);
+    } else {
+      toast.success("Ajouté au panier");
+    }
   };
 
   return (
@@ -80,9 +93,16 @@ export function ProductPageClient({ product }: { product: Product }) {
 
             {sizes.length > 0 && <VariantBlock label="Taille / pointure" value={selectedSize?.name}><div className="flex flex-wrap gap-2">{sizes.map((size, index) => <button key={size.id} onClick={() => chooseVariant(setSizeIndex, index, size.stock)} disabled={!size.stock} className={cn("min-w-12 rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40", sizeIndex === index ? "border-primary bg-primary/10 text-primary" : "border-border")}>{size.name}</button>)}</div></VariantBlock>}
 
+            {(product.variantGroups ?? []).map((group) => {
+              const selectedIndex = customIndexes[group.id] ?? 0;
+              const selectedOption = group.options[selectedIndex];
+              return <VariantBlock key={group.id} label={group.name} value={selectedOption?.name}><div className="flex flex-wrap gap-2">{group.options.map((option, index) => <button key={option.id} onClick={() => { setCustomIndexes((current) => ({ ...current, [group.id]: index })); setQuantity((current) => Math.max(1, Math.min(current, option.stock))); }} disabled={!option.stock} className={cn("rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40", selectedIndex === index ? "border-primary bg-primary/10 text-primary" : "border-border")}>{option.name}</button>)}</div></VariantBlock>;
+            })}
+
             <div className="mt-7 flex gap-3">
               <div className="flex items-center rounded-full border p-1"><button onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="grid size-10 place-items-center"><Minus className="size-4" /></button><span className="w-9 text-center font-semibold">{quantity}</span><button onClick={() => setQuantity((q) => Math.min(stock || 1, q + 1))} className="grid size-10 place-items-center"><Plus className="size-4" /></button></div>
-              <Button onClick={addToCart} disabled={!stock} size="lg" className="h-12 flex-1 rounded-full gradient-pharma text-white"><ShoppingCart className="size-4" /> Ajouter au panier</Button>
+              <Button onClick={() => addToCart(false)} disabled={!stock} size="lg" className="h-12 flex-1 rounded-full" variant="outline"><ShoppingCart className="size-4" /> Ajouter au panier</Button>
+              <Button onClick={() => addToCart(true)} disabled={!stock} size="lg" className="h-12 flex-1 rounded-full gradient-pharma text-white">Acheter maintenant</Button>
             </div>
             <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl border bg-muted/20 p-4 text-sm text-muted-foreground"><span className="flex items-center gap-2"><Truck className="size-4 text-primary" /> Livraison en Algérie</span><span className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" /> Produit authentique</span></div>
             {(product.ingredients || product.usage) && <div className="mt-8 space-y-5 border-t pt-6">{product.ingredients && <section><h2 className="font-semibold">Ingrédients</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{product.ingredients}</p></section>}{product.usage && <section><h2 className="font-semibold">Mode d’emploi</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{product.usage}</p></section>}</div>}

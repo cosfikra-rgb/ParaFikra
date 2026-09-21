@@ -21,7 +21,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const [category, categories, products] = await Promise.all([
     db.category.findUnique({ where: { slug } }),
     db.category.findMany({ orderBy: { order: "asc" }, include: { _count: { select: { products: true } } } }),
-    db.product.findMany({ where: { category: { slug } }, orderBy: { salesCount: "desc" }, take: 12, include: { category: true, images: { orderBy: { position: "asc" } }, brands: { orderBy: { position: "asc" } }, colors: true, sizes: { orderBy: { position: "asc" } }, inventory: true } }),
+    db.product.findMany({ where: { category: { slug } }, orderBy: { salesCount: "desc" }, take: 12, include: { category: true, images: { orderBy: { position: "asc" } }, brands: { orderBy: { position: "asc" } }, colors: true, sizes: { orderBy: { position: "asc" } }, variantGroups: { orderBy: { position: "asc" }, include: { options: { orderBy: { position: "asc" } } } }, inventory: true } }),
   ]);
   if (!category) notFound();
   const safeCategories = JSON.parse(JSON.stringify(categories)) as Category[];

@@ -18,10 +18,12 @@ import {
   Truck,
   ChevronRight,
   Loader2,
+  UserCheck,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -73,6 +75,17 @@ export function OrdersView() {
   const [sorting, setSorting] = React.useState<SortingState>([
     { id: "date", desc: true },
   ]);
+  const [confirmers, setConfirmers] = React.useState<Array<{ id: string; name: string; email: string }>>([]);
+  const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
+  const [assigneeId, setAssigneeId] = React.useState("");
+  const [assigning, setAssigning] = React.useState(false);
+  const [localRefresh, setLocalRefresh] = React.useState(0);
+
+  React.useEffect(() => {
+    api<{ team: Array<{ id: string; name: string; email: string; role: string; isActive: boolean }> }>("/api/auth/team")
+      .then(({ team }) => setConfirmers(team.filter((member) => member.role === "confirmateur" && member.isActive)))
+      .catch((e) => toast.error("Impossible de charger les confirmateurs", { description: e.message }));
+  }, []);
 
   // Debounce search so each keystroke doesn't fire a request.
   const [debouncedSearch, setDebouncedSearch] = React.useState(search);
@@ -97,7 +110,31 @@ export function OrdersView() {
     return () => {
       alive = false;
     };
-  }, [refreshTick, statusFilter, carrierFilter, debouncedSearch]);
+  }, [refreshTick, localRefresh, statusFilter, carrierFilter, debouncedSearch]);
+
+  React.useEffect(() => {
+    const visible = new Set(orders.map((order) => order.id));
+    setSelectedIds((current) => new Set([...current].filter((id) => visible.has(id))));
+  }, [orders]);
+
+  const assignSelected = async () => {
+    if (!assigneeId || selectedIds.size === 0) return;
+    setAssigning(true);
+    try {
+      const result = await api<{ assigned: number; assignee: { name: string } }>("/api/orders/assign", {
+        method: "POST",
+        body: JSON.stringify({ orderIds: [...selectedIds], assigneeId }),
+      });
+      toast.success(`${result.assigned} commande(s) attribuée(s) à ${result.assignee.name}`);
+      setSelectedIds(new Set());
+      setAssigneeId("");
+      setLocalRefresh((value) => value + 1);
+    } catch (e: any) {
+      toast.error("Attribution impossible", { description: e.message });
+    } finally {
+      setAssigning(false);
+    }
+  };
 
   const summary = React.useMemo(() => {
     let revenue = 0;
@@ -113,6 +150,50 @@ export function OrdersView() {
 
   const columns = React.useMemo<ColumnDef<Order>[]>(
     () => [
+      {
+        id: "select",
+        header: () => {
+          const pendingIds = orders.filter((order) => order.status === "pending").map((order) => order.id);
+          const allSelected = pendingIds.length > 0 && pendingIds.every((id) => selectedIds.has(id));
+          return (
+            <Checkbox
+              checked={allSelected}
+              aria-label="Sélectionner toutes les commandes en attente"
+              onCheckedChange={(checked) =>
+                setSelectedIds(checked ? new Set(pendingIds) : new Set())
+              }
+              onClick={(event) => event.stopPropagation()}
+            />
+          );
+        },
+        cell: ({ row }) => (
+          <Checkbox
+            checked={selectedIds.has(row.original.id)}
+            disabled={row.original.status !== "pending"}
+            aria-label={`Sélectionner ${row.original.orderNumber}`}
+            onCheckedChange={(checked) =>
+              setSelectedIds((current) => {
+                const next = new Set(current);
+                if (checked) next.add(row.original.id);
+                else next.delete(row.original.id);
+                return next;
+              })
+            }
+            onClick={(event) => event.stopPropagation()}
+          />
+        ),
+      },
+      {
+        id: "assignedTo",
+        header: "Confirmation",
+        cell: ({ row }) => row.original.assignedTo ? (
+          <Badge variant="outline" className="gap-1 text-[10px]">
+            <UserCheck className="size-3" /> {row.original.assignedTo.name}
+          </Badge>
+        ) : (
+          <span className="text-xs text-muted-foreground">Non attribuée</span>
+        ),
+      },
       {
         id: "orderNumber",
         header: "Commande",
@@ -220,7 +301,7 @@ export function OrdersView() {
         ),
       },
     ],
-    [openOrder],
+    [openOrder, orders, selectedIds],
   );
 
   const table = useReactTable({
@@ -282,6 +363,32 @@ export function OrdersView() {
           </Select>
         </div>
       </Card>
+
+      {selectedIds.size > 0 && (
+        <Card className="glass gap-0 border-primary/30 bg-primary/5 p-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex min-w-[190px] flex-1 items-center gap-2 text-sm font-medium">
+              <UserCheck className="size-4 text-primary" />
+              {selectedIds.size} commande(s) sélectionnée(s)
+            </div>
+            <Select value={assigneeId} onValueChange={setAssigneeId}>
+              <SelectTrigger className="h-9 w-[230px] bg-background">
+                <SelectValue placeholder="Choisir un confirmateur" />
+              </SelectTrigger>
+              <SelectContent>
+                {confirmers.map((member) => (
+                  <SelectItem key={member.id} value={member.id}>{member.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button size="sm" onClick={assignSelected} disabled={!assigneeId || assigning}>
+              {assigning ? <Loader2 className="size-4 animate-spin" /> : <UserCheck className="size-4" />}
+              Attribuer
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>Annuler</Button>
+          </div>
+        </Card>
+      )}
 
       <Card className="glass gap-0 border-border/60 p-0">
         <div className="overflow-x-auto">

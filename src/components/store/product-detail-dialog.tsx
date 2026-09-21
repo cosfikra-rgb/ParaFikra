@@ -43,6 +43,7 @@ export function ProductDetailDialog({
 }) {
   const activeId = useUI((s) => s.activeProductId);
   const openProduct = useUI((s) => s.openProduct);
+  const setCheckoutOpen = useUI((s) => s.setCheckoutOpen);
 
   const cachedProduct = activeId ? productMap[activeId] : undefined;
   const [fetchedProduct, setFetchedProduct] = useState<Product | null>(null);
@@ -50,10 +51,12 @@ export function ProductDetailDialog({
   const [selectedBrandIdx, setSelectedBrandIdx] = useState(0);
   const [selectedColorIdx, setSelectedColorIdx] = useState(0);
   const [selectedSizeIdx, setSelectedSizeIdx] = useState(0);
+  const [customIndexes, setCustomIndexes] = useState<Record<string, number>>({});
   const [qty, setQty] = useState(1);
   const [current, setCurrent] = useState(0);
 
   const add = useCart((s) => s.add);
+  const closeCart = useCart((s) => s.close);
 
   // Fetch only when the active product is not in the cached map.
   // setState calls happen only inside async callbacks (allowed by the linter).
@@ -96,6 +99,7 @@ export function ProductDetailDialog({
     setSelectedBrandIdx(Math.max(0, product?.brands?.findIndex((variant) => variant.stock > 0) ?? 0));
     setSelectedColorIdx(Math.max(0, product?.colors?.findIndex((variant) => variant.stock > 0) ?? 0));
     setSelectedSizeIdx(Math.max(0, product?.sizes?.findIndex((variant) => variant.stock > 0) ?? 0));
+    setCustomIndexes(Object.fromEntries((product?.variantGroups ?? []).map((group) => [group.id, Math.max(0, group.options.findIndex((option) => option.stock > 0))])));
     setQty(1);
   }
 
@@ -107,15 +111,18 @@ export function ProductDetailDialog({
   const selectedColor = colors[selectedColorIdx];
   const sizes = product?.sizes ?? [];
   const selectedSize = sizes[selectedSizeIdx];
+  const selectedCustomOptions = (product?.variantGroups ?? []).map((group) => ({ group, option: group.options[customIndexes[group.id] ?? 0] }));
+  const customSelections = Object.fromEntries(selectedCustomOptions.filter(({ option }) => option).map(({ group, option }) => [group.name, option.name]));
   const stock = Math.min(
     product?.inventory?.quantity ?? 0,
     selectedBrand?.stock ?? Number.POSITIVE_INFINITY,
     selectedColor?.stock ?? Number.POSITIVE_INFINITY,
     selectedSize?.stock ?? Number.POSITIVE_INFINITY,
+    ...selectedCustomOptions.map(({ option }) => option?.stock ?? 0),
   );
   const outOfStock = stock === 0;
 
-  const handleAdd = () => {
+  const handleAdd = (buyNow = false) => {
     if (!product) return;
     if (outOfStock) {
       toast.error("Produit en rupture de stock");
@@ -132,13 +139,17 @@ export function ProductDetailDialog({
         colorName: selectedColor?.name,
         colorHex: selectedColor?.hex,
         sizeName: selectedSize?.name,
+        customVariants: customSelections,
         maxStock: stock,
       },
       qty,
     );
-    toast.success("Ajouté au panier", {
-      description: `${qty} × ${product.name}`,
-    });
+    if (buyNow) {
+      closeCart();
+      setCheckoutOpen(true);
+    } else {
+      toast.success("Ajouté au panier", { description: `${qty} × ${product.name}` });
+    }
     openProduct(null);
   };
 
@@ -433,6 +444,17 @@ export function ProductDetailDialog({
                   </div>
                 )}
 
+                {(product.variantGroups ?? []).map((group) => {
+                  const selectedIndex = customIndexes[group.id] ?? 0;
+                  const selectedOption = group.options[selectedIndex];
+                  return (
+                    <div key={group.id} className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between"><span className="text-xs font-semibold uppercase tracking-wider">{group.name}</span>{selectedOption && <span className="text-xs text-muted-foreground">{selectedOption.name} · {selectedOption.stock} en stock</span>}</div>
+                      <div className="flex flex-wrap gap-2">{group.options.map((option, index) => <button key={option.id} onClick={() => { setCustomIndexes((current) => ({ ...current, [group.id]: index })); setQty((current) => Math.max(1, Math.min(current, option.stock))); }} disabled={!option.stock} className={cn("rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-40", selectedIndex === index ? "border-primary bg-primary/10 text-primary" : "border-border/70")}>{option.name}</button>)}</div>
+                    </div>
+                  );
+                })}
+
                 {/* Quantity + add to cart */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                   <div className="flex items-center justify-between rounded-full border border-border/70 p-1 sm:justify-start">
@@ -460,7 +482,7 @@ export function ProductDetailDialog({
                   </div>
 
                   <Button
-                    onClick={handleAdd}
+                    onClick={() => handleAdd(false)}
                     disabled={outOfStock}
                     size="lg"
                     className="h-11 flex-1 gap-2 rounded-full gradient-pharma text-white shadow-pharma hover:opacity-90"
@@ -468,6 +490,7 @@ export function ProductDetailDialog({
                     <ShoppingCart className="size-4" />
                     Ajouter au panier
                   </Button>
+                  <Button onClick={() => handleAdd(true)} disabled={outOfStock} size="lg" className="h-11 flex-1 rounded-full gradient-pharma text-white">Acheter maintenant</Button>
                 </div>
 
                 {/* Trust row */}

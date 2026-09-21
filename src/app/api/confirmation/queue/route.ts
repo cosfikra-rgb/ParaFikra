@@ -4,15 +4,15 @@ import { db } from "@/lib/db";
 
 /** GET /api/confirmation/queue — pending orders for confirmateurs. */
 export async function GET(req: NextRequest) {
-  const { error, status } = await requireStaff(["admin", "confirmateur"]);
+  const { error, status, session } = await requireStaff(["admin", "confirmateur"]);
   if (error) return NextResponse.json({ error }, { status });
 
   const { searchParams } = new URL(req.url);
   const q = searchParams.get("q");
-  const where: any = { status: "pending" };
+  const ownerFilter = session!.role === "confirmateur" ? { assignedToId: session!.userId } : {};
+  const where: any = { status: "pending", ...ownerFilter };
   if (q) {
     where.AND = [
-      { status: "pending" },
       {
         OR: [
           { orderNumber: { contains: q } },
@@ -23,34 +23,53 @@ export async function GET(req: NextRequest) {
     ];
   }
 
+  const historyOwnerFilter = session!.role === "confirmateur"
+    ? { confirmedById: session!.userId }
+    : {};
+
   const today = new Date(new Date().setHours(0, 0, 0, 0));
   // Everything in ONE parallel batch — no sequential awaits.
-  const [queue, counts, confirmedToday, cancelledToday] = await Promise.all([
+  const [queue, history, confirmedToday, cancelledToday, confirmedTotal] = await Promise.all([
     db.order.findMany({
       where,
       orderBy: { createdAt: "asc" },
-      include: { items: true },
+      include: {
+        items: true,
+        assignedTo: { select: { id: true, name: true, email: true } },
+      },
       take: 100,
     }),
-    db.order.groupBy({
-      by: ["status"],
-      _count: { status: true },
-      where: { status: { in: ["pending", "confirmed", "cancelled"] } },
+    db.order.findMany({
+      where: {
+        status: { in: ["confirmed", "cancelled"] },
+        ...historyOwnerFilter,
+      },
+      orderBy: { confirmedAt: "desc" },
+      include: {
+        items: true,
+        assignedTo: { select: { id: true, name: true, email: true } },
+      },
+      take: 100,
     }),
     db.order.count({
-      where: { status: "confirmed", confirmedAt: { gte: today } },
+      where: { status: "confirmed", confirmedAt: { gte: today }, ...historyOwnerFilter },
     }),
     db.order.count({
-      where: { status: "cancelled", updatedAt: { gte: today } },
+      where: { status: "cancelled", confirmedAt: { gte: today }, ...historyOwnerFilter },
+    }),
+    db.order.count({
+      where: { status: "confirmed", ...historyOwnerFilter },
     }),
   ]);
 
   return NextResponse.json({
     orders: queue,
+    history,
     stats: {
-      pending: counts.find((c) => c.status === "pending")?._count.status ?? 0,
+      pending: queue.length,
       confirmedToday,
       cancelledToday,
+      confirmedTotal,
     },
   });
 }

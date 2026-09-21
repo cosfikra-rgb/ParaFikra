@@ -33,6 +33,20 @@ export interface SizeVariant {
   position: number;
 }
 
+export interface ProductVariantOption {
+  id: string;
+  name: string;
+  stock: number;
+  position: number;
+}
+
+export interface ProductVariantGroup {
+  id: string;
+  name: string;
+  position: number;
+  options: ProductVariantOption[];
+}
+
 export interface ProductImage {
   id: string;
   url: string;
@@ -76,6 +90,7 @@ export interface Product {
   brands: BrandVariant[];
   colors: ColorVariant[];
   sizes: SizeVariant[];
+  variantGroups: ProductVariantGroup[];
   inventory: Inventory | null;
 }
 
@@ -88,6 +103,7 @@ export interface OrderItem {
   brandName: string | null;
   colorName: string | null;
   sizeName: string | null;
+  customVariants: Record<string, string> | null;
   unitPrice: number;
   quantity: number;
 }
@@ -98,10 +114,9 @@ export interface Order {
   status: string;
   customerName: string;
   customerPhone: string;
-  customerEmail: string | null;
   wilaya: string;
   commune: string;
-  address: string;
+  address: string | null;
   notes: string | null;
   subtotal: number;
   shippingCost: number;
@@ -117,6 +132,10 @@ export interface Order {
   landingPath?: string | null;
   confirmNote?: string | null;
   confirmedBy?: string | null;
+  confirmedById?: string | null;
+  assignedToId?: string | null;
+  assignedAt?: string | null;
+  assignedTo?: { id: string; name: string; email: string } | null;
   confirmedAt?: string | null;
   callAttempts?: number;
   lastCallAt?: string | null;

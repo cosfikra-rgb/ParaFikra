@@ -3,14 +3,14 @@ import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/roles";
 
 export async function GET(req: NextRequest) {
-  const { error: authError, status: authStatus } = await requireStaff(["admin", "confirmateur"]);
+  const { error: authError, status: authStatus, session } = await requireStaff(["admin", "confirmateur"]);
   if (authError) return NextResponse.json({ error: authError }, { status: authStatus });
   const { searchParams } = new URL(req.url);
   const status = searchParams.get("status");
   const carrier = searchParams.get("carrier");
   const q = searchParams.get("q");
 
-  const where: any = {};
+  const where: any = session?.role === "confirmateur" ? { assignedToId: session.userId } : {};
   if (status && status !== "all") where.status = status;
   if (carrier && carrier !== "all") where.carrier = carrier;
   if (q) {
@@ -25,7 +25,10 @@ export async function GET(req: NextRequest) {
   const orders = await db.order.findMany({
     where,
     orderBy: { createdAt: "desc" },
-    include: { items: true },
+    include: {
+      items: true,
+      assignedTo: { select: { id: true, name: true, email: true } },
+    },
     take: 200,
   });
 
@@ -38,7 +41,6 @@ export async function POST(req: NextRequest) {
     const {
       customerName,
       customerPhone,
-      customerEmail,
       wilaya,
       commune,
       address,
@@ -58,7 +60,7 @@ export async function POST(req: NextRequest) {
       userAgent,
     } = body;
 
-    if (!customerName || !customerPhone || !wilaya || !address || !items?.length) {
+    if (!customerName || !customerPhone || !wilaya || !commune || !items?.length) {
       return NextResponse.json(
         { error: "Champs obligatoires manquants" },
         { status: 400 },
@@ -71,24 +73,44 @@ export async function POST(req: NextRequest) {
     for (const it of items) {
       const product = await db.product.findUnique({
         where: { id: it.productId },
-        include: { images: true, inventory: true, brands: true, colors: true, sizes: true },
+        include: {
+          images: true,
+          inventory: true,
+          brands: true,
+          colors: true,
+          sizes: true,
+          variantGroups: { include: { options: true } },
+        },
       });
       if (!product) continue;
       const qty = Math.max(1, Number(it.quantity) || 1);
       const chosenBrand = product.brands.find((variant) => variant.name === it.brandName);
       const chosenColor = product.colors.find((variant) => variant.name === it.colorName);
       const chosenSize = product.sizes.find((variant) => variant.name === it.sizeName);
+      const customSelections =
+        it.customVariants && typeof it.customVariants === "object"
+          ? (it.customVariants as Record<string, string>)
+          : {};
+      const chosenCustomOptions = product.variantGroups.map((group) => {
+        const optionName = customSelections[group.name];
+        const option = group.options.find((candidate) => candidate.name === optionName);
+        return { group, option };
+      });
       if (product.brands.length && !chosenBrand)
         return NextResponse.json({ error: `Choisissez une marque pour ${product.name}` }, { status: 400 });
       if (product.colors.length && !chosenColor)
         return NextResponse.json({ error: `Choisissez une couleur pour ${product.name}` }, { status: 400 });
       if (product.sizes.length && !chosenSize)
         return NextResponse.json({ error: `Choisissez une taille pour ${product.name}` }, { status: 400 });
+      const missingCustom = chosenCustomOptions.find(({ option }) => !option);
+      if (missingCustom)
+        return NextResponse.json({ error: `Choisissez ${missingCustom.group.name} pour ${product.name}` }, { status: 400 });
       const available = Math.min(
         product.inventory?.quantity ?? 0,
         chosenBrand?.stock ?? Number.POSITIVE_INFINITY,
         chosenColor?.stock ?? Number.POSITIVE_INFINITY,
         chosenSize?.stock ?? Number.POSITIVE_INFINITY,
+        ...chosenCustomOptions.map(({ option }) => option?.stock ?? Number.POSITIVE_INFINITY),
       );
       if (qty > available)
         return NextResponse.json({ error: `Stock insuffisant pour la variante de ${product.name}` }, { status: 409 });
@@ -100,6 +122,7 @@ export async function POST(req: NextRequest) {
         brandName: it.brandName ?? null,
         colorName: it.colorName ?? null,
         sizeName: it.sizeName ?? null,
+        customVariants: Object.keys(customSelections).length ? customSelections : undefined,
         unitPrice: product.price,
         quantity: qty,
       });
@@ -119,6 +142,13 @@ export async function POST(req: NextRequest) {
         await db.sizeVariant.update({
           where: { id: chosenSize.id },
           data: { stock: Math.max(0, chosenSize.stock - qty) },
+        });
+      }
+      for (const { option } of chosenCustomOptions) {
+        if (!option) continue;
+        await db.productVariantOption.update({
+          where: { id: option.id },
+          data: { stock: Math.max(0, option.stock - qty) },
         });
       }
       // decrement inventory
@@ -175,10 +205,9 @@ export async function POST(req: NextRequest) {
         status: "pending",
         customerName,
         customerPhone,
-        customerEmail,
         wilaya,
         commune,
-        address,
+        address: String(address ?? "").trim() || null,
         notes,
         subtotal,
         shippingCost: finalShipping,
@@ -203,7 +232,6 @@ export async function POST(req: NextRequest) {
       sendPurchaseEvent({
         orderId: order.id,
         value: total,
-        email: customerEmail,
         phone: customerPhone,
         fbp,
         fbc,

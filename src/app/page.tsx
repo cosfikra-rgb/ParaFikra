@@ -29,6 +29,7 @@ export default async function Home() {
           brands: { orderBy: { position: "asc" } },
           colors: true,
           sizes: { orderBy: { position: "asc" } },
+          variantGroups: { orderBy: { position: "asc" }, include: { options: { orderBy: { position: "asc" } } } },
           category: true,
           inventory: true,
         },

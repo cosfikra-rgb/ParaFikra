@@ -7,7 +7,6 @@ import {
   MapPin,
   User,
   Phone,
-  Mail,
   Hash,
   Loader2,
   Map,
@@ -342,13 +341,10 @@ export function OrderDetailDialog() {
               <InfoBlock label="Client">
                 <InfoLine icon={User} text={order.customerName} />
                 <InfoLine icon={Phone} text={order.customerPhone} />
-                {order.customerEmail && (
-                  <InfoLine icon={Mail} text={order.customerEmail} />
-                )}
               </InfoBlock>
               <InfoBlock label="Livraison">
                 <InfoLine icon={MapPin} text={`${order.wilaya}, ${order.commune}`} />
-                <InfoLine icon={Map} text={order.address} />
+                {order.address && <InfoLine icon={Map} text={order.address} />}
                 {order.notes && (
                   <p className="mt-1 text-xs italic text-muted-foreground">
                     « {order.notes} »
@@ -480,6 +476,7 @@ function OrderItemRow({ item }: { item: OrderItem }) {
         </p>
         <p className="text-xs text-muted-foreground">
           {item.brandName ? `${item.brandName} · ` : ""}{item.colorName ? `${item.colorName} · ` : ""}{item.sizeName ? `Taille ${item.sizeName} · ` : ""}
+          {item.customVariants ? `${Object.entries(item.customVariants).map(([name, value]) => `${name}: ${value}`).join(" · ")} · ` : ""}
           {formatDA(item.unitPrice)} × {item.quantity}
         </p>
       </div>

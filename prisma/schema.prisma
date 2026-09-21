@@ -30,9 +30,9 @@ model Category {
 }
 
 model Product {
-  id                   String         @id @default(cuid())
+  id                   String                @id @default(cuid())
   name                 String
-  slug                 String         @unique
+  slug                 String                @unique
   description          String
   longDescription      String?
   brand                String?
@@ -40,32 +40,55 @@ model Product {
   usage                String?
   price                Float
   compareAtPrice       Float?
-  costPrice            Float          @default(0)
-  sku                  String         @unique
+  costPrice            Float                 @default(0)
+  sku                  String                @unique
   barcode              String?
-  rating               Float          @default(0)
-  reviewCount          Int            @default(0)
-  salesCount           Int            @default(0)
-  isFeatured           Boolean        @default(false)
-  isBestseller         Boolean        @default(false)
-  isNew                Boolean        @default(false)
-  prescriptionRequired Boolean        @default(false)
-  tags                 String         @default("")
+  rating               Float                 @default(0)
+  reviewCount          Int                   @default(0)
+  salesCount           Int                   @default(0)
+  isFeatured           Boolean               @default(false)
+  isBestseller         Boolean               @default(false)
+  isNew                Boolean               @default(false)
+  prescriptionRequired Boolean               @default(false)
+  tags                 String                @default("")
   landingPageImage     String?
   categoryId           String
-  category             Category       @relation(fields: [categoryId], references: [id])
+  category             Category              @relation(fields: [categoryId], references: [id])
   images               ProductImage[]
   brands               BrandVariant[]
   colors               ColorVariant[]
   sizes                SizeVariant[]
+  variantGroups        ProductVariantGroup[]
   inventory            Inventory?
   orderItems           OrderItem[]
-  createdAt            DateTime       @default(now())
-  updatedAt            DateTime       @updatedAt
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
 
   @@index([categoryId])
   @@index([isFeatured])
   @@index([isBestseller])
+}
+
+model ProductVariantGroup {
+  id        String                 @id @default(cuid())
+  name      String
+  position  Int                    @default(0)
+  productId String
+  product   Product                @relation(fields: [productId], references: [id], onDelete: Cascade)
+  options   ProductVariantOption[]
+
+  @@index([productId])
+}
+
+model ProductVariantOption {
+  id       String              @id @default(cuid())
+  name     String
+  stock    Int                 @default(0)
+  position Int                 @default(0)
+  groupId  String
+  group    ProductVariantGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId])
 }
 
 model BrandVariant {
@@ -146,60 +169,67 @@ model InventoryMovement {
 // ─────────────────────────────────────────────
 
 model Order {
-  id             String      @id @default(cuid())
-  orderNumber    String      @unique
-  status         String      @default("pending") // pending | confirmed | preparing | shipped | delivered | cancelled | returned
-  customerName   String
-  customerPhone  String
-  customerEmail  String?
-  wilaya         String
-  commune        String
-  address        String
-  notes          String?
-  subtotal       Float
-  shippingCost   Float       @default(0)
-  discount       Float       @default(0)
-  total          Float
-  paymentMethod  String      @default("cod") // cod | card | ccp
+  id              String      @id @default(cuid())
+  orderNumber     String      @unique
+  status          String      @default("pending") // pending | confirmed | preparing | shipped | delivered | cancelled | returned
+  customerName    String
+  customerPhone   String
+  wilaya          String
+  commune         String
+  address         String?
+  notes           String?
+  subtotal        Float
+  shippingCost    Float       @default(0)
+  discount        Float       @default(0)
+  total           Float
+  paymentMethod   String      @default("cod") // cod | card | ccp
   // Delivery
-  carrier        String? // yalidine | zrexpress | none
-  trackingNumber String?
-  deliveryStatus String      @default("pending") // pending | created | picked | in_transit | delivered | returned
+  carrier         String? // yalidine | zrexpress | none
+  trackingNumber  String?
+  deliveryStatus  String      @default("pending") // pending | created | picked | in_transit | delivered | returned
   // Meta ads attribution
-  utmSource      String?
-  utmCampaign    String?
-  utmAd          String?
-  landingPath    String?
-  fbc            String? // Facebook click id
-  fbp            String? // Facebook browser id
+  utmSource       String?
+  utmCampaign     String?
+  utmAd           String?
+  landingPath     String?
+  fbc             String? // Facebook click id
+  fbp             String? // Facebook browser id
   // Confirmation workflow (confirmateur de commandes)
-  confirmedBy    String?
-  confirmedAt    DateTime?
-  confirmNote    String?
-  callAttempts   Int         @default(0)
-  lastCallAt     DateTime?
-  items          OrderItem[]
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  confirmedBy     String?
+  confirmedById   String?
+  confirmedByUser Profile?    @relation("OrderConfirmer", fields: [confirmedById], references: [id], onDelete: SetNull)
+  confirmedAt     DateTime?
+  confirmNote     String?
+  callAttempts    Int         @default(0)
+  lastCallAt      DateTime?
+  assignedToId    String?
+  assignedTo      Profile?    @relation("OrderAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  assignedAt      DateTime?
+  items           OrderItem[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
   @@index([status])
   @@index([createdAt])
   @@index([carrier])
+  @@index([assignedToId])
+  @@index([confirmedById])
 }
 
 model OrderItem {
-  id           String  @id @default(cuid())
-  orderId      String
-  order        Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId    String
-  product      Product @relation(fields: [productId], references: [id])
-  productName  String
-  productImage String?
-  brandName    String?
-  colorName    String?
-  sizeName     String?
-  unitPrice    Float
-  quantity     Int
+  id             String  @id @default(cuid())
+  orderId        String
+  order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String
+  product        Product @relation(fields: [productId], references: [id])
+  productName    String
+  productImage   String?
+  brandName      String?
+  colorName      String?
+  sizeName       String?
+  customVariants Json?
+  unitPrice      Float
+  quantity       Int
 
   @@index([orderId])
 }
@@ -252,14 +282,16 @@ model MetaConnection {
 // ─────────────────────────────────────────────
 
 model Profile {
-  id        String   @id // Supabase auth.users.id
-  email     String   @unique
-  name      String
-  role      String   @default("confirmateur") // admin | confirmateur
-  isActive  Boolean  @default(true)
-  avatar    String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id              String   @id // Supabase auth.users.id
+  email           String   @unique
+  name            String
+  role            String   @default("confirmateur") // admin | confirmateur
+  isActive        Boolean  @default(true)
+  avatar          String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  assignedOrders  Order[]  @relation("OrderAssignee")
+  confirmedOrders Order[]  @relation("OrderConfirmer")
 
   @@index([role])
   @@index([isActive])

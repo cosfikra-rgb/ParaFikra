@@ -91,7 +91,16 @@ export async function verifyMetaConnection(cred: MetaCredentials): Promise<{
     );
     const json = await res.json();
     if (json?.error) {
-      return { ok: false, error: json.error.message ?? "Token Meta invalide" };
+      const rawError = json.error.message ?? "Token Meta invalide";
+      const permissionDenied =
+        json.error.code === 200 ||
+        /ads_management|ads_read|permission/i.test(rawError);
+      return {
+        ok: false,
+        error: permissionDenied
+          ? "Le propriétaire du jeton n’a pas accès à ce compte publicitaire. Dans Meta Business, attribuez-lui le compte avec l’autorisation de gérer les campagnes, puis générez un nouveau jeton avec ads_management ou ads_read."
+          : rawError,
+      };
     }
     if (json?.name || json?.id) {
       return { ok: true, accountName: json.name ?? json.id };
@@ -128,8 +137,11 @@ export async function fetchInsights(days = 14): Promise<CampaignInsight[]> {
   try {
     const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
     const until = new Date().toISOString().slice(0, 10);
+    const accountId = cred.adAccountId.startsWith("act_")
+      ? cred.adAccountId
+      : `act_${cred.adAccountId}`;
     const url =
-      `${GRAPH}/${cred.adAccountId}/insights` +
+      `${GRAPH}/${accountId}/insights` +
       `?fields=campaign_id,campaign_name,impressions,reach,clicks,spend,actions,action_values` +
       `&time_range={"since":"${since}","until":"${until}"}` +
       `&level=campaign&access_token=${cred.accessToken}`;

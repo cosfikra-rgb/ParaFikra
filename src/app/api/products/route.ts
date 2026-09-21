@@ -64,6 +64,7 @@ export async function GET(req: NextRequest) {
         brands: { orderBy: { position: "asc" } },
         colors: true,
         sizes: { orderBy: { position: "asc" } },
+        variantGroups: { orderBy: { position: "asc" }, include: { options: { orderBy: { position: "asc" } } } },
         category: true,
         inventory: true,
       },
@@ -113,6 +114,7 @@ export async function POST(req: NextRequest) {
       brands = [],
       colors = [],
       sizes = [],
+      variantGroups = [],
       landingPageImage,
       stock = 0,
       lowStockThreshold = 15,
@@ -183,6 +185,19 @@ export async function POST(req: NextRequest) {
             position: i,
           })),
         },
+        variantGroups: {
+          create: variantGroups.map((group: { name: string; options?: { name: string; stock?: number }[] }, position: number) => ({
+            name: group.name,
+            position,
+            options: {
+              create: (group.options ?? []).map((option, optionPosition) => ({
+                name: option.name,
+                stock: option.stock ?? 0,
+                position: optionPosition,
+              })),
+            },
+          })),
+        },
         inventory: {
           create: {
             quantity: stock,
@@ -191,7 +206,7 @@ export async function POST(req: NextRequest) {
           },
         },
       },
-      include: { images: true, brands: true, colors: true, sizes: true, inventory: true, category: true },
+      include: { images: true, brands: true, colors: true, sizes: true, variantGroups: { include: { options: true } }, inventory: true, category: true },
     });
 
     if (stock !== 0) {

@@ -35,7 +35,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const defaultColor = product.colors?.[0];
   const defaultSize = product.sizes?.[0];
   const defaultBrand = product.brands?.[0];
-  const hasVariants = !!(product.brands?.length || product.colors?.length || product.sizes?.length);
+  const hasVariants = !!(product.brands?.length || product.colors?.length || product.sizes?.length || product.variantGroups?.length);
 
   const quickAdd = (e: React.MouseEvent) => {
     e.stopPropagation();

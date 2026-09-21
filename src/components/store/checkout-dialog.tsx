@@ -12,7 +12,6 @@ import {
   MapPin,
   User,
   Phone,
-  Mail,
   StickyNote,
   Loader2,
   PartyPopper,
@@ -108,7 +107,6 @@ export function CheckoutDialog() {
   // Form state
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
-  const [customerEmail, setCustomerEmail] = useState("");
   const [wilaya, setWilaya] = useState("");
   const [commune, setCommune] = useState("");
   const [address, setAddress] = useState("");
@@ -195,8 +193,7 @@ export function CheckoutDialog() {
     customerName.trim().length >= 3 &&
     /^0?[5-7]\d{8}$/.test(customerPhone.replace(/\s/g, "")) &&
     wilaya &&
-    commune &&
-    address.trim().length >= 5;
+    commune;
 
   const discount = couponApplied ? couponDiscount : 0;
   // (baseShipping removed — pricing comes from the selected carrier below)
@@ -258,10 +255,9 @@ export function CheckoutDialog() {
       const body = {
         customerName,
         customerPhone: customerPhone.replace(/\s/g, ""),
-        customerEmail: customerEmail || null,
         wilaya,
         commune,
-        address,
+        address: address.trim() || null,
         notes: notes || null,
         items: items.map((i) => ({
           productId: i.productId,
@@ -269,6 +265,7 @@ export function CheckoutDialog() {
           brandName: i.brandName ?? null,
           colorName: i.colorName ?? null,
           sizeName: i.sizeName ?? null,
+          customVariants: i.customVariants ?? null,
         })),
         shippingCost,
         discount,
@@ -403,15 +400,6 @@ export function CheckoutDialog() {
                       className="h-11"
                     />
                   </Field>
-                  <Field label="E-mail (optionnel)" icon={Mail}>
-                    <Input
-                      value={customerEmail}
-                      onChange={(e) => setCustomerEmail(e.target.value)}
-                      placeholder="amina@exemple.dz"
-                      type="email"
-                      className="h-11"
-                    />
-                  </Field>
                   <Field label="Wilaya" icon={MapPin} required>
                     <Select value={wilaya} onValueChange={(v) => { setWilaya(v); setCommune(""); }}>
                       <SelectTrigger className="h-11 w-full">
@@ -434,7 +422,7 @@ export function CheckoutDialog() {
                       disabled={!wilaya}
                     />
                   </Field>
-                  <Field label="Adresse" required>
+                  <Field label="Adresse (optionnelle)">
                     <Input
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
@@ -868,7 +856,7 @@ function OrderSummary({
         <ul className="space-y-2">
           {items.map((i) => (
             <li
-              key={`${i.productId}-${i.brandName ?? ""}-${i.colorName ?? ""}-${i.sizeName ?? ""}`}
+              key={`${i.productId}-${i.brandName ?? ""}-${i.colorName ?? ""}-${i.sizeName ?? ""}-${JSON.stringify(i.customVariants ?? {})}`}
               className="flex items-center gap-3"
             >
               <div className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-background">
@@ -892,6 +880,7 @@ function OrderSummary({
                   <span className="text-muted-foreground"> · {i.colorName}</span>
                 )}
                 {i.sizeName && <span className="text-muted-foreground"> · Taille {i.sizeName}</span>}
+                {i.customVariants && Object.entries(i.customVariants).map(([group, option]) => <span key={group} className="text-muted-foreground"> · {group}: {option}</span>)}
               </span>
               <span className="text-sm font-medium text-foreground">
                 {formatDA(i.price * i.quantity)}

@@ -14,6 +14,7 @@ export async function GET(
       brands: { orderBy: { position: "asc" } },
       colors: true,
       sizes: { orderBy: { position: "asc" } },
+      variantGroups: { orderBy: { position: "asc" }, include: { options: { orderBy: { position: "asc" } } } },
       category: true,
       inventory: true,
     },
@@ -50,6 +51,7 @@ export async function PUT(
     brands,
     colors,
     sizes,
+    variantGroups,
     landingPageImage,
     lowStockThreshold,
   } = body;
@@ -74,7 +76,7 @@ export async function PUT(
   const product = await db.product.update({
     where: { id },
     data,
-    include: { images: true, brands: true, colors: true, sizes: true, inventory: true, category: true },
+    include: { images: true, brands: true, colors: true, sizes: true, variantGroups: { include: { options: true } }, inventory: true, category: true },
   });
 
   if (Array.isArray(images)) {
@@ -131,6 +133,26 @@ export async function PUT(
     }
   }
 
+  if (Array.isArray(variantGroups)) {
+    await db.productVariantGroup.deleteMany({ where: { productId: id } });
+    for (const [position, group] of variantGroups.entries()) {
+      await db.productVariantGroup.create({
+        data: {
+          name: group.name,
+          position,
+          productId: id,
+          options: {
+            create: (group.options ?? []).map((option: { name: string; stock?: number }, optionPosition: number) => ({
+              name: option.name,
+              stock: option.stock ?? 0,
+              position: optionPosition,
+            })),
+          },
+        },
+      });
+    }
+  }
+
   if (lowStockThreshold !== undefined && product.inventory) {
     await db.inventory.update({
       where: { id: product.inventory.id },
@@ -140,7 +162,7 @@ export async function PUT(
 
   const refreshed = await db.product.findUnique({
     where: { id },
-    include: { images: true, brands: { orderBy: { position: "asc" } }, colors: true, sizes: { orderBy: { position: "asc" } }, inventory: true, category: true },
+    include: { images: true, brands: { orderBy: { position: "asc" } }, colors: true, sizes: { orderBy: { position: "asc" } }, variantGroups: { orderBy: { position: "asc" }, include: { options: { orderBy: { position: "asc" } } } }, inventory: true, category: true },
   });
   return NextResponse.json({ product: refreshed });
 }

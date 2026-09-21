@@ -43,7 +43,7 @@ export async function POST(
     phone: order.customerPhone,
     wilaya: order.wilaya,
     commune: order.commune,
-    address: order.address,
+    address: order.address ?? `${order.commune}, ${order.wilaya}`,
     product: productLabel,
     price: order.total,
     quantity: order.items.reduce((s, i) => s + i.quantity, 0),

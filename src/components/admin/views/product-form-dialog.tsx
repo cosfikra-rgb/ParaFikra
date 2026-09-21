@@ -64,6 +64,11 @@ interface BrandItem {
   stock: number;
 }
 
+interface CustomVariantGroupItem {
+  name: string;
+  options: { name: string; stock: number }[];
+}
+
 const EMPTY_FORM = {
   name: "",
   brand: "",
@@ -91,6 +96,7 @@ export function ProductFormDialog() {
   const [brands, setBrands] = React.useState<BrandItem[]>([]);
   const [colors, setColors] = React.useState<ColorItem[]>([]);
   const [sizes, setSizes] = React.useState<SizeItem[]>([]);
+  const [customVariants, setCustomVariants] = React.useState<CustomVariantGroupItem[]>([]);
   const [landingPageImage, setLandingPageImage] = React.useState("");
   const [saving, setSaving] = React.useState(false);
   const [uploading, setUploading] = React.useState(false);
@@ -118,6 +124,7 @@ export function ProductFormDialog() {
         setBrands([]);
         setColors([{ name: "Standard", hex: "#0B5C3B", stock: 0 }]);
         setSizes([]);
+        setCustomVariants([]);
         setLandingPageImage("");
       });
       return;
@@ -164,6 +171,10 @@ export function ProductFormDialog() {
             : [{ name: "Standard", hex: "#0B5C3B", stock: 0 }],
         );
         setSizes((p.sizes ?? []).map((s) => ({ name: s.name, stock: s.stock ?? 0 })));
+        setCustomVariants((p.variantGroups ?? []).map((group) => ({
+          name: group.name,
+          options: group.options.map((option) => ({ name: option.name, stock: option.stock ?? 0 })),
+        })));
         setLandingPageImage(p.landingPageImage ?? "");
       })
       .catch((e) =>
@@ -251,6 +262,10 @@ export function ProductFormDialog() {
   const removeBrand = (idx: number) => setBrands((prev) => prev.filter((_, i) => i !== idx));
   const addSize = () => setSizes((prev) => [...prev, { name: "", stock: 0 }]);
   const removeSize = (idx: number) => setSizes((prev) => prev.filter((_, i) => i !== idx));
+  const addCustomVariant = () => setCustomVariants((prev) => [...prev, { name: "", options: [{ name: "", stock: 0 }] }]);
+  const removeCustomVariant = (groupIndex: number) => setCustomVariants((prev) => prev.filter((_, index) => index !== groupIndex));
+  const addCustomOption = (groupIndex: number) => setCustomVariants((prev) => prev.map((group, index) => index === groupIndex ? { ...group, options: [...group.options, { name: "", stock: 0 }] } : group));
+  const removeCustomOption = (groupIndex: number, optionIndex: number) => setCustomVariants((prev) => prev.map((group, index) => index === groupIndex ? { ...group, options: group.options.filter((_, current) => current !== optionIndex) } : group));
 
   const onSubmit = async () => {
     if (!form.name.trim()) {
@@ -295,6 +310,15 @@ export function ProductFormDialog() {
       sizes: sizes
         .filter((s) => s.name.trim())
         .map((s) => ({ name: s.name.trim(), stock: Number(s.stock) || 0 })),
+      variantGroups: customVariants
+        .filter((group) => group.name.trim())
+        .map((group) => ({
+          name: group.name.trim(),
+          options: group.options
+            .filter((option) => option.name.trim())
+            .map((option) => ({ name: option.name.trim(), stock: Number(option.stock) || 0 })),
+        }))
+        .filter((group) => group.options.length > 0),
       landingPageImage: landingPageImage || null,
       stock: Number(form.stock) || 0,
       lowStockThreshold: Number(form.lowStockThreshold) || 15,
@@ -870,6 +894,56 @@ export function ProductFormDialog() {
                       </div>
                     ))}
                     {sizes.length === 0 && <p className="py-3 text-center text-sm text-muted-foreground">Aucune taille — ce produit sera vendu sans sélection de taille.</p>}
+                  </div>
+                </div>
+
+                <div className="mt-6 border-t border-border/60 pt-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium">Variantes personnalisées</p>
+                      <p className="text-xs text-muted-foreground">Créez vos propres groupes : parfum, pack, matière, capacité…</p>
+                    </div>
+                    <Button type="button" variant="outline" size="sm" className="h-8" onClick={addCustomVariant}>
+                      <Plus className="size-4" /> Nouveau groupe
+                    </Button>
+                  </div>
+                  <div className="mt-3 space-y-4">
+                    {customVariants.map((group, groupIndex) => (
+                      <div key={groupIndex} className="rounded-xl border border-border/60 bg-card/40 p-3">
+                        <div className="flex items-center gap-2">
+                          <Input
+                            value={group.name}
+                            onChange={(e) => setCustomVariants((prev) => prev.map((item, index) => index === groupIndex ? { ...item, name: e.target.value } : item))}
+                            placeholder="Nom de la variante (ex: Parfum)"
+                            className="h-9 flex-1 bg-background/60 font-medium"
+                          />
+                          <Button type="button" variant="ghost" size="icon" className="size-8 text-dz-red" onClick={() => removeCustomVariant(groupIndex)}><Trash2 className="size-4" /></Button>
+                        </div>
+                        <div className="mt-3 space-y-2">
+                          {group.options.map((option, optionIndex) => (
+                            <div key={optionIndex} className="flex items-center gap-2 pl-3">
+                              <Input
+                                value={option.name}
+                                onChange={(e) => setCustomVariants((prev) => prev.map((item, index) => index === groupIndex ? { ...item, options: item.options.map((current, currentIndex) => currentIndex === optionIndex ? { ...current, name: e.target.value } : current) } : item))}
+                                placeholder="Option (ex: Vanille)"
+                                className="h-8 flex-1 bg-background/60"
+                              />
+                              <Label className="text-[10px] text-muted-foreground">Quantité</Label>
+                              <Input
+                                type="number"
+                                min="0"
+                                value={option.stock}
+                                onChange={(e) => setCustomVariants((prev) => prev.map((item, index) => index === groupIndex ? { ...item, options: item.options.map((current, currentIndex) => currentIndex === optionIndex ? { ...current, stock: Number(e.target.value) } : current) } : item))}
+                                className="h-8 w-20 bg-background/60 text-right font-mono"
+                              />
+                              <Button type="button" variant="ghost" size="icon" className="size-8 text-muted-foreground hover:text-dz-red" onClick={() => removeCustomOption(groupIndex, optionIndex)}><X className="size-3.5" /></Button>
+                            </div>
+                          ))}
+                          <Button type="button" variant="ghost" size="sm" className="ml-3 h-8 text-xs" onClick={() => addCustomOption(groupIndex)}><Plus className="size-3.5" /> Ajouter une option</Button>
+                        </div>
+                      </div>
+                    ))}
+                    {customVariants.length === 0 && <p className="py-3 text-center text-sm text-muted-foreground">Aucune variante personnalisée.</p>}
                   </div>
                 </div>
               </TabsContent>

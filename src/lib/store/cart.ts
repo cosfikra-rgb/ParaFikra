@@ -13,6 +13,7 @@ export interface CartItem {
   colorName?: string;
   colorHex?: string;
   sizeName?: string;
+  customVariants?: Record<string, string>;
   quantity: number;
   maxStock: number;
 }
@@ -24,8 +25,8 @@ interface CartState {
   close: () => void;
   toggle: () => void;
   add: (item: Omit<CartItem, "quantity">, qty?: number) => void;
-  remove: (productId: string, brandName?: string, colorName?: string, sizeName?: string) => void;
-  setQty: (productId: string, brandName: string | undefined, colorName: string | undefined, sizeName: string | undefined, qty: number) => void;
+  remove: (productId: string, brandName?: string, colorName?: string, sizeName?: string, customVariants?: Record<string, string>) => void;
+  setQty: (productId: string, brandName: string | undefined, colorName: string | undefined, sizeName: string | undefined, customVariants: Record<string, string> | undefined, qty: number) => void;
   clear: () => void;
   count: () => number;
   subtotal: () => number;
@@ -42,7 +43,7 @@ export const useCart = create<CartState>()(
       add: (item, qty = 1) => {
         const items = [...get().items];
         const idx = items.findIndex(
-          (i) => i.productId === item.productId && i.brandName === item.brandName && i.colorName === item.colorName && i.sizeName === item.sizeName,
+          (i) => i.productId === item.productId && i.brandName === item.brandName && i.colorName === item.colorName && i.sizeName === item.sizeName && variantKey(i.customVariants) === variantKey(item.customVariants),
         );
         if (idx >= 0) {
           items[idx].quantity = Math.min(items[idx].maxStock, items[idx].quantity + qty);
@@ -51,17 +52,17 @@ export const useCart = create<CartState>()(
         }
         set({ items, isOpen: true });
       },
-      remove: (productId, brandName, colorName, sizeName) =>
+      remove: (productId, brandName, colorName, sizeName, customVariants) =>
         set({
           items: get().items.filter(
-            (i) => !(i.productId === productId && i.brandName === brandName && i.colorName === colorName && i.sizeName === sizeName),
+            (i) => !(i.productId === productId && i.brandName === brandName && i.colorName === colorName && i.sizeName === sizeName && variantKey(i.customVariants) === variantKey(customVariants)),
           ),
         }),
-      setQty: (productId, brandName, colorName, sizeName, qty) =>
+      setQty: (productId, brandName, colorName, sizeName, customVariants, qty) =>
         set({
           items: get()
             .items.map((i) => {
-              if (i.productId === productId && i.brandName === brandName && i.colorName === colorName && i.sizeName === sizeName) {
+              if (i.productId === productId && i.brandName === brandName && i.colorName === colorName && i.sizeName === sizeName && variantKey(i.customVariants) === variantKey(customVariants)) {
                 return {
                   ...i,
                   quantity: Math.max(0, Math.min(i.maxStock, qty)),
@@ -79,3 +80,8 @@ export const useCart = create<CartState>()(
     { name: "pharma-dz-cart" },
   ),
 );
+
+function variantKey(value?: Record<string, string>) {
+  if (!value) return "";
+  return JSON.stringify(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)));
+}

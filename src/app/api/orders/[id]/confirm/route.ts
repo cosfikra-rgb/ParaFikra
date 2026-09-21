@@ -31,6 +31,9 @@ export async function POST(
 
   const order = await db.order.findUnique({ where: { id } });
   if (!order) return NextResponse.json({ error: "Commande introuvable" }, { status: 404 });
+  if (session!.role === "confirmateur" && order.assignedToId !== session!.userId) {
+    return NextResponse.json({ error: "Cette commande ne vous est pas attribuée" }, { status: 403 });
+  }
   if (order.status !== "pending" && session!.role !== "admin") {
     return NextResponse.json(
       { error: "Seules les commandes en attente peuvent être confirmées" },
@@ -44,11 +47,15 @@ export async function POST(
       status: target,
       confirmNote: note ?? order.confirmNote,
       confirmedBy: action === "retry" ? order.confirmedBy : session!.email,
+      confirmedById: action === "retry" ? order.confirmedById : session!.userId,
       confirmedAt: action === "retry" ? order.confirmedAt : new Date(),
       callAttempts: { increment: 1 },
       lastCallAt: new Date(),
     },
-    include: { items: true },
+    include: {
+      items: true,
+      assignedTo: { select: { id: true, name: true, email: true } },
+    },
   });
 
   return NextResponse.json({ order: updated });

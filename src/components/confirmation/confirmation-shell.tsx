@@ -16,6 +16,8 @@ import {
   MapPin,
   Package,
   RefreshCw,
+  History,
+  TrendingUp,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -41,7 +43,8 @@ import "../admin/admin.css";
 export function ConfirmationShell() {
   const { profile, signOut } = useAuth();
   const [orders, setOrders] = React.useState<Order[]>([]);
-  const [stats, setStats] = React.useState({ pending: 0, confirmedToday: 0, cancelledToday: 0 });
+  const [history, setHistory] = React.useState<Order[]>([]);
+  const [stats, setStats] = React.useState({ pending: 0, confirmedToday: 0, cancelledToday: 0, confirmedTotal: 0 });
   const [loading, setLoading] = React.useState(true);
   const [search, setSearch] = React.useState("");
   const [selected, setSelected] = React.useState<Order | null>(null);
@@ -53,10 +56,11 @@ export function ConfirmationShell() {
     try {
       const params = new URLSearchParams();
       if (search.trim()) params.set("q", search.trim());
-      const r = await api<{ orders: Order[]; stats: typeof stats }>(
+      const r = await api<{ orders: Order[]; history: Order[]; stats: typeof stats }>(
         `/api/confirmation/queue?${params.toString()}`,
       );
       setOrders(r.orders);
+      setHistory(r.history);
       setStats(r.stats);
     } catch (e: any) {
       toast.error("Erreur chargement file", { description: e.message });
@@ -106,7 +110,7 @@ export function ConfirmationShell() {
           <div className="rounded-xl border border-white/20 bg-white/10 p-4 text-sm">
             <p className="flex items-center gap-2 font-medium"><PhoneCall size={15} /> File d&apos;appel</p>
             <p className="mt-1 font-mono text-3xl font-semibold tabular-nums">{stats.pending}</p>
-            <p className="mt-1 text-xs text-[#c5d5e9]">en attente de confirmation</p>
+            <p className="mt-1 text-xs text-[#c5d5e9]">commandes qui vous sont attribuées</p>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 text-center">
             <div className="rounded-lg border border-white/20 bg-white/5 p-2.5">
@@ -153,6 +157,12 @@ export function ConfirmationShell() {
 
         <main className="flex-1 p-4 sm:p-6">
           <div className="mx-auto w-full max-w-[1100px] space-y-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Metric icon={PhoneCall} label="À appeler" value={stats.pending} />
+              <Metric icon={CheckCircle2} label="Confirmées aujourd'hui" value={stats.confirmedToday} tone="success" />
+              <Metric icon={XCircle} label="Annulées aujourd'hui" value={stats.cancelledToday} tone="danger" />
+              <Metric icon={TrendingUp} label="Total confirmé" value={stats.confirmedTotal} tone="success" />
+            </div>
             <Card className="glass gap-0 border-border/60 p-3">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -190,6 +200,9 @@ export function ConfirmationShell() {
                           <span className="flex items-center gap-1.5"><Package size={13} /> {o.items?.reduce((s, i) => s + i.quantity, 0) ?? "—"} article(s)</span>
                         </div>
                         <p className="mt-1 text-[13px] text-muted-foreground">{o.items?.map((i) => `${i.productName} ×${i.quantity}`).join(" · ")}</p>
+                        {o.items?.some((item) => item.brandName || item.colorName || item.sizeName || item.customVariants) && (
+                          <p className="mt-1 text-xs text-muted-foreground">{o.items.map(describeVariants).filter(Boolean).join(" · ")}</p>
+                        )}
                       </div>
                       <div className="text-right">
                         <p className="font-mono text-lg font-semibold tabular-nums text-primary">{formatDA(o.total)}</p>
@@ -208,6 +221,43 @@ export function ConfirmationShell() {
                 ))}
               </div>
             )}
+
+            <div className="pt-3">
+              <div className="mb-3 flex items-center justify-between">
+                <div>
+                  <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><History className="size-5 text-primary" /> Mon historique</h2>
+                  <p className="text-sm text-muted-foreground">Vos dernières commandes traitées et leurs notes.</p>
+                </div>
+                <Badge variant="outline">{history.length} traitée(s)</Badge>
+              </div>
+              {history.length === 0 ? (
+                <Card className="gap-0 border-dashed p-8 text-center text-sm text-muted-foreground">Aucune commande traitée pour le moment.</Card>
+              ) : (
+                <div className="grid gap-3 md:grid-cols-2">
+                  {history.map((order) => (
+                    <Card key={order.id} className="gap-0 border-border/60 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono text-xs font-semibold">{order.orderNumber}</span>
+                            <Badge variant="outline" className={order.status === "confirmed" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700" : "border-red-500/30 bg-red-500/10 text-red-700"}>
+                              {order.status === "confirmed" ? "Confirmée" : "Annulée"}
+                            </Badge>
+                          </div>
+                          <p className="mt-2 font-medium">{order.customerName}</p>
+                          <p className="text-xs text-muted-foreground">{order.customerPhone} · {order.wilaya}, {order.commune}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-mono font-semibold text-primary">{formatDA(order.total)}</p>
+                          <p className="text-[11px] text-muted-foreground">{formatDate(order.confirmedAt ?? order.createdAt)}</p>
+                        </div>
+                      </div>
+                      {order.confirmNote && <p className="mt-3 rounded-md bg-muted/50 p-2 text-xs italic text-muted-foreground">« {order.confirmNote} »</p>}
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </main>
       </div>
@@ -223,9 +273,10 @@ export function ConfirmationShell() {
           {selected && (
             <div className="space-y-3">
               <div className="rounded-lg border border-border/60 bg-card/40 p-3 text-sm">
-                <p className="text-xs text-muted-foreground">{selected.address}</p>
+                {selected.address && <p className="text-xs text-muted-foreground">{selected.address}</p>}
                 {selected.notes && <p className="mt-1 text-xs italic">« {selected.notes} »</p>}
                 <p className="mt-2 text-xs">Articles : {selected.items?.map((i) => `${i.productName} ×${i.quantity}`).join(" · ")}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{selected.items?.map(describeVariants).filter(Boolean).join(" · ")}</p>
               </div>
               <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note d'appel (ex. client joignable, veut livraison à domicile, rappeler demain…)" rows={3} />
               <DialogFooter className="flex-col gap-2 sm:flex-row">
@@ -244,5 +295,24 @@ export function ConfirmationShell() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function describeVariants(item: NonNullable<Order["items"]>[number]) {
+  const values: Array<string | null> = [item.brandName, item.colorName, item.sizeName ? `Taille ${item.sizeName}` : null];
+  if (item.customVariants) values.push(...Object.entries(item.customVariants).map(([name, value]) => `${name}: ${value}`));
+  const text = values.filter(Boolean).join(" / ");
+  return text ? `${item.productName}: ${text}` : "";
+}
+
+function Metric({ icon: Icon, label, value, tone = "default" }: { icon: React.ComponentType<{ className?: string }>; label: string; value: number; tone?: "default" | "success" | "danger" }) {
+  const color = tone === "success" ? "text-emerald-600" : tone === "danger" ? "text-red-600" : "text-primary";
+  return (
+    <Card className="gap-0 border-border/60 p-4">
+      <div className="flex items-center gap-3">
+        <div className="grid size-9 place-items-center rounded-lg bg-muted"><Icon className={`size-4 ${color}`} /></div>
+        <div><p className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</p><p className={`font-mono text-xl font-semibold ${color}`}>{value}</p></div>
+      </div>
+    </Card>
   );
 }
