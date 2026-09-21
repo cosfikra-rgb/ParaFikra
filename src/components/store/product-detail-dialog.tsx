@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
-  Star,
   Minus,
   Plus,
   ShoppingCart,
@@ -339,22 +338,11 @@ export function ProductDetailDialog({
                     {product.name}
                   </h2>
 
-                  <div className="mt-2 flex items-center gap-3 text-sm text-muted-foreground">
-                    <div className="flex items-center gap-1">
-                      <Star className="size-4 fill-amber-400 text-amber-400" />
-                      <span className="font-medium text-foreground">
-                        {product.rating.toFixed(1)}
-                      </span>
-                    </div>
-                    <span>·</span>
-                    <span>{product.reviewCount} avis</span>
-                    {product.salesCount > 0 && (
-                      <>
-                        <span>·</span>
-                        <span>{product.salesCount} vendus</span>
-                      </>
-                    )}
-                  </div>
+                  {product.salesCount > 0 && (
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      {product.salesCount} vendu{product.salesCount > 1 ? "s" : ""}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex items-baseline gap-3">

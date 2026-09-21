@@ -122,7 +122,7 @@ export function ProductFormDialog() {
         setForm({ ...EMPTY_FORM });
         setImages([]);
         setBrands([]);
-        setColors([{ name: "Standard", hex: "#0B5C3B", stock: 0 }]);
+        setColors([]);
         setSizes([]);
         setCustomVariants([]);
         setLandingPageImage("");
@@ -162,13 +162,11 @@ export function ProductFormDialog() {
         );
         setBrands((p.brands ?? []).map((variant) => ({ name: variant.name, stock: variant.stock ?? 0 })));
         setColors(
-          (p.colors ?? []).length
-            ? p.colors.map((c) => ({
-                name: c.name,
-                hex: c.hex,
-                stock: c.stock ?? 0,
-              }))
-            : [{ name: "Standard", hex: "#0B5C3B", stock: 0 }],
+          (p.colors ?? []).map((c) => ({
+            name: c.name,
+            hex: c.hex,
+            stock: c.stock ?? 0,
+          })),
         );
         setSizes((p.sizes ?? []).map((s) => ({ name: s.name, stock: s.stock ?? 0 })));
         setCustomVariants((p.variantGroups ?? []).map((group) => ({
@@ -302,11 +300,13 @@ export function ProductFormDialog() {
       brands: brands
         .filter((variant) => variant.name.trim())
         .map((variant) => ({ name: variant.name.trim(), stock: Number(variant.stock) || 0 })),
-      colors: colors.map((c) => ({
-        name: c.name.trim() || "Standard",
-        hex: c.hex,
-        stock: Number(c.stock) || 0,
-      })),
+      colors: colors
+        .filter((c) => c.name.trim())
+        .map((c) => ({
+          name: c.name.trim(),
+          hex: c.hex,
+          stock: Number(c.stock) || 0,
+        })),
       sizes: sizes
         .filter((s) => s.name.trim())
         .map((s) => ({ name: s.name.trim(), stock: Number(s.stock) || 0 })),

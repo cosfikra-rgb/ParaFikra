@@ -53,7 +53,6 @@ export async function GET(req: NextRequest) {
   if (sort === "price-asc") orderBy = { price: "asc" };
   if (sort === "price-desc") orderBy = { price: "desc" };
   if (sort === "newest") orderBy = { createdAt: "desc" };
-  if (sort === "rating") orderBy = { rating: "desc" };
 
   const [products, total, facetProducts] = await Promise.all([
     db.product.findMany({
@@ -170,13 +169,11 @@ export async function POST(req: NextRequest) {
           })),
         },
         colors: {
-          create: colors.length
-            ? colors.map((c: { name: string; hex: string; stock?: number }) => ({
-                name: c.name,
-                hex: c.hex,
-                stock: c.stock ?? stock,
-              }))
-            : [{ name: "Standard", hex: "#0B5C3B", stock }],
+          create: colors.map((c: { name: string; hex: string; stock?: number }) => ({
+            name: c.name,
+            hex: c.hex,
+            stock: c.stock ?? stock,
+          })),
         },
         sizes: {
           create: sizes.map((s: { name: string; stock?: number }, i: number) => ({

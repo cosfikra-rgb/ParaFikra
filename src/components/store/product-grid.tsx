@@ -16,14 +16,13 @@ import { useUI } from "@/lib/store/ui";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
-type SortKey = "popular" | "price-asc" | "price-desc" | "newest" | "rating";
+type SortKey = "popular" | "price-asc" | "price-desc" | "newest";
 
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: "popular", label: "Pertinence" },
   { value: "price-asc", label: "Prix croissant" },
   { value: "price-desc", label: "Prix décroissant" },
   { value: "newest", label: "Nouveautés" },
-  { value: "rating", label: "Mieux notés" },
 ];
 
 interface ProductGridProps {

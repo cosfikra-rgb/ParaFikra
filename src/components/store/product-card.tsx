@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Star, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import type { Product } from "@/lib/types";
 import { formatDA } from "@/lib/format";
@@ -102,13 +102,6 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         <h3 className="line-clamp-2 text-sm font-medium leading-snug text-foreground">
           {product.name}
         </h3>
-
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Star className="size-3 fill-amber-400 text-amber-400" />
-          <span className="font-medium text-foreground">
-            {product.rating.toFixed(1)}
-          </span>
-        </div>
 
         <div className="mt-auto flex items-end justify-between gap-2 pt-1.5">
           <div className="flex flex-col">
