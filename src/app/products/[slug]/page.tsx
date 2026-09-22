@@ -7,6 +7,7 @@ import { Footer } from "@/components/store/footer";
 import { ProductPageClient } from "@/components/store/product-page-client";
 import { CartDrawer } from "@/components/store/cart-drawer";
 import { CheckoutDialog } from "@/components/store/checkout-dialog";
+import { MetaProductView } from "@/components/store/meta-events";
 
 async function getProduct(slug: string) {
   return db.product.findUnique({ where: { slug }, include: { category: true, images: { orderBy: { position: "asc" } }, brands: { orderBy: { position: "asc" } }, colors: true, sizes: { orderBy: { position: "asc" } }, variantGroups: { orderBy: { position: "asc" }, include: { options: { orderBy: { position: "asc" } } } }, inventory: true } });
@@ -29,5 +30,5 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const product = await getProduct(slug);
   if (!product) notFound();
   const safeProduct = JSON.parse(JSON.stringify(product)) as Product;
-  return <div className="flex min-h-screen flex-col bg-background"><Header /><ProductPageClient product={safeProduct} /><Footer /><CartDrawer /><CheckoutDialog /></div>;
+  return <div className="flex min-h-screen flex-col bg-background"><Header /><MetaProductView id={safeProduct.id} name={safeProduct.name} category={safeProduct.category?.name} value={safeProduct.price} /><ProductPageClient product={safeProduct} /><Footer /><CartDrawer /><CheckoutDialog /></div>;
 }

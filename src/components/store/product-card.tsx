@@ -53,6 +53,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       slug: product.slug,
       image,
       price: product.price,
+      categoryName: product.category?.name,
       brandName: defaultBrand?.name,
       colorName: defaultColor?.name,
       colorHex: defaultColor?.hex,

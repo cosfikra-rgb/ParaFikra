@@ -103,6 +103,20 @@ export async function verifyMetaConnection(cred: MetaCredentials): Promise<{
       };
     }
     if (json?.name || json?.id) {
+      if (cred.pixelId) {
+        const pixelRes = await fetch(
+          `${GRAPH}/${encodeURIComponent(cred.pixelId)}?fields=id,name&access_token=${encodeURIComponent(cred.accessToken)}`,
+        );
+        const pixelJson = await pixelRes.json();
+        if (!pixelRes.ok || pixelJson?.error) {
+          return {
+            ok: false,
+            error:
+              pixelJson?.error?.message ??
+              "Le Pixel/Dataset Meta est introuvable ou inaccessible avec ce jeton.",
+          };
+        }
+      }
       return { ok: true, accountName: json.name ?? json.id };
     }
     return { ok: false, error: "Réponse Meta inattendue" };
@@ -183,6 +197,7 @@ export async function fetchInsights(days = 14): Promise<CampaignInsight[]> {
  */
 export async function sendPurchaseEvent(event: {
   orderId: string;
+  eventId?: string;
   value: number;
   currency?: string;
   email?: string;
@@ -190,12 +205,14 @@ export async function sendPurchaseEvent(event: {
   fbp?: string;
   fbc?: string;
   userAgent?: string;
+  clientIpAddress?: string;
   sourceUrl?: string;
+  contents?: Array<{ id: string; quantity: number; item_price: number }>;
 }): Promise<{ success: boolean; eventId?: string }> {
   const cred = (await getEffectiveMetaCredentials()) ?? getMetaCredentials();
   if (!cred?.pixelId) return { success: false };
 
-  const eventId = `pharma-dz-${event.orderId}-${Date.now()}`;
+  const eventId = event.eventId ?? `parafikra-purchase-${event.orderId}-${Date.now()}`;
   try {
     const body = {
       data: [
@@ -211,11 +228,15 @@ export async function sendPurchaseEvent(event: {
             fbp: event.fbp,
             fbc: event.fbc,
             client_user_agent: event.userAgent,
+            client_ip_address: event.clientIpAddress,
           },
           custom_data: {
             currency: event.currency ?? "DZD",
             value: event.value,
             order_id: event.orderId,
+            content_type: "product",
+            content_ids: event.contents?.map((item) => item.id),
+            contents: event.contents,
           },
         },
       ],
@@ -227,7 +248,11 @@ export async function sendPurchaseEvent(event: {
       body: JSON.stringify(body),
     });
     const json = await res.json();
-    return { success: !!json?.events_received, eventId };
+    const success = !!json?.events_received;
+    if (!success) {
+      console.error("Meta CAPI Purchase refused:", json?.error?.message ?? "Unknown Meta error");
+    }
+    return { success, eventId };
   } catch {
     return { success: false };
   }

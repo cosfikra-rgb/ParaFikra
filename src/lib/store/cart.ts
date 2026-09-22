@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { trackMetaEvent } from "@/lib/meta/pixel";
 
 export interface CartItem {
   productId: string;
@@ -9,6 +10,7 @@ export interface CartItem {
   slug: string;
   image: string;
   price: number;
+  categoryName?: string;
   brandName?: string;
   colorName?: string;
   colorHex?: string;
@@ -45,12 +47,26 @@ export const useCart = create<CartState>()(
         const idx = items.findIndex(
           (i) => i.productId === item.productId && i.brandName === item.brandName && i.colorName === item.colorName && i.sizeName === item.sizeName && variantKey(i.customVariants) === variantKey(item.customVariants),
         );
+        let addedQuantity = qty;
         if (idx >= 0) {
+          const previousQuantity = items[idx].quantity;
           items[idx].quantity = Math.min(items[idx].maxStock, items[idx].quantity + qty);
+          addedQuantity = items[idx].quantity - previousQuantity;
         } else {
           items.push({ ...item, quantity: qty });
         }
         set({ items, isOpen: true });
+        if (addedQuantity > 0) {
+          trackMetaEvent("AddToCart", {
+            content_ids: [item.productId],
+            content_name: item.name,
+            content_category: item.categoryName,
+            content_type: "product",
+            contents: [{ id: item.productId, quantity: addedQuantity, item_price: item.price }],
+            value: item.price * addedQuantity,
+            currency: "DZD",
+          });
+        }
       },
       remove: (productId, brandName, colorName, sizeName, customVariants) =>
         set({

@@ -46,10 +46,11 @@ export function SettingsView() {
     name: staff?.name ?? "Admin ParaFikra",
     email: staff?.email ?? "",
   });
-
-  React.useEffect(() => {
-    if (staff) setProfile({ name: staff.name, email: staff.email });
-  }, [staff]);
+  const [profileStaffId, setProfileStaffId] = React.useState(staff?.id);
+  if (staff && staff.id !== profileStaffId) {
+    setProfileStaffId(staff.id);
+    setProfile({ name: staff.name, email: staff.email });
+  }
 
   const [meta, setMeta] = React.useState({
     accessToken: "",
@@ -80,12 +81,20 @@ export function SettingsView() {
 
   React.useEffect(() => {
     let alive = true;
-    setLoading(true);
-    refreshStatus().finally(() => alive && setLoading(false));
+    api<MetaStatus>("/api/meta/status")
+      .then((result) => {
+        if (alive) setStatus(result);
+      })
+      .catch((e: any) => {
+        if (alive) toast.error("Erreur chargement statut", { description: e.message });
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
     return () => {
       alive = false;
     };
-  }, [refreshStatus]);
+  }, []);
 
   const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -109,8 +118,8 @@ export function SettingsView() {
 
   const saveMeta = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!meta.accessToken || !meta.adAccountId) {
-      toast.error("Access Token et Ad Account ID requis");
+    if (!meta.accessToken || !meta.adAccountId || !meta.pixelId) {
+      toast.error("Access Token, Ad Account ID et Pixel ID requis");
       return;
     }
     setSavingMeta(true);
@@ -245,7 +254,7 @@ export function SettingsView() {
           <div className="flex-1">
             <CardTitle className="font-display text-base">Connexion Meta</CardTitle>
             <CardDescription className="text-xs">
-              Marketing API · Conversions API
+              Pixel navigateur · Conversions API
             </CardDescription>
           </div>
           {status?.meta?.connected ? (
@@ -285,7 +294,7 @@ export function SettingsView() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Pixel ID</Label>
+                <Label className="text-xs text-muted-foreground">Pixel / Dataset ID *</Label>
                 <Input
                   value={meta.pixelId}
                   onChange={(e) =>
@@ -293,6 +302,7 @@ export function SettingsView() {
                   }
                   placeholder="123456789012345"
                   className="bg-background/60 font-mono text-xs"
+                  required
                 />
               </div>
             </div>

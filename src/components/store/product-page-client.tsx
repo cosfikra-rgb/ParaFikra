@@ -52,6 +52,7 @@ export function ProductPageClient({ product }: { product: Product }) {
       slug: product.slug,
       image: images[0]?.url ?? "/products/cream-1.jpg",
       price: product.price,
+      categoryName: product.category?.name,
       brandName: selectedBrand?.name,
       colorName: selectedColor?.name,
       colorHex: selectedColor?.hex,

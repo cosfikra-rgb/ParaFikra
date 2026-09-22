@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 
 /**
  * POST /api/meta/connect — admin saves + verifies Meta connection for real.
- * Body: { accessToken, adAccountId, pixelId?, appId?, appSecret?, name? }
+ * Body: { accessToken, adAccountId, pixelId, appId?, appSecret?, name? }
  * Verifies with a live Graph API call before persisting.
  */
 export async function POST(req: NextRequest) {
@@ -14,11 +14,11 @@ export async function POST(req: NextRequest) {
 
   const body = await req.json();
   const { accessToken, adAccountId, pixelId, appId, appSecret, name } = body ?? {};
-  if (!accessToken || !adAccountId) {
-    return NextResponse.json({ error: "Access Token et Ad Account ID requis" }, { status: 400 });
+  if (!accessToken || !adAccountId || !pixelId) {
+    return NextResponse.json({ error: "Access Token, Ad Account ID et Pixel ID requis" }, { status: 400 });
   }
 
-  const verification = await verifyMetaConnection({ accessToken, adAccountId });
+  const verification = await verifyMetaConnection({ accessToken, adAccountId, pixelId });
   const now = new Date();
   try {
     const conn = await db.metaConnection.upsert({

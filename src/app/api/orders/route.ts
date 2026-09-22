@@ -58,6 +58,7 @@ export async function POST(req: NextRequest) {
       fbc,
       fbp,
       userAgent,
+      metaEventId,
     } = body;
 
     if (!customerName || !customerPhone || !wilaya || !commune || !items?.length) {
@@ -226,23 +227,39 @@ export async function POST(req: NextRequest) {
       include: { items: true },
     });
 
-    // Fire-and-forget Meta CAPI purchase event
+    // Send the server event with the same ID as the browser Pixel event so Meta
+    // can deduplicate the two delivery channels.
+    let metaEventSent = false;
     try {
       const { sendPurchaseEvent } = await import("@/lib/meta/ads");
-      sendPurchaseEvent({
+      const metaResult = await sendPurchaseEvent({
         orderId: order.id,
+        eventId: typeof metaEventId === "string" ? metaEventId : undefined,
         value: total,
         phone: customerPhone,
         fbp,
         fbc,
         userAgent,
+        clientIpAddress: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+          ?? req.headers.get("x-real-ip")
+          ?? undefined,
         sourceUrl: landingPath
           ? `${req.nextUrl.origin}${landingPath}`
           : req.nextUrl.origin,
-      }).catch(() => {});
+        contents: itemRows.map((item) => ({
+          id: item.productId,
+          quantity: item.quantity,
+          item_price: item.unitPrice,
+        })),
+      });
+      metaEventSent = metaResult.success;
     } catch {}
 
-    return NextResponse.json({ order });
+    return NextResponse.json({
+      order,
+      metaEventId: typeof metaEventId === "string" ? metaEventId : undefined,
+      metaEventSent,
+    });
   } catch (e: any) {
     console.error(e);
     return NextResponse.json({ error: e.message }, { status: 500 });

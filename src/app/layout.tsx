@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { Suspense } from "react";
 import { AttributionCapture } from "@/components/store/attribution-capture";
+import { MetaPixel } from "@/components/store/meta-pixel";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -62,6 +63,7 @@ export default function RootLayout({
         >
           <AuthProvider>{children}</AuthProvider>
           <Suspense fallback={null}><AttributionCapture /></Suspense>
+          <Suspense fallback={null}><MetaPixel /></Suspense>
           <Toaster
             position="top-center"
             richColors

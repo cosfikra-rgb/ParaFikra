@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import Image from "next/image";
 import {
   Check,
@@ -25,6 +25,7 @@ import { useCart } from "@/lib/store/cart";
 import { useUI } from "@/lib/store/ui";
 import { formatDA } from "@/lib/format";
 import { readAttribution } from "@/components/store/attribution-capture";
+import { createMetaEventId, trackMetaEvent } from "@/lib/meta/pixel";
 import {
   Dialog,
   DialogContent,
@@ -128,6 +129,25 @@ export function CheckoutDialog() {
   // Step 3 state
   const [submitting, setSubmitting] = useState(false);
   const [order, setOrder] = useState<Order | null>(null);
+  const checkoutWasOpen = useRef(false);
+
+  useEffect(() => {
+    if (open && !checkoutWasOpen.current && items.length > 0) {
+      trackMetaEvent("InitiateCheckout", {
+        content_ids: items.map((item) => item.productId),
+        content_type: "product",
+        contents: items.map((item) => ({
+          id: item.productId,
+          quantity: item.quantity,
+          item_price: item.price,
+        })),
+        num_items: items.reduce((sum, item) => sum + item.quantity, 0),
+        value: subtotal,
+        currency: "DZD",
+      });
+    }
+    checkoutWasOpen.current = open;
+  }, [items, open, subtotal]);
 
   // Reset on close
   useEffect(() => {
@@ -252,6 +272,7 @@ export function CheckoutDialog() {
     setSubmitting(true);
     try {
       const attribution = readAttribution();
+      const metaEventId = createMetaEventId("purchase");
       const body = {
         customerName,
         customerPhone: customerPhone.replace(/\s/g, ""),
@@ -280,6 +301,7 @@ export function CheckoutDialog() {
         fbc: typeof document !== "undefined" ? getCookie("_fbc") : null,
         userAgent:
           typeof navigator !== "undefined" ? navigator.userAgent : null,
+        metaEventId,
       };
       const res = await fetch("/api/orders", {
         method: "POST",
@@ -288,6 +310,23 @@ export function CheckoutDialog() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erreur de commande");
+      trackMetaEvent(
+        "Purchase",
+        {
+          content_ids: items.map((item) => item.productId),
+          content_type: "product",
+          contents: items.map((item) => ({
+            id: item.productId,
+            quantity: item.quantity,
+            item_price: item.price,
+          })),
+          num_items: items.reduce((sum, item) => sum + item.quantity, 0),
+          value: Number(data.order.total),
+          currency: "DZD",
+          order_id: data.order.id,
+        },
+        { eventId: data.metaEventId ?? metaEventId },
+      );
       setOrder(data.order as Order);
       setStep(3);
       clear();
