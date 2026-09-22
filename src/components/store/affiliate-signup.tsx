@@ -42,7 +42,7 @@ export function AffiliateSignup() {
         <p>{t("affiliate.body")}</p>
       </div>
       <form onSubmit={submit}>
-        <input className="sr-only" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} aria-hidden="true" />
+        <input className="pf-affiliate-honeypot" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} aria-hidden="true" />
         <input value={name} onChange={(event) => setName(event.target.value)} placeholder={t("affiliate.name")} maxLength={100} />
         <div className="pf-affiliate-email-row">
           <input type="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder={t("affiliate.email")} />
