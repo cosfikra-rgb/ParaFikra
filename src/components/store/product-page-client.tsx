@@ -11,8 +11,10 @@ import { useCart } from "@/lib/store/cart";
 import { useUI } from "@/lib/store/ui";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/components/store/language-provider";
 
 export function ProductPageClient({ product }: { product: Product }) {
+  const { t, language } = useLanguage();
   const [imageIndex, setImageIndex] = useState(0);
   const [brandIndex, setBrandIndex] = useState(() => Math.max(0, product.brands?.findIndex((variant) => variant.stock > 0) ?? 0));
   const [colorIndex, setColorIndex] = useState(() => Math.max(0, product.colors?.findIndex((variant) => variant.stock > 0) ?? 0));
@@ -45,7 +47,7 @@ export function ProductPageClient({ product }: { product: Product }) {
   };
 
   const addToCart = (buyNow = false) => {
-    if (!stock) return toast.error("Produit en rupture de stock");
+    if (!stock) return toast.error(t("product.out"));
     add({
       productId: product.id,
       name: product.name,
@@ -64,7 +66,7 @@ export function ProductPageClient({ product }: { product: Product }) {
       closeCart();
       setCheckoutOpen(true);
     } else {
-      toast.success("Ajouté au panier");
+      toast.success(t("product.added"));
     }
   };
 
@@ -72,7 +74,7 @@ export function ProductPageClient({ product }: { product: Product }) {
     <main className="flex-1">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
         <Link href={`/categories/${product.category?.slug ?? ""}`} className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary">
-          <ChevronLeft className="size-4" /> {product.category?.name ?? "Retour à la boutique"}
+          <ChevronLeft className="size-4" /> {product.category?.name ?? t("product.back")}
         </Link>
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-14">
           <div>
@@ -88,11 +90,11 @@ export function ProductPageClient({ product }: { product: Product }) {
             <p className="mt-5 text-base leading-relaxed text-muted-foreground">{product.longDescription ?? product.description}</p>
             <div className="mt-6 flex items-baseline gap-3"><span className="font-display text-3xl font-semibold">{formatDA(product.price)}</span>{product.compareAtPrice && product.compareAtPrice > product.price && <span className="text-muted-foreground line-through">{formatDA(product.compareAtPrice)}</span>}</div>
 
-            {brands.length > 0 && <VariantBlock label="Marque" value={selectedBrand?.name}><div className="flex flex-wrap gap-2">{brands.map((brand, index) => <button key={brand.id} onClick={() => chooseVariant(setBrandIndex, index, brand.stock)} disabled={!brand.stock} className={cn("rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40", brandIndex === index ? "border-primary bg-primary/10 text-primary" : "border-border")}>{brand.name}</button>)}</div></VariantBlock>}
+            {brands.length > 0 && <VariantBlock label={t("product.brand")} value={selectedBrand?.name}><div className="flex flex-wrap gap-2">{brands.map((brand, index) => <button key={brand.id} onClick={() => chooseVariant(setBrandIndex, index, brand.stock)} disabled={!brand.stock} className={cn("rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40", brandIndex === index ? "border-primary bg-primary/10 text-primary" : "border-border")}>{brand.name}</button>)}</div></VariantBlock>}
 
-            {colors.length > 0 && <VariantBlock label="Couleur" value={selectedColor?.name}><div className="flex flex-wrap gap-2">{colors.map((color, index) => <button key={color.id} onClick={() => chooseVariant(setColorIndex, index, color.stock)} disabled={!color.stock} className={cn("flex items-center gap-2 rounded-full border px-3 py-2 text-sm disabled:opacity-40", colorIndex === index ? "border-primary bg-primary/10" : "border-border")}><span className="size-4 rounded-full border" style={{ backgroundColor: color.hex }} />{color.name}{colorIndex === index && <Check className="size-3.5 text-primary" />}</button>)}</div></VariantBlock>}
+            {colors.length > 0 && <VariantBlock label={t("product.color")} value={selectedColor?.name}><div className="flex flex-wrap gap-2">{colors.map((color, index) => <button key={color.id} onClick={() => chooseVariant(setColorIndex, index, color.stock)} disabled={!color.stock} className={cn("flex items-center gap-2 rounded-full border px-3 py-2 text-sm disabled:opacity-40", colorIndex === index ? "border-primary bg-primary/10" : "border-border")}><span className="size-4 rounded-full border" style={{ backgroundColor: color.hex }} />{color.name}{colorIndex === index && <Check className="size-3.5 text-primary" />}</button>)}</div></VariantBlock>}
 
-            {sizes.length > 0 && <VariantBlock label="Taille / pointure" value={selectedSize?.name}><div className="flex flex-wrap gap-2">{sizes.map((size, index) => <button key={size.id} onClick={() => chooseVariant(setSizeIndex, index, size.stock)} disabled={!size.stock} className={cn("min-w-12 rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40", sizeIndex === index ? "border-primary bg-primary/10 text-primary" : "border-border")}>{size.name}</button>)}</div></VariantBlock>}
+            {sizes.length > 0 && <VariantBlock label={t("product.size")} value={selectedSize?.name}><div className="flex flex-wrap gap-2">{sizes.map((size, index) => <button key={size.id} onClick={() => chooseVariant(setSizeIndex, index, size.stock)} disabled={!size.stock} className={cn("min-w-12 rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40", sizeIndex === index ? "border-primary bg-primary/10 text-primary" : "border-border")}>{size.name}</button>)}</div></VariantBlock>}
 
             {(product.variantGroups ?? []).map((group) => {
               const selectedIndex = customIndexes[group.id] ?? 0;
@@ -102,11 +104,11 @@ export function ProductPageClient({ product }: { product: Product }) {
 
             <div className="mt-7 flex gap-3">
               <div className="flex items-center rounded-full border p-1"><button onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="grid size-10 place-items-center"><Minus className="size-4" /></button><span className="w-9 text-center font-semibold">{quantity}</span><button onClick={() => setQuantity((q) => Math.min(stock || 1, q + 1))} className="grid size-10 place-items-center"><Plus className="size-4" /></button></div>
-              <Button onClick={() => addToCart(false)} disabled={!stock} size="lg" className="h-12 flex-1 rounded-full" variant="outline"><ShoppingCart className="size-4" /> Ajouter au panier</Button>
-              <Button onClick={() => addToCart(true)} disabled={!stock} size="lg" className="h-12 flex-1 rounded-full gradient-pharma text-white">Acheter maintenant</Button>
+              <Button onClick={() => addToCart(false)} disabled={!stock} size="lg" className="h-12 flex-1 rounded-full" variant="outline"><ShoppingCart className="size-4" /> {t("product.add")}</Button>
+              <Button onClick={() => addToCart(true)} disabled={!stock} size="lg" className="h-12 flex-1 rounded-full gradient-pharma text-white">{t("product.buy")}</Button>
             </div>
-            <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl border bg-muted/20 p-4 text-sm text-muted-foreground"><span className="flex items-center gap-2"><Truck className="size-4 text-primary" /> Livraison en Algérie</span><span className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" /> Produit authentique</span></div>
-            {(product.ingredients || product.usage) && <div className="mt-8 space-y-5 border-t pt-6">{product.ingredients && <section><h2 className="font-semibold">Ingrédients</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{product.ingredients}</p></section>}{product.usage && <section><h2 className="font-semibold">Mode d’emploi</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{product.usage}</p></section>}</div>}
+            <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl border bg-muted/20 p-4 text-sm text-muted-foreground"><span className="flex items-center gap-2"><Truck className="size-4 text-primary" /> {t("product.delivery")}</span><span className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" /> {t("product.cod")}</span></div>
+            {(product.ingredients || product.usage) && <div className="mt-8 space-y-5 border-t pt-6">{product.ingredients && <section><h2 className="font-semibold">{language === "ar" ? "المكونات" : "Ingrédients"}</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{product.ingredients}</p></section>}{product.usage && <section><h2 className="font-semibold">{language === "ar" ? "طريقة الاستخدام" : "Mode d’emploi"}</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{product.usage}</p></section>}</div>}
           </div>
         </div>
       </div>

@@ -7,6 +7,9 @@ import { AuthProvider } from "@/components/auth/auth-provider";
 import { Suspense } from "react";
 import { AttributionCapture } from "@/components/store/attribution-capture";
 import { MetaPixel } from "@/components/store/meta-pixel";
+import { LanguageProvider } from "@/components/store/language-provider";
+import { StorefrontSettingsProvider } from "@/components/store/storefront-settings-provider";
+import { FloatingContacts } from "@/components/store/floating-contacts";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -61,7 +64,12 @@ export default function RootLayout({
           enableSystem={false}
           disableTransitionOnChange
         >
-          <AuthProvider>{children}</AuthProvider>
+          <LanguageProvider>
+            <StorefrontSettingsProvider>
+              <AuthProvider>{children}</AuthProvider>
+              <FloatingContacts />
+            </StorefrontSettingsProvider>
+          </LanguageProvider>
           <Suspense fallback={null}><AttributionCapture /></Suspense>
           <Suspense fallback={null}><MetaPixel /></Suspense>
           <Toaster

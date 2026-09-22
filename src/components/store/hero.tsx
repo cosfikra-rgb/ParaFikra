@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { ArrowUpRight, ArrowDown, Truck, ShieldCheck, Phone, Pause, Play } from "lucide-react";
+import { useLanguage } from "@/components/store/language-provider";
+import { useStorefrontSettings } from "@/components/store/storefront-settings-provider";
 
 function CareSculpture() {
   return <svg className="care-sculpture" viewBox="0 0 660 660" fill="none" aria-hidden="true">
@@ -42,20 +44,22 @@ function CareSculpture() {
 
 export function Hero() {
   const [paused, setPaused] = useState(false);
+  const { t } = useLanguage();
+  const settings = useStorefrontSettings();
   return <>
     <section id="accueil" className={`pf-hero ${paused ? "motion-paused" : ""}`}>
       <div className="pf-hero-inner">
         <div className="pf-hero-copy">
-          <div className="pf-eyebrow"><span/> LA PARAPHARMACIE, AVEC ATTENTION</div>
-          <h1>Le bien-être.<br/>Une belle <span>habitude.<svg viewBox="0 0 460 30" fill="none" aria-hidden="true"><path d="M4 20C98 0 292 0 451 13M32 27C164 9 322 10 420 18" stroke="currentColor" strokeWidth="2" pathLength="1"/></svg></span></h1>
-          <p>Les essentiels qui font du bien à votre peau,<br className="hidden sm:block"/> à votre corps et à votre quotidien. Tout simplement.</p>
-          <div className="pf-hero-actions"><a className="pf-button" href="#boutique">Trouver mes essentiels <ArrowUpRight size={19}/></a><a className="pf-text-link" href="#philosophie">L’esprit ParaFikra</a></div>
-          <div className="pf-hero-note"><span lang="ar" dir="rtl">العناية تبدأ بفكرة</span><span>Une idée. Beaucoup d’attention.</span></div>
+          <div className="pf-eyebrow"><span/> {t("hero.eyebrow")}</div>
+          <h1>{t("hero.title1")}<br/><span>{t("hero.title2")}<svg viewBox="0 0 460 30" fill="none" aria-hidden="true"><path d="M4 20C98 0 292 0 451 13M32 27C164 9 322 10 420 18" stroke="currentColor" strokeWidth="2" pathLength="1"/></svg></span></h1>
+          <p>{t("hero.body")}</p>
+          <div className="pf-hero-actions"><a className="pf-button" href="#boutique">{t("hero.cta")} <ArrowUpRight size={19}/></a><a className="pf-text-link" href="#philosophie">{t("hero.spirit")}</a></div>
+          <div className="pf-hero-note"><span lang="ar" dir="rtl">العناية تبدأ بفكرة</span><span>{t("hero.note")}</span></div>
         </div>
         <div className="pf-art"><span className="pf-art-index">01 / LE RITUEL QUOTIDIEN</span><CareSculpture/><div className="pf-art-bottom"><span>ILLUSTRATION DE NOTRE UNIVERS</span><button onClick={()=>setPaused(!paused)} aria-label={paused ? "Reprendre les animations" : "Mettre les animations en pause"}>{paused ? <Play size={13}/> : <Pause size={13}/>}</button></div></div>
       </div>
-      <a href="#boutique" className="pf-scroll"><ArrowDown size={15}/> UN PEU DE TEMPS POUR VOUS</a>
+      <a href="#boutique" className="pf-scroll"><ArrowDown size={15}/> {t("hero.scroll")}</a>
     </section>
-    <div className="pf-service-strip"><div><Truck/><span>Livraison disponible<strong>Jusqu’à votre porte</strong></span></div><div><ShieldCheck/><span>Paiement à la livraison<strong>En toute simplicité</strong></span></div><a href="tel:044354435"><Phone/><span>À votre écoute<strong>044 35 44 35</strong></span></a><div className="pf-arabic" dir="rtl" lang="ar">فكرة صغيرة، عناية كبيرة.</div></div>
+    <div className="pf-service-strip"><div><Truck/><span>{t("service.delivery")}<strong>{t("service.door")}</strong></span></div><div><ShieldCheck/><span>{t("service.cod")}<strong>{t("service.simple")}</strong></span></div><a href={`tel:${settings.phone}`}><Phone/><span>{t("service.listen")}<strong>{settings.phone}</strong></span></a><div className="pf-arabic" dir="rtl" lang="ar">فكرة صغيرة، عناية كبيرة.</div></div>
   </>;
 }

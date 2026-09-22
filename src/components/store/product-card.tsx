@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
+import { useLanguage } from "@/components/store/language-provider";
 
 interface ProductCardProps {
   product: Product;
@@ -21,6 +22,7 @@ interface ProductCardProps {
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const add = useCart((s) => s.add);
   const router = useRouter();
+  const { t } = useLanguage();
 
   const image = product.images?.[0]?.url ?? "/products/cream-1.jpg";
   const stock = product.inventory?.quantity ?? 0;
@@ -44,7 +46,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       return;
     }
     if (outOfStock) {
-      toast.error("Produit en rupture de stock");
+      toast.error(t("product.out"));
       return;
     }
     add({
@@ -60,7 +62,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       sizeName: defaultSize?.name,
       maxStock: stock,
     });
-    toast.success("Ajouté au panier");
+    toast.success(t("product.added"));
   };
 
   return (
@@ -92,7 +94,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         {outOfStock && (
           <div className="absolute inset-0 grid place-items-center bg-background/70">
             <span className="rounded-full border border-dz-red/30 bg-background px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-dz-red">
-              Rupture
+              {t("product.out")}
             </span>
           </div>
         )}
@@ -125,7 +127,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
               "relative z-20 size-8 shrink-0 rounded-full text-primary hover:bg-primary hover:text-primary-foreground",
               outOfStock && "pointer-events-none opacity-30",
             )}
-            aria-label="Ajouter au panier"
+            aria-label={t("product.add")}
           >
             <Plus className="size-4" />
           </Button>

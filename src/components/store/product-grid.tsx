@@ -15,15 +15,9 @@ import {
 import { useUI } from "@/lib/store/ui";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { useLanguage } from "@/components/store/language-provider";
 
 type SortKey = "popular" | "price-asc" | "price-desc" | "newest";
-
-const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: "popular", label: "Pertinence" },
-  { value: "price-asc", label: "Prix croissant" },
-  { value: "price-desc", label: "Prix décroissant" },
-  { value: "newest", label: "Nouveautés" },
-];
 
 interface ProductGridProps {
   initialProducts: Product[];
@@ -41,6 +35,13 @@ interface Facets {
 const EMPTY_FACETS: Facets = { priceMin: 0, priceMax: 0 };
 
 export function ProductGrid({ initialProducts, categories, initialCategory }: ProductGridProps) {
+  const { t } = useLanguage();
+  const sortOptions: { value: SortKey; label: string }[] = [
+    { value: "popular", label: t("sort.popular") },
+    { value: "price-asc", label: t("sort.priceAsc") },
+    { value: "price-desc", label: t("sort.priceDesc") },
+    { value: "newest", label: t("sort.newest") },
+  ];
   const {
     activeCategory,
     setActiveCategory,
@@ -110,7 +111,7 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
   return (
     <section id="boutique" className="scroll-mt-20 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="pf-catalog-heading"><div><span className="pf-eyebrow">LA SÉLECTION PARAFIKRA</span><h2>À chaque jour, <em>son essentiel.</em></h2></div><p>Vos soins préférés.<br/>Votre nouvelle routine.</p></div>
+        <div className="pf-catalog-heading"><div><span className="pf-eyebrow">{t("catalog.eyebrow")}</span><h2>{t("catalog.title")}</h2></div><p>{t("catalog.subtitle")}</p></div>
         {/* Filter row: category chips + sort */}
         <div className="flex items-center gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -123,7 +124,7 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
                   : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground",
               )}
             >
-              Tout
+              {t("catalog.all")}
             </Link>
             {categories.map((cat) => {
               const active = (initialCategory ?? activeCategory) === cat.slug;
@@ -151,7 +152,7 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
 
           <Button variant="outline" size="sm" onClick={() => setFiltersOpen((open) => !open)} className={cn("h-9 shrink-0 rounded-full", activeFilterCount > 0 && "border-primary bg-primary/10 text-primary")}>
             <Funnel className="size-3.5" />
-            Filtres{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+            {t("catalog.filters")}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
           </Button>
 
           <Select value={sort} onValueChange={(v) => { setSort(v as SortKey); setLimit(PAGE_SIZE); }}>
@@ -164,7 +165,7 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {SORT_OPTIONS.map((o) => (
+              {sortOptions.map((o) => (
                 <SelectItem key={o.value} value={o.value}>
                   {o.label}
                 </SelectItem>
@@ -176,18 +177,18 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
         {filtersOpen && (
           <div className="mt-4 rounded-2xl border border-border/60 bg-card/50 p-4 shadow-sm sm:p-5">
             <div className="flex items-center justify-between">
-              <div><h3 className="font-semibold">Affiner votre sélection</h3><p className="text-xs text-muted-foreground">Prix, disponibilité et promotions</p></div>
-              {activeFilterCount > 0 && <Button variant="ghost" size="sm" onClick={clearFilters}><X className="size-3.5" /> Tout effacer</Button>}
+              <div><h3 className="font-semibold">{t("catalog.refine")}</h3><p className="text-xs text-muted-foreground">{t("catalog.refineHint")}</p></div>
+              {activeFilterCount > 0 && <Button variant="ghost" size="sm" onClick={clearFilters}><X className="size-3.5" /> {t("catalog.clear")}</Button>}
             </div>
             <div className="mt-5 max-w-2xl">
-              <FilterGroup label="Prix (DA)">
+              <FilterGroup label={t("catalog.price")}>
                 <div className="flex items-center gap-2">
                   <input type="number" min={0} value={minPrice} onChange={(e) => { setMinPrice(e.target.value); setLimit(PAGE_SIZE); }} placeholder={facets.priceMin ? String(Math.floor(facets.priceMin)) : "Min"} className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm" />
                   <span className="text-muted-foreground">–</span>
                   <input type="number" min={0} value={maxPrice} onChange={(e) => { setMaxPrice(e.target.value); setLimit(PAGE_SIZE); }} placeholder={facets.priceMax ? String(Math.ceil(facets.priceMax)) : "Max"} className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm" />
                 </div>
-                <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={onSale} onChange={(e) => { setOnSale(e.target.checked); setLimit(PAGE_SIZE); }} className="size-4 accent-primary" /> Promotions uniquement</label>
-                <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={inStock} onChange={(e) => { setInStock(e.target.checked); setLimit(PAGE_SIZE); }} className="size-4 accent-primary" /> En stock uniquement</label>
+                <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={onSale} onChange={(e) => { setOnSale(e.target.checked); setLimit(PAGE_SIZE); }} className="size-4 accent-primary" /> {t("catalog.saleOnly")}</label>
+                <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={inStock} onChange={(e) => { setInStock(e.target.checked); setLimit(PAGE_SIZE); }} className="size-4 accent-primary" /> {t("catalog.stockOnly")}</label>
               </FilterGroup>
             </div>
           </div>
@@ -206,8 +207,8 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
         )}
 
         <div className="mt-5 flex items-center justify-between text-sm text-muted-foreground">
-          <span>{total} {total === 1 ? "produit" : "produits"}</span>
-          {loading && <span className="flex items-center gap-1.5"><Loader2 className="size-3.5 animate-spin" /> Mise à jour…</span>}
+          <span>{total} {total === 1 ? t("catalog.product") : t("catalog.products")}</span>
+          {loading && <span className="flex items-center gap-1.5"><Loader2 className="size-3.5 animate-spin" /> {t("catalog.updating")}</span>}
         </div>
 
         {/* Grid */}
@@ -215,7 +216,7 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
           <div className="mt-12 flex flex-col items-center justify-center gap-3 p-12 text-center">
             <PackageSearch className="size-10 text-muted-foreground/60" />
             <p className="font-display text-lg text-foreground">
-              Aucun produit trouvé
+              {t("catalog.empty")}
             </p>
             <Button
               variant="outline"
@@ -228,7 +229,7 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
                 clearFilters();
               }}
             >
-              Réinitialiser
+              {t("catalog.reset")}
             </Button>
           </div>
         ) : (
@@ -250,7 +251,7 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
               className="h-11 rounded-full border-white/15 bg-white/5 px-6 text-sm font-medium text-foreground hover:bg-white/10"
             >
               {loading && <Loader2 className="size-4 animate-spin" />}
-              Voir plus
+              {t("catalog.more")}
             </Button>
           </div>
         )}

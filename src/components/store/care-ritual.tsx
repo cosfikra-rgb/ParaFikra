@@ -1,10 +1,18 @@
+"use client";
+
+import { useLanguage } from "@/components/store/language-provider";
+
 /** A labelled care sequence; illustrations are decorative, never controls. */
 export function CareRitual() {
+  const { language } = useLanguage();
+  const copy = language === "ar"
+    ? { eyebrow: "العناية اليومية", title: "ثلاث خطوات. لحظة من أجلك.", clean: "التنظيف", cleanBody: "بداية لطيفة.", hydrate: "الترطيب", hydrateBody: "راحة كل يوم.", protect: "الحماية", protectBody: "الحماية من الشمس أساسية." }
+    : { eyebrow: "LE SOIN AU QUOTIDIEN", title: "Trois gestes. Un moment pour vous.", clean: "Nettoyer", cleanBody: "Un départ en douceur.", hydrate: "Hydrater", hydrateBody: "Le confort, chaque jour.", protect: "Protéger", protectBody: "Une place pour le solaire." };
   return (
     <div className="pf-ritual" aria-labelledby="ritual-title">
       <div className="pf-ritual-heading">
-        <span>LE SOIN AU QUOTIDIEN</span>
-        <h3 id="ritual-title">Trois gestes. Un moment pour vous.</h3>
+        <span>{copy.eyebrow}</span>
+        <h3 id="ritual-title">{copy.title}</h3>
       </div>
       <ol className="pf-ritual-steps">
         <li>
@@ -18,7 +26,7 @@ export function CareRitual() {
               <g className="pf-ritual-bubbles" stroke="#6f94c0"><circle cx="88" cy="52" r="5"/><circle cx="96" cy="38" r="3"/><circle cx="83" cy="26" r="2"/></g>
             </svg>
           </div>
-          <span className="pf-ritual-number">01</span><h4>Nettoyer</h4><p>Un départ en douceur.</p>
+          <span className="pf-ritual-number">01</span><h4>{copy.clean}</h4><p>{copy.cleanBody}</p>
         </li>
         <li>
           <div className="pf-ritual-picture">
@@ -31,7 +39,7 @@ export function CareRitual() {
               <path d="M53 52Q53 58 59 59" stroke="white" strokeWidth="2" strokeLinecap="round"/>
             </svg>
           </div>
-          <span className="pf-ritual-number">02</span><h4>Hydrater</h4><p>Le confort, chaque jour.</p>
+          <span className="pf-ritual-number">02</span><h4>{copy.hydrate}</h4><p>{copy.hydrateBody}</p>
         </li>
         <li>
           <div className="pf-ritual-picture">
@@ -45,7 +53,7 @@ export function CareRitual() {
               <g className="pf-ritual-sun" stroke="#6f94c0" strokeWidth="1.5" strokeLinecap="round"><circle cx="60" cy="31" r="9"/><path d="M60 14V10M60 48V52M43 31H39M77 31H81M48 19L45 16M72 43L75 46M72 19L75 16M48 43L45 46"/></g>
             </svg>
           </div>
-          <span className="pf-ritual-number">03</span><h4>Protéger</h4><p>Une place pour le solaire.</p>
+          <span className="pf-ritual-number">03</span><h4>{copy.protect}</h4><p>{copy.protectBody}</p>
         </li>
       </ol>
     </div>

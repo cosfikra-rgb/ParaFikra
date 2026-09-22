@@ -26,6 +26,7 @@ import { useUI } from "@/lib/store/ui";
 import { formatDA } from "@/lib/format";
 import { readAttribution } from "@/components/store/attribution-capture";
 import { createMetaEventId, trackMetaEvent } from "@/lib/meta/pixel";
+import { useLanguage } from "@/components/store/language-provider";
 import {
   Dialog,
   DialogContent,
@@ -81,10 +82,10 @@ interface FeesResponse {
 
 type Step = 1 | 2 | 3;
 
-const STEPS: { num: Step; label: string; icon: typeof User }[] = [
-  { num: 1, label: "Livraison", icon: MapPin },
-  { num: 2, label: "Paiement", icon: Banknote },
-  { num: 3, label: "Confirmation", icon: Check },
+const STEPS: { num: Step; icon: typeof User }[] = [
+  { num: 1, icon: MapPin },
+  { num: 2, icon: Banknote },
+  { num: 3, icon: Check },
 ];
 
 interface ShippingOffer {
@@ -95,6 +96,7 @@ interface ShippingOffer {
 }
 
 export function CheckoutDialog() {
+  const { t, language } = useLanguage();
   const open = useUI((s) => s.checkoutOpen);
   const setOpen = useUI((s) => s.setCheckoutOpen);
 
@@ -232,7 +234,7 @@ export function CheckoutDialog() {
 
   const goToStep2 = async () => {
     if (!step1Valid) {
-      toast.error("Veuillez remplir tous les champs obligatoires");
+      toast.error(t("checkout.required"));
       return;
     }
     setStep(2);
@@ -386,7 +388,7 @@ export function CheckoutDialog() {
                           : "text-muted-foreground",
                       )}
                     >
-                      {s.label}
+                      {s.num === 1 ? t("checkout.delivery") : s.num === 2 ? t("checkout.payment") : t("checkout.confirmation")}
                     </span>
                   </div>
                   {i < STEPS.length - 1 && (
@@ -410,16 +412,16 @@ export function CheckoutDialog() {
               <div className="flex flex-col gap-5">
                 <div>
                   <h2 className="font-display text-xl font-semibold text-foreground">
-                    Coordonnées de livraison
+                    {language === "ar" ? "معلومات التوصيل" : "Coordonnées de livraison"}
                   </h2>
                   <p className="text-sm text-muted-foreground">
-                    Renseignez vos informations pour livrer votre commande.
+                    {language === "ar" ? "أدخل معلوماتك لإيصال طلبك." : "Renseignez vos informations pour livrer votre commande."}
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field
-                    label="Nom complet"
+                    label={t("checkout.name")}
                     icon={User}
                     required
                   >
@@ -430,7 +432,7 @@ export function CheckoutDialog() {
                       className="h-11"
                     />
                   </Field>
-                  <Field label="Téléphone" icon={Phone} required>
+                  <Field label={t("checkout.phone")} icon={Phone} required>
                     <Input
                       value={customerPhone}
                       onChange={(e) => setCustomerPhone(e.target.value)}
@@ -439,10 +441,10 @@ export function CheckoutDialog() {
                       className="h-11"
                     />
                   </Field>
-                  <Field label="Wilaya" icon={MapPin} required>
+                  <Field label={t("checkout.wilaya")} icon={MapPin} required>
                     <Select value={wilaya} onValueChange={(v) => { setWilaya(v); setCommune(""); }}>
                       <SelectTrigger className="h-11 w-full">
-                        <SelectValue placeholder="Choisir une wilaya" />
+                        <SelectValue placeholder={t("checkout.wilaya")} />
                       </SelectTrigger>
                       <SelectContent>
                         {wilayas.map((w) => (
@@ -453,7 +455,7 @@ export function CheckoutDialog() {
                       </SelectContent>
                     </Select>
                   </Field>
-                  <Field label="Commune" required>
+                  <Field label={t("checkout.commune")} required>
                     <CommunePicker
                       communes={communes}
                       value={commune}
@@ -461,7 +463,7 @@ export function CheckoutDialog() {
                       disabled={!wilaya}
                     />
                   </Field>
-                  <Field label="Adresse (optionnelle)">
+                  <Field label={t("checkout.address")}>
                     <Input
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
@@ -471,7 +473,7 @@ export function CheckoutDialog() {
                   </Field>
                 </div>
 
-                <Field label="Notes de commande (optionnel)" icon={StickyNote}>
+                <Field label={t("checkout.notes")} icon={StickyNote}>
                   <Textarea
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
@@ -499,7 +501,7 @@ export function CheckoutDialog() {
                     onClick={() => setOpen(false)}
                     className="rounded-full"
                   >
-                    Continuer mes achats
+                    {t("product.back")}
                   </Button>
                   <Button
                     onClick={goToStep2}
@@ -507,7 +509,7 @@ export function CheckoutDialog() {
                     size="lg"
                     className="h-12 gap-2 rounded-full gradient-pharma text-white shadow-pharma hover:opacity-90"
                   >
-                    Continuer
+                    {t("checkout.continue")}
                     <ChevronRight className="size-4" />
                   </Button>
                 </div>
@@ -519,10 +521,10 @@ export function CheckoutDialog() {
               <div className="flex flex-col gap-5">
                 <div>
                   <h2 className="font-display text-xl font-semibold text-foreground">
-                    Mode de livraison & paiement
+                    {language === "ar" ? "طريقة التوصيل والدفع" : "Mode de livraison & paiement"}
                   </h2>
                   <p className="text-sm text-muted-foreground">
-                    Choisissez le mode de réception de votre commande.
+                    {language === "ar" ? "اختر طريقة استلام طلبك." : "Choisissez le mode de réception de votre commande."}
                   </p>
                 </div>
 
@@ -578,14 +580,14 @@ export function CheckoutDialog() {
                       <div className="mt-3 grid grid-cols-2 gap-2">
                         <DeliveryModeOption
                           mode="home"
-                          label="À domicile"
+                          label={language === "ar" ? "إلى المنزل" : "À domicile"}
                           price={freeShipping ? 0 : modeHome}
                           selected={deliveryMode === "home"}
                           onSelect={() => setDeliveryMode("home")}
                         />
                         <DeliveryModeOption
                           mode="stopdesk"
-                          label="Stop desk"
+                          label={language === "ar" ? "مكتب التوصيل" : "Stop desk"}
                           price={freeShipping ? 0 : modeStopdesk}
                           selected={deliveryMode === "stopdesk"}
                           onSelect={() => setDeliveryMode("stopdesk")}
@@ -608,16 +610,16 @@ export function CheckoutDialog() {
                 {/* Payment method */}
                 <div className="rounded-2xl border border-border/70 p-4">
                   <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    Paiement
+                    {t("checkout.payment")}
                   </p>
                   <div className="flex items-center gap-3 rounded-xl border-2 border-primary bg-primary/5 p-3">
                     <Banknote className="size-5 text-primary" />
                     <div className="flex-1">
                       <p className="text-sm font-medium text-foreground">
-                        Paiement à la livraison (COD)
+                        {t("checkout.cod")}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        Payez en espèces au livreur à la réception
+                        {t("checkout.codHint")}
                       </p>
                     </div>
                     <Check className="size-5 text-primary" />
@@ -644,7 +646,7 @@ export function CheckoutDialog() {
                     className="rounded-full"
                   >
                     <ChevronLeft className="size-4" />
-                    Retour
+                    {t("checkout.back")}
                   </Button>
                   <Button
                     onClick={submitOrder}
@@ -657,7 +659,7 @@ export function CheckoutDialog() {
                     ) : (
                       <ShieldCheck className="size-4" />
                     )}
-                    {submitting ? "Traitement…" : `Commander · ${formatDA(total)}`}
+                    {submitting ? (language === "ar" ? "جارٍ المعالجة…" : "Traitement…") : `${t("checkout.order")} · ${formatDA(total)}`}
                   </Button>
                 </div>
               </div>
@@ -671,11 +673,10 @@ export function CheckoutDialog() {
                 </div>
                 <div>
                   <h2 className="font-display text-2xl font-semibold text-foreground sm:text-3xl">
-                    Merci pour votre commande !
+                    {t("checkout.thanks")}
                   </h2>
                   <p className="mt-2 max-w-md text-sm text-muted-foreground">
-                    Votre commande a bien été enregistrée. Notre équipe vous
-                    contactera sous peu pour confirmer la livraison.
+                    {t("checkout.thanksBody")}
                   </p>
                 </div>
 
@@ -730,7 +731,7 @@ export function CheckoutDialog() {
                   className="mt-2 h-12 gap-2 rounded-full gradient-pharma text-white shadow-pharma hover:opacity-90"
                 >
                   <Home className="size-4" />
-                  Retour à la boutique
+                  {t("product.back")}
                 </Button>
               </div>
             )}
@@ -886,10 +887,11 @@ function OrderSummary({
   shippingCost: number | null;
   total: number | null;
 }) {
+  const { t } = useLanguage();
   return (
     <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
       <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        Récapitulatif
+        {t("checkout.summary")}
       </p>
       <ScrollArea className={cn(items.length > 3 ? "max-h-40" : "")}>
         <ul className="space-y-2">
@@ -934,7 +936,7 @@ function OrderSummary({
         <Input
           value={coupon}
           onChange={(e) => setCoupon(e.target.value.toUpperCase())}
-          placeholder="Code promo"
+          placeholder={t("checkout.coupon")}
           disabled={couponApplied}
           className="h-9 rounded-lg text-sm uppercase"
         />
@@ -952,7 +954,7 @@ function OrderSummary({
           ) : couponChecking ? (
             "Vérification…"
           ) : (
-            "Appliquer"
+            t("checkout.apply")
           )}
         </Button>
       </div>

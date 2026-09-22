@@ -372,3 +372,57 @@ model ShippingOffer {
 
   @@index([active])
 }
+
+// Public contact links configured by the administrator.
+model StorefrontSetting {
+  id              String   @id
+  phone           String   @default("044354435")
+  whatsappNumber  String?
+  instagramUrl    String?
+  facebookUrl     String?
+  affiliateEmail  String?
+  updatedAt       DateTime @updatedAt
+}
+
+// Gmail SMTP configuration. The app password is never returned by an API.
+model MailerConfig {
+  id            String   @id
+  gmailAddress  String
+  appPassword   String
+  senderName    String   @default("ParaFikra")
+  isActive      Boolean  @default(true)
+  lastCheck     DateTime?
+  lastError     String?
+  updatedAt     DateTime @updatedAt
+}
+
+model Affiliate {
+  id            String              @id @default(cuid())
+  email         String              @unique
+  name          String?
+  status        String              @default("pending") // pending | active | inactive
+  notes         String?
+  lastEmailedAt DateTime?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  emails        AffiliateEmailLog[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model AffiliateEmailLog {
+  id          String     @id @default(cuid())
+  affiliateId String?
+  affiliate   Affiliate? @relation(fields: [affiliateId], references: [id], onDelete: SetNull)
+  recipient   String
+  subject     String
+  body        String
+  status      String     @default("sent") // sent | failed
+  error       String?
+  sentById    String?
+  createdAt   DateTime   @default(now())
+
+  @@index([affiliateId])
+  @@index([createdAt])
+}

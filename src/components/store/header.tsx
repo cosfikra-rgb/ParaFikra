@@ -7,6 +7,8 @@ import { useCart } from "@/lib/store/cart";
 import { useUI } from "@/lib/store/ui";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { useAuth } from "@/components/auth/auth-provider";
+import { useLanguage } from "@/components/store/language-provider";
+import { useStorefrontSettings } from "@/components/store/storefront-settings-provider";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,13 +26,15 @@ export function Header() {
   const query=useUI(s=>s.searchQuery);
   const setQuery=useUI(s=>s.setSearchQuery);
   const { profile, signOut } = useAuth();
+  const { language, toggleLanguage, t } = useLanguage();
+  const settings = useStorefrontSettings();
   const workspace = profile?.role === "confirmateur" ? "/confirmation" : "/admin";
  return <>
-  <div className="pf-announcement"><span>Un peu de soin, beaucoup de bien-être.</span><a href="tel:044354435">Besoin d’un conseil ? 044 35 44 35 <ArrowUpRight size={12}/></a></div>
+  <div className="pf-announcement"><span>{t("announcement.text")}</span><a href={`tel:${settings.phone}`}>{t("announcement.help")} {settings.phone} <ArrowUpRight size={12}/></a></div>
   <header className="pf-header"><div className="pf-header-inner">
    <Link href="/#accueil" aria-label="ParaFikra — Accueil"><Image src="/logo.svg" width={157} height={55} alt="ParaFikra — بارافيکرا" priority/></Link>
-   <nav className={menu ? "pf-nav is-open" : "pf-nav"} aria-label="Navigation principale">{[["La boutique","#boutique"],["Notre philosophie","#philosophie"],["Contact","#contact"]].map(([label,href])=><a key={href} href={href} onClick={()=>setMenu(false)}>{label}</a>)}<form className="pf-mobile-search" onSubmit={e=>{e.preventDefault();setMenu(false);document.getElementById("boutique")?.scrollIntoView({behavior:"smooth"});}}><input aria-label="Rechercher dans la boutique" placeholder="Rechercher un essentiel…" value={query} onChange={e=>setQuery(e.target.value)}/><button aria-label="Lancer la recherche"><Search size={18}/></button></form></nav>
-    <div className="pf-header-actions"><label className="pf-search"><Search size={16}/><input aria-label="Rechercher un produit" placeholder="Votre prochain essentiel…" value={query} onChange={e=>{setQuery(e.target.value);document.getElementById("boutique")?.scrollIntoView({behavior:"smooth"});}}/></label><button className="pf-cart" onClick={open} aria-label={`Ouvrir le panier, ${mounted ? count : 0} articles`}><ShoppingBag size={19}/><span>{mounted ? count : 0}</span></button>{mounted && (profile ? (
+   <nav className={menu ? "pf-nav is-open" : "pf-nav"} aria-label="Navigation principale">{[[t("nav.shop"),"/#boutique"],[t("nav.philosophy"),"/#philosophie"],[t("nav.contact"),"/#contact"]].map(([label,href])=><a key={href} href={href} onClick={()=>setMenu(false)}>{label}</a>)}<form className="pf-mobile-search" onSubmit={e=>{e.preventDefault();setMenu(false);document.getElementById("boutique")?.scrollIntoView({behavior:"smooth"});}}><input aria-label={t("nav.search")} placeholder={t("nav.search")} value={query} onChange={e=>setQuery(e.target.value)}/><button aria-label={t("nav.search")}><Search size={18}/></button></form></nav>
+    <div className="pf-header-actions"><button type="button" className="pf-language-toggle" onClick={toggleLanguage} aria-label={language === "fr" ? "Passer en arabe" : "التبديل إلى الفرنسية"}>{t("language.switch")}</button><label className="pf-search"><Search size={16}/><input aria-label={t("nav.searchProduct")} placeholder={t("nav.searchProduct")} value={query} onChange={e=>{setQuery(e.target.value);document.getElementById("boutique")?.scrollIntoView({behavior:"smooth"});}}/></label><button className="pf-cart" onClick={open} aria-label={`${t("cart.title")}, ${mounted ? count : 0}`}><ShoppingBag size={19}/><span>{mounted ? count : 0}</span></button>{mounted && (profile ? (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button className="pf-account" aria-label={`Compte ${profile.name}`}>
@@ -44,11 +48,11 @@ export function Header() {
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
-            <Link href={workspace}><LayoutDashboard size={15}/> Mon espace de travail</Link>
+            <Link href={workspace}><LayoutDashboard size={15}/> {t("nav.workspace")}</Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={signOut} className="text-dz-red focus:text-dz-red">
-            <LogOut size={15}/> Déconnexion
+            <LogOut size={15}/> {t("nav.logout")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

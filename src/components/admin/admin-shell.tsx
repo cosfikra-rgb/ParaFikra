@@ -16,6 +16,7 @@ import { MetaAdsView } from "./views/meta-ads-view";
 import { PromosView } from "./views/promos-view";
 import { TeamView } from "./views/team-view";
 import { SettingsView } from "./views/settings-view";
+import { AffiliatesView } from "./views/affiliates-view";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
 const VIEWS: Record<string, React.ComponentType> = {
@@ -26,6 +27,7 @@ const VIEWS: Record<string, React.ComponentType> = {
   delivery: DeliveryView,
   meta: MetaAdsView,
   promos: PromosView,
+  affiliates: AffiliatesView,
   team: TeamView,
   settings: SettingsView,
 };
@@ -38,8 +40,9 @@ const VIEW_TITLES: Record<string, { title: string; subtitle: string }> = {
   delivery: { title: "Livraison", subtitle: "Transporteurs Yalidine & ZR Express" },
   meta: { title: "Meta Ads", subtitle: "Performance publicitaire & CAPI" },
   promos: { title: "Promos", subtitle: "Livraison offerte & codes promo" },
+  affiliates: { title: "Affiliés", subtitle: "Inscriptions, statuts & campagnes email" },
   team: { title: "Équipe", subtitle: "Comptes confirmateurs de commandes & admins" },
-  settings: { title: "Paramètres", subtitle: "Profil, Meta & clés API transporteurs" },
+  settings: { title: "Paramètres", subtitle: "Profil, boutique, Gmail, Meta & transporteurs" },
 };
 
 export function AdminShell() {

@@ -21,6 +21,8 @@ import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { CarrierInfo } from "@/lib/types";
 import { api } from "@/components/admin/lib";
+import { StorefrontSettingsCard } from "@/components/admin/views/storefront-settings-card";
+import { MailerSettingsCard } from "@/components/admin/views/mailer-settings-card";
 
 interface MetaStatus {
   meta: {
@@ -468,6 +470,8 @@ export function SettingsView() {
           </form>
         </CardContent>
       </Card>
+      <StorefrontSettingsCard />
+      <MailerSettingsCard />
     </div>
   );
 }

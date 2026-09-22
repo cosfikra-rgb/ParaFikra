@@ -6,6 +6,7 @@ import type { Category } from "@/lib/types";
 import { ScrollReveal } from "@/components/pharma/scroll-reveal";
 import { useUI } from "@/lib/store/ui";
 import { useRouter } from "next/navigation";
+import { useLanguage } from "@/components/store/language-provider";
 
 interface CategoriesSectionProps {
   categories: Category[];
@@ -14,6 +15,7 @@ interface CategoriesSectionProps {
 export function CategoriesSection({ categories }: CategoriesSectionProps) {
   const { activeCategory, setActiveCategory } = useUI();
   const router = useRouter();
+  const { t } = useLanguage();
 
   const selectCategory = (slug: string) => {
     setActiveCategory(activeCategory === slug ? null : slug);
@@ -27,19 +29,19 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
           <ScrollReveal y={28} className="max-w-2xl">
             <span className="mb-3 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-primary">
               <span className="h-px w-8 bg-primary" />
-              Catalogue
+              {t("categories.eyebrow")}
             </span>
             <h2 className="font-display text-[clamp(2rem,4.5vw,3.4rem)] font-semibold leading-[1.05] tracking-tight text-foreground">
-              Explorez par catégorie
+              {t("categories.title")}
             </h2>
             <p className="mt-4 text-pretty text-base text-muted-foreground">
-              Du dermocosmétique aux compléments alimentaires.
+              {t("categories.body")}
             </p>
           </ScrollReveal>
 
           <ScrollReveal y={20} delay={0.1} className="hidden sm:block">
             <span className="text-sm text-muted-foreground">
-              {categories.length} catégories
+              {categories.length} {categories.length === 1 ? t("categories.singular") : t("categories.plural")}
             </span>
           </ScrollReveal>
         </div>
@@ -86,7 +88,7 @@ export function CategoriesSection({ categories }: CategoriesSectionProps) {
                   {/* Top row: count + arrow */}
                   <div className="absolute inset-x-0 top-0 flex items-center justify-between p-3.5">
                     <span className="rounded-full bg-black/30 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white/90 backdrop-blur-sm">
-                      {count} {count > 1 ? "produits" : "produit"}
+                      {count} {count > 1 ? t("catalog.products") : t("catalog.product")}
                     </span>
                     <span className="grid size-8 place-items-center rounded-full bg-white/15 text-white backdrop-blur-sm transition-all duration-300 group-hover:bg-white group-hover:text-[oklch(0.16_0.015_160)]">
                       <ArrowUpRight className="size-4" />

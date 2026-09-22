@@ -25,8 +25,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useLanguage } from "@/components/store/language-provider";
 
 export function CartDrawer() {
+  const { t } = useLanguage();
   const items = useCart((s) => s.items);
   const isOpen = useCart((s) => s.isOpen);
   const close = useCart((s) => s.close);
@@ -76,7 +78,7 @@ export function CartDrawer() {
         <SheetHeader className="border-b border-border/60 p-5">
           <SheetTitle className="flex items-center gap-2 font-display text-lg">
             <ShoppingBag className="size-5 text-primary" />
-            Mon panier
+            {t("cart.title")}
             {mounted && items.length > 0 && (
               <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
                 {items.reduce((n, i) => n + i.quantity, 0)}
@@ -84,7 +86,7 @@ export function CartDrawer() {
             )}
           </SheetTitle>
           <SheetDescription className="sr-only">
-            Articles dans votre panier, prêts à être commandés.
+            {t("cart.description")}
           </SheetDescription>
         </SheetHeader>
 
@@ -103,7 +105,7 @@ export function CartDrawer() {
                   </>
                 ) : (
                   <span className="text-primary">
-                    Livraison offerte débloquée ! 🎉
+                    {t("cart.freeUnlocked")} 🎉
                   </span>
                 )}
               </span>
@@ -128,11 +130,10 @@ export function CartDrawer() {
             </div>
             <div>
               <p className="font-display text-lg text-foreground">
-                Votre panier est vide
+                {t("cart.empty")}
               </p>
               <p className="mt-1 max-w-xs text-sm text-muted-foreground">
-                Parcourez la boutique et ajoutez vos produits parapharmaceutiques
-                préférés.
+                {t("cart.emptyBody")}
               </p>
             </div>
             <Button
@@ -143,7 +144,7 @@ export function CartDrawer() {
               }}
               className="mt-2 h-11 gap-2 rounded-full gradient-pharma px-6 text-white hover:opacity-90"
             >
-              Découvrir la boutique
+              {t("cart.discover")}
               <ArrowRight className="size-4" />
             </Button>
           </div>
@@ -177,7 +178,7 @@ export function CartDrawer() {
                         <Trash2 className="size-4" />
                       </button>
                     </div>
-                    {item.brandName && <span className="text-xs text-muted-foreground">Marque : {item.brandName}</span>}
+                    {item.brandName && <span className="text-xs text-muted-foreground">{t("product.brand")} : {item.brandName}</span>}
                     {item.colorName && (
                       <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                         <span
@@ -187,7 +188,7 @@ export function CartDrawer() {
                         {item.colorName}
                       </div>
                     )}
-                    {item.sizeName && <span className="text-xs text-muted-foreground">Taille : {item.sizeName}</span>}
+                    {item.sizeName && <span className="text-xs text-muted-foreground">{t("product.size")} : {item.sizeName}</span>}
                     {item.customVariants && Object.entries(item.customVariants).map(([group, option]) => <span key={group} className="text-xs text-muted-foreground">{group} : {option}</span>)}
                     <div className="mt-auto flex items-center justify-between pt-1">
                       <div className="flex items-center gap-0.5 rounded-full border border-border/70 p-0.5">
@@ -230,13 +231,13 @@ export function CartDrawer() {
         {mounted && items.length > 0 && (
           <div className="border-t border-border/60 p-5">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Sous-total</span>
+              <span className="text-muted-foreground">{t("cart.subtotal")}</span>
               <span className="font-display text-xl font-semibold text-foreground">
                 {formatDA(subtotal)}
               </span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              Livraison calculée à l&apos;étape suivante
+              {t("cart.shippingLater")}
             </p>
 
             <Button
@@ -244,7 +245,7 @@ export function CartDrawer() {
               size="lg"
               className="mt-4 h-12 w-full gap-2 rounded-full gradient-pharma text-white shadow-pharma hover:opacity-90"
             >
-              Passer commande
+              {t("cart.checkout")}
               <ArrowRight className="size-4" />
             </Button>
 
@@ -253,7 +254,7 @@ export function CartDrawer() {
                 <Truck className="size-3 text-primary" /> 58 wilayas
               </span>
               <span className="inline-flex items-center gap-1">
-                <ShieldCheck className="size-3 text-primary" /> Paiement à la livraison
+                <ShieldCheck className="size-3 text-primary" /> {t("product.cod")}
               </span>
             </div>
           </div>

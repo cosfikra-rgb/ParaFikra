@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import type { Category, Product } from "@/lib/types";
 import { Header } from "@/components/store/header";
 import { Footer } from "@/components/store/footer";
+import { TranslatedText } from "@/components/store/language-provider";
 import { ProductGrid } from "@/components/store/product-grid";
 import { CartDrawer } from "@/components/store/cart-drawer";
 import { CheckoutDialog } from "@/components/store/checkout-dialog";
@@ -27,5 +28,5 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   if (!category) notFound();
   const safeCategories = JSON.parse(JSON.stringify(categories)) as Category[];
   const safeProducts = JSON.parse(JSON.stringify(products)) as Product[];
-  return <div className="flex min-h-screen flex-col bg-background"><Header /><MetaCategoryView id={category.id} name={category.name} productIds={safeProducts.map((product) => product.id)} /><div className="mx-auto w-full max-w-7xl px-4 pt-12 sm:px-6"><p className="text-xs font-semibold uppercase tracking-[.2em] text-primary">Catégorie</p><h1 className="mt-2 font-display text-4xl font-semibold sm:text-5xl">{category.name}</h1>{category.description && <p className="mt-3 max-w-2xl text-muted-foreground">{category.description}</p>}</div><ProductGrid initialProducts={safeProducts} categories={safeCategories} initialCategory={slug} /><Footer /><CartDrawer /><CheckoutDialog /></div>;
+  return <div className="flex min-h-screen flex-col bg-background"><Header /><MetaCategoryView id={category.id} name={category.name} productIds={safeProducts.map((product) => product.id)} /><div className="mx-auto w-full max-w-7xl px-4 pt-12 sm:px-6"><p className="text-xs font-semibold uppercase tracking-[.2em] text-primary"><TranslatedText translationKey="category.label" /></p><h1 className="mt-2 font-display text-4xl font-semibold sm:text-5xl">{category.name}</h1>{category.description && <p className="mt-3 max-w-2xl text-muted-foreground">{category.description}</p>}</div><ProductGrid initialProducts={safeProducts} categories={safeCategories} initialCategory={slug} /><Footer /><CartDrawer /><CheckoutDialog /></div>;
 }
