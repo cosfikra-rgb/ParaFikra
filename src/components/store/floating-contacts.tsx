@@ -40,7 +40,6 @@ export function FloatingContacts() {
       {settings.whatsappNumber && (
         <a href={whatsappHref(settings.whatsappNumber)} target="_blank" rel="noreferrer" className="pf-whatsapp" aria-label={`WhatsApp ${settings.whatsappNumber}`}>
           <WhatsAppIcon />
-          <span>{settings.whatsappNumber}</span>
         </a>
       )}
     </aside>
