@@ -18,6 +18,8 @@ import { TeamView } from "./views/team-view";
 import { SettingsView } from "./views/settings-view";
 import { AffiliatesView } from "./views/affiliates-view";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { toast } from "sonner";
+import type { AdminView } from "@/lib/store/admin-ui";
 
 const VIEWS: Record<string, React.ComponentType> = {
   dashboard: DashboardView,
@@ -45,11 +47,22 @@ const VIEW_TITLES: Record<string, { title: string; subtitle: string }> = {
   settings: { title: "Paramètres", subtitle: "Profil, boutique, Gmail, Meta & transporteurs" },
 };
 
-export function AdminShell() {
-  const { view, refresh, setProductFormOpen } = useAdminUI();
+export function AdminShell({ initialView, gmailResult }: { initialView?: AdminView; gmailResult?: string }) {
+  const { view, refresh, setProductFormOpen, setView } = useAdminUI();
   const reduceMotion = useReducedMotion();
   const Current = VIEWS[view] ?? DashboardView;
   const meta = VIEW_TITLES[view] ?? VIEW_TITLES.dashboard;
+
+  React.useEffect(() => {
+    if (initialView) setView(initialView);
+    if (gmailResult === "connected") toast.success("Compte Google connecté avec succès");
+    if (gmailResult === "cancelled") toast.info("Connexion Google annulée");
+    if (gmailResult && !["connected", "cancelled"].includes(gmailResult)) {
+      toast.error("Connexion Google impossible", {
+        description: "Vérifiez l’autorisation OAuth puis réessayez.",
+      });
+    }
+  }, [gmailResult, initialView, setView]);
 
   return (
     <div className="pf-admin flex min-h-screen w-full bg-background text-foreground">

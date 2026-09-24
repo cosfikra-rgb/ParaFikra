@@ -7,9 +7,10 @@ export const metadata = {
   description: "Tableau de bord d'administration ParaFikra",
 };
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ view?: string; gmail?: string }> }) {
   const session = await getStaffSession();
   if (!session) redirect("/login?next=/admin");
   if (session.role !== "admin") redirect("/confirmation");
-  return <AdminShell />;
+  const params = await searchParams;
+  return <AdminShell initialView={params.view === "settings" ? "settings" : undefined} gmailResult={params.gmail} />;
 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/roles";
-import { createGmailTransport, emailHtml } from "@/lib/mailer";
+import { createGmailSender, emailHtml } from "@/lib/mailer";
 
 export async function POST(req: NextRequest) {
   const { error, status, session } = await requireStaff(["admin"]);
@@ -19,16 +19,22 @@ export async function POST(req: NextRequest) {
     db.mailerConfig.findUnique({ where: { id: "main" } }),
     db.affiliate.findMany({ where: { id: { in: affiliateIds } } }),
   ]);
-  if (!config?.isActive) {
-    return NextResponse.json({ error: "Configurez d’abord un compte Gmail actif" }, { status: 409 });
+  if (!config?.isActive || !config.googleRefreshToken) {
+    return NextResponse.json({ error: "Connectez d’abord un compte Google actif" }, { status: 409 });
   }
-  const transport = createGmailTransport(config);
+  let sendEmail: Awaited<ReturnType<typeof createGmailSender>>;
+  try {
+    sendEmail = await createGmailSender(config);
+  } catch (caught) {
+    const reason = caught instanceof Error ? caught.message : "Connexion Google expirée";
+    await db.mailerConfig.update({ where: { id: "main" }, data: { isActive: false, lastError: reason } });
+    return NextResponse.json({ error: reason }, { status: 422 });
+  }
   let sent = 0;
   const failures: string[] = [];
   for (const affiliate of affiliates) {
     try {
-      await transport.sendMail({
-        from: { name: config.senderName, address: config.gmailAddress },
+      await sendEmail({
         to: affiliate.email,
         subject,
         text: message,

@@ -386,14 +386,18 @@ model StorefrontSetting {
 
 // Gmail SMTP configuration. The app password is never returned by an API.
 model MailerConfig {
-  id            String   @id
-  gmailAddress  String
-  appPassword   String
-  senderName    String   @default("ParaFikra")
-  isActive      Boolean  @default(true)
-  lastCheck     DateTime?
-  lastError     String?
-  updatedAt     DateTime @updatedAt
+  id                 String   @id
+  gmailAddress       String
+  appPassword        String
+  senderName         String   @default("ParaFikra")
+  googleClientId     String?
+  googleClientSecret String?
+  googleRefreshToken String?
+  googleRedirectUri  String?
+  isActive           Boolean  @default(true)
+  lastCheck          DateTime?
+  lastError          String?
+  updatedAt          DateTime @updatedAt
 }
 
 model Affiliate {
