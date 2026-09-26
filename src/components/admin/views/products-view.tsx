@@ -232,7 +232,7 @@ export function ProductsView() {
               variant="ghost"
               size="icon"
               className="size-8 text-muted-foreground hover:text-foreground"
-              onClick={() => row.original.importKey ? useAdminUI.getState().setView("catalog") : openProductEdit(row.original.id)}
+              onClick={() => row.original.importKey ? useAdminUI.getState().openLotProductEdit(row.original.id) : openProductEdit(row.original.id)}
               title="Modifier"
             >
               <Pencil className="size-4" />

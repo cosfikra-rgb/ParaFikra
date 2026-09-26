@@ -34,7 +34,7 @@ export async function PUT(
   const { error, status } = await requireStaff(["admin"]);
   if (error) return NextResponse.json({ error }, { status });
   const existing = await db.product.findUnique({ where: { id }, select: { importKey: true } });
-  if (existing?.importKey) return NextResponse.json({ error: "Modifiez ce produit dans Révision des lots." }, { status: 409 });
+  if (existing?.importKey) return NextResponse.json({ error: "Modifiez ce produit via Produits → Modifier." }, { status: 409 });
   const body = await req.json();
 
   const {
@@ -179,7 +179,7 @@ export async function DELETE(
   const { error: delError, status: delStatus } = await requireStaff(["admin"]);
   if (delError) return NextResponse.json({ error: delError }, { status: delStatus });
   const product = await db.product.findUnique({ where: { id }, select: { importKey: true } });
-  if (product?.importKey) return NextResponse.json({ error: "Archivez ce produit dans Révision des lots pour conserver ses sources." }, { status: 409 });
+  if (product?.importKey) return NextResponse.json({ error: "Archivez ce produit via Produits → Modifier pour conserver ses sources." }, { status: 409 });
   await db.product.delete({ where: { id } });
   return NextResponse.json({ ok: true });
 }

@@ -6,7 +6,6 @@ export type AdminView =
   | "dashboard"
   | "inventory"
   | "products"
-  | "catalog"
   | "orders"
   | "delivery"
   | "meta"
@@ -34,6 +33,10 @@ interface AdminUIState {
   openProductEdit: (id: string) => void;
   closeProductEdit: () => void;
 
+  selectedLotProductId: string | null;
+  openLotProductEdit: (id: string) => void;
+  closeLotProductEdit: () => void;
+
   /** Product form open (create or edit) */
   productFormOpen: boolean;
   setProductFormOpen: (open: boolean) => void;
@@ -59,6 +62,10 @@ export const useAdminUI = create<AdminUIState>((set) => ({
     set({ selectedProductId: id, productFormOpen: true }),
   closeProductEdit: () =>
     set({ selectedProductId: null, productFormOpen: false }),
+
+  selectedLotProductId: null,
+  openLotProductEdit: (id) => set({ selectedLotProductId: id }),
+  closeLotProductEdit: () => set({ selectedLotProductId: null }),
 
   productFormOpen: false,
   setProductFormOpen: (productFormOpen) =>

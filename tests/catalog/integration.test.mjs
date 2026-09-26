@@ -86,10 +86,9 @@ test('simultaneous buyers cannot oversell the same lot',async()=>{
  const outcomes=await Promise.allSettled([order([item]),order([item])]);assert.equal(outcomes.filter(o=>o.status==='fulfilled').length,1);
  assert.equal((await db.productLot.findUnique({where:{id:item.lotId}})).quantity,1);
 });
-test('review requires acknowledgment and prevents stale stock edits',async()=>{
+test('product edits need no review acknowledgment and prevent stale stock edits',async()=>{
  const {p}=await fixture();const body={name:p.name,description:'',categoryId:p.categoryId,publicationStatus:'published',acknowledgeReview:false,lots:p.lots.map(l=>({...l,updatedAt:l.updatedAt.toISOString(),expiresAt:l.expiresAt.toISOString().slice(0,10),isEnabled:true}))};
- await assert.rejects(()=>db.$transaction(tx=>reviewProduct(tx,p.id,body,'test')),/Confirmez/);
- body.acknowledgeReview=true;await db.$transaction(tx=>reviewProduct(tx,p.id,body,'test'),{isolationLevel:'Serializable'});
+ await db.$transaction(tx=>reviewProduct(tx,p.id,body,'test'),{isolationLevel:'Serializable'});
  await order([{productId:p.id,lotId:p.lots[0].id,quantity:1}]);
  await assert.rejects(()=>db.$transaction(tx=>reviewProduct(tx,p.id,body,'test')),/changé/);
  assert.equal((await db.productLot.findUnique({where:{id:p.lots[0].id}})).quantity,2);

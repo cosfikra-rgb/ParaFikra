@@ -24,7 +24,6 @@ export async function reviewProduct(tx: Prisma.TransactionClient, id: string, bo
     if (typeof input.isEnabled !== "boolean" || !String(input.label ?? "").trim()) throw new Error("Libellé et activation du lot requis");
     if (input.expiresAt && (!/^\d{4}-\d{2}-\d{2}$/.test(input.expiresAt) || Number.isNaN(Date.parse(input.expiresAt)) || new Date(input.expiresAt).toISOString().slice(0, 10) !== input.expiresAt)) throw new Error("Date de péremption invalide");
     const expiresAt = input.expiresAt ? new Date(`${input.expiresAt}T00:00:00Z`) : null;
-    if (input.isEnabled && !body.acknowledgeReview) throw new Error("Confirmez la vérification des lots avant de les activer");
     if (input.isEnabled && expiresAt && expiresAt.toISOString().slice(0, 10) < catalogDay(now)) throw new Error("Un lot périmé ne peut pas être activé");
     updated.push(await tx.productLot.update({ where: { id: original.id }, data: {
       label: String(input.label).trim(), price: input.price, quantity: input.quantity, expiresAt,
@@ -38,7 +37,7 @@ export async function reviewProduct(tx: Prisma.TransactionClient, id: string, bo
   if (product.inventory) {
     const delta = quantity - product.inventory.quantity;
     await tx.inventory.update({ where: { id: product.inventory.id }, data: { quantity } });
-    if (delta) await tx.inventoryMovement.create({ data: { inventoryId: product.inventory.id, type: "set", delta, resultingQty: quantity, reason: "Révision des lots", note: reviewer } });
+    if (delta) await tx.inventoryMovement.create({ data: { inventoryId: product.inventory.id, type: "set", delta, resultingQty: quantity, reason: "Modification du stock par lot", note: reviewer } });
   }
   if (body.images !== undefined) {
     await tx.productImage.deleteMany({ where: { productId: id } });

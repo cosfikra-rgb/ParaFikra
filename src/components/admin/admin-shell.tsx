@@ -1,5 +1,5 @@
 "use client";
-import { CatalogReviewView } from "./views/catalog-review-view";
+import { LotProductFormDialog } from "./views/lot-product-form-dialog";
 
 import * as React from "react";
 import { ArrowUpRight, RefreshCw, Plus } from "lucide-react";
@@ -26,7 +26,6 @@ const VIEWS: Record<string, React.ComponentType> = {
   dashboard: DashboardView,
   inventory: InventoryView,
   products: ProductsView,
-  catalog: CatalogReviewView,
   orders: OrdersView,
   delivery: DeliveryView,
   meta: MetaAdsView,
@@ -39,7 +38,6 @@ const VIEWS: Record<string, React.ComponentType> = {
 const VIEW_TITLES: Record<string, { title: string; subtitle: string }> = {
   dashboard: { title: "Vue d’ensemble", subtitle: "Les chiffres essentiels de votre boutique." },
   inventory: { title: "Inventaire", subtitle: "Gérez les stocks produits en temps réel" },
-  catalog: { title: "Révision des lots", subtitle: "Vérifiez les imports avant leur publication" },
   products: { title: "Produits", subtitle: "Catalogue produits & créations" },
   orders: { title: "Commandes", subtitle: "Suivi & expédition des commandes clients" },
   delivery: { title: "Livraison", subtitle: "Transporteurs Yalidine & ZR Express" },
@@ -95,6 +93,7 @@ export function AdminShell({ initialView, gmailResult }: { initialView?: AdminVi
 
       {/* Global overlays — always mounted so they react to store state */}
       <ProductFormDialog />
+      <LotProductFormDialog />
       <OrderDetailDialog />
     </div>
   );

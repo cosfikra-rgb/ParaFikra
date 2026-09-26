@@ -16,7 +16,7 @@ export async function PATCH(
   const { error, status } = await requireStaff(["admin"]);
   if (error) return NextResponse.json({ error }, { status });
   const productState = await db.product.findUnique({ where: { id }, select: { importKey: true } });
-  if (productState?.importKey) return NextResponse.json({ error: "Gérez le stock dans Révision des lots." }, { status: 409 });
+  if (productState?.importKey) return NextResponse.json({ error: "Gérez le stock des lots via Produits → Modifier." }, { status: 409 });
   const body = await req.json();
   const { action, value, reason, note } = body as {
     action: "add" | "subtract" | "set";

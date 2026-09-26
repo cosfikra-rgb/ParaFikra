@@ -100,7 +100,7 @@ Photos are mandatory. Descriptions are optional. A lot needs positive stock and 
 
 ## 6. Verify the result
 
-The terminal reports `created` and `skipped`, then `published` and `enabledLots`. Open the storefront, search for an imported product, and check its photo, lot choices, price and stock. Admin product records remain editable through the lot-management screen; it is not a prerequisite for publication.
+The terminal reports `created` and `skipped`, then `published` and `enabledLots`. Open the storefront, search for an imported product, and check its photo, lot choices, price and stock. Admin product records remain editable through **Produits → Edit**; it is not a prerequisite for publication.
 
 For a quick public count:
 

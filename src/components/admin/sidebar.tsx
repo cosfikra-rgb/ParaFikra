@@ -10,7 +10,6 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 const NAV = [
   { id: "dashboard", label: "Vue d’ensemble", icon: LayoutDashboard },
   { id: "orders", label: "Commandes", icon: ShoppingBag },
-  { id: "catalog", label: "Révision des lots", icon: Package },
   { id: "products", label: "Produits", icon: Package },
   { id: "inventory", label: "Inventaire", icon: Boxes },
   { id: "delivery", label: "Livraison", icon: Truck },
