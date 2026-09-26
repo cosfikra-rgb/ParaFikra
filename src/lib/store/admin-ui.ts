@@ -6,6 +6,7 @@ export type AdminView =
   | "dashboard"
   | "inventory"
   | "products"
+  | "catalog"
   | "orders"
   | "delivery"
   | "meta"

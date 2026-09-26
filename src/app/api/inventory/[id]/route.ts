@@ -15,6 +15,8 @@ export async function PATCH(
   const { id } = await params;
   const { error, status } = await requireStaff(["admin"]);
   if (error) return NextResponse.json({ error }, { status });
+  const productState = await db.product.findUnique({ where: { id }, select: { importKey: true } });
+  if (productState?.importKey) return NextResponse.json({ error: "Gérez le stock dans Révision des lots." }, { status: 409 });
   const body = await req.json();
   const { action, value, reason, note } = body as {
     action: "add" | "subtract" | "set";
@@ -83,6 +85,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const { error, status } = await requireStaff(["admin"]);
+  if (error) return NextResponse.json({ error }, { status });
   // The URL id is the product id; resolve the inventory record first.
   const inventory = await db.inventory.findUnique({
     where: { productId: id },

@@ -1,3 +1,4 @@
+import { publishedProductWhere } from "@/lib/catalog/public";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/roles";
@@ -6,7 +7,7 @@ import { slugify } from "@/lib/format";
 export async function GET() {
   const categories = await db.category.findMany({
     orderBy: { order: "asc" },
-    include: { _count: { select: { products: true } } },
+    include: { _count: { select: { products: { where: publishedProductWhere() } } } },
   });
   return NextResponse.json({ categories });
 }

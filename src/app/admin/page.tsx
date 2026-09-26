@@ -12,5 +12,5 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (!session) redirect("/login?next=/admin");
   if (session.role !== "admin") redirect("/confirmation");
   const params = await searchParams;
-  return <AdminShell initialView={params.view === "settings" ? "settings" : undefined} gmailResult={params.gmail} />;
+  return <AdminShell initialView={params.view === "catalog" ? "catalog" : params.view === "settings" ? "settings" : undefined} gmailResult={params.gmail} />;
 }

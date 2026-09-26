@@ -289,6 +289,8 @@ export function CheckoutDialog() {
           colorName: i.colorName ?? null,
           sizeName: i.sizeName ?? null,
           customVariants: i.customVariants ?? null,
+          lotId: i.lotId ?? null,
+          expectedUnitPrice: i.price,
         })),
         shippingCost,
         discount,
@@ -897,7 +899,7 @@ function OrderSummary({
         <ul className="space-y-2">
           {items.map((i) => (
             <li
-              key={`${i.productId}-${i.brandName ?? ""}-${i.colorName ?? ""}-${i.sizeName ?? ""}-${JSON.stringify(i.customVariants ?? {})}`}
+              key={`${i.productId}-${i.lotId ?? ""}-${i.brandName ?? ""}-${i.colorName ?? ""}-${i.sizeName ?? ""}-${JSON.stringify(i.customVariants ?? {})}`}
               className="flex items-center gap-3"
             >
               <div className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-background">
@@ -921,6 +923,7 @@ function OrderSummary({
                   <span className="text-muted-foreground"> · {i.colorName}</span>
                 )}
                 {i.sizeName && <span className="text-muted-foreground"> · Taille {i.sizeName}</span>}
+                {i.lotLabel && <span className="block text-muted-foreground">{i.lotLabel} · {i.lotExpiresAt?.slice(0, 10) ?? "Date non renseignée"}</span>}
                 {i.customVariants && Object.entries(i.customVariants).map(([group, option]) => <span key={group} className="text-muted-foreground"> · {group}: {option}</span>)}
               </span>
               <span className="text-sm font-medium text-foreground">

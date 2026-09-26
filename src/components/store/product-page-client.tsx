@@ -1,5 +1,6 @@
 "use client";
 
+import { LotSelector } from "./lot-selector";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -21,6 +22,9 @@ export function ProductPageClient({ product }: { product: Product }) {
   const [sizeIndex, setSizeIndex] = useState(() => Math.max(0, product.sizes?.findIndex((variant) => variant.stock > 0) ?? 0));
   const [customIndexes, setCustomIndexes] = useState<Record<string, number>>(() => Object.fromEntries((product.variantGroups ?? []).map((group) => [group.id, Math.max(0, group.options.findIndex((option) => option.stock > 0))])));
   const [quantity, setQuantity] = useState(1);
+  const [lotId, setLotId] = useState("");
+  const selectedLot = product.lots?.find(lot => lot.id === lotId);
+  const price = selectedLot?.price ?? product.price;
   const add = useCart((s) => s.add);
   const closeCart = useCart((s) => s.close);
   const setCheckoutOpen = useUI((s) => s.setCheckoutOpen);
@@ -34,7 +38,7 @@ export function ProductPageClient({ product }: { product: Product }) {
   const selectedCustomOptions = (product.variantGroups ?? []).map((group) => ({ group, option: group.options[customIndexes[group.id] ?? 0] }));
   const customSelections = Object.fromEntries(selectedCustomOptions.filter(({ option }) => option).map(({ group, option }) => [group.name, option.name]));
   const stock = Math.min(
-    product.inventory?.quantity ?? 0,
+    product.lotManaged ? selectedLot?.quantity ?? 0 : product.inventory?.quantity ?? 0,
     selectedBrand?.stock ?? Number.POSITIVE_INFINITY,
     selectedColor?.stock ?? Number.POSITIVE_INFINITY,
     selectedSize?.stock ?? Number.POSITIVE_INFINITY,
@@ -52,8 +56,11 @@ export function ProductPageClient({ product }: { product: Product }) {
       productId: product.id,
       name: product.name,
       slug: product.slug,
-      image: images[0]?.url ?? "/products/cream-1.jpg",
-      price: product.price,
+      image: images[0]?.url ?? "/product-placeholder.svg",
+      price,
+      lotId: selectedLot?.id,
+      lotLabel: selectedLot?.label,
+      lotExpiresAt: selectedLot?.expiresAt,
       categoryName: product.category?.name,
       brandName: selectedBrand?.name,
       colorName: selectedColor?.name,
@@ -79,7 +86,7 @@ export function ProductPageClient({ product }: { product: Product }) {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-14">
           <div className="min-w-0">
             <div className="relative aspect-square overflow-hidden rounded-3xl bg-muted/40">
-              <Image src={images[imageIndex]?.url ?? "/products/cream-1.jpg"} alt={product.name} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
+              <Image src={images[imageIndex]?.url ?? "/product-placeholder.svg"} alt={product.name} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
             </div>
             {images.length > 1 && <div className="mt-3 flex gap-2 overflow-x-auto">{images.map((image, index) => <button key={image.id} onClick={() => setImageIndex(index)} className={cn("relative size-20 shrink-0 overflow-hidden rounded-xl border-2", imageIndex === index ? "border-primary" : "border-transparent")}><Image src={image.url} alt="" fill sizes="80px" className="object-cover" /></button>)}</div>}
           </div>
@@ -87,8 +94,10 @@ export function ProductPageClient({ product }: { product: Product }) {
           <div className="flex min-w-0 flex-col justify-center [overflow-wrap:anywhere]">
             <p className="text-xs font-semibold uppercase tracking-[.2em] text-primary">{product.brand ?? product.category?.name}</p>
             <h1 className="mt-2 font-display text-4xl font-semibold leading-tight sm:text-5xl">{product.name}</h1>
-            <p className="mt-5 text-base leading-relaxed text-muted-foreground">{product.longDescription ?? product.description}</p>
-            <div className="mt-6 flex flex-wrap items-baseline gap-3"><span className="font-display text-3xl font-semibold">{formatDA(product.price)}</span>{product.compareAtPrice && product.compareAtPrice > product.price && <span className="text-muted-foreground line-through">{formatDA(product.compareAtPrice)}</span>}</div>
+            {(product.longDescription || product.description) && <p className="mt-5 text-base leading-relaxed text-muted-foreground">{product.longDescription || product.description}</p>}
+            <div className="mt-6 flex flex-wrap items-baseline gap-3"><span className="font-display text-3xl font-semibold">{product.lotManaged && !selectedLot && <span className="me-2 text-sm">{language === "ar" ? "ابتداءً من" : "À partir de"}</span>}{formatDA(price)}</span>{!product.lotManaged && product.compareAtPrice && product.compareAtPrice > product.price && <span className="text-muted-foreground line-through">{formatDA(product.compareAtPrice)}</span>}</div>
+
+            {product.lotManaged && <LotSelector lots={product.lots ?? []} selectedId={lotId} onChange={id => { setLotId(id); setQuantity(1); }} />}
 
             {brands.length > 0 && <VariantBlock label={t("product.brand")} value={selectedBrand?.name}><div className="flex flex-wrap gap-2">{brands.map((brand, index) => <button key={brand.id} onClick={() => chooseVariant(setBrandIndex, index, brand.stock)} disabled={!brand.stock} className={cn("rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40", brandIndex === index ? "border-primary bg-primary/10 text-primary" : "border-border")}>{brand.name}</button>)}</div></VariantBlock>}
 
@@ -102,6 +111,7 @@ export function ProductPageClient({ product }: { product: Product }) {
               return <VariantBlock key={group.id} label={group.name} value={selectedOption?.name}><div className="flex flex-wrap gap-2">{group.options.map((option, index) => <button key={option.id} onClick={() => { setCustomIndexes((current) => ({ ...current, [group.id]: index })); setQuantity((current) => Math.max(1, Math.min(current, option.stock))); }} disabled={!option.stock} className={cn("rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40", selectedIndex === index ? "border-primary bg-primary/10 text-primary" : "border-border")}>{option.name}</button>)}</div></VariantBlock>;
             })}
 
+            {product.lotManaged && !selectedLot && <p className="mt-4 text-sm text-muted-foreground">{language === "ar" ? "اختر دفعة للمتابعة" : "Sélectionnez un lot pour commander."}</p>}
             <div className="mt-7 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
               <div className="flex shrink-0 items-center justify-self-start rounded-full border p-1"><button onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="grid size-10 place-items-center"><Minus className="size-4" /></button><span className="w-9 text-center font-semibold">{quantity}</span><button onClick={() => setQuantity((q) => Math.min(stock || 1, q + 1))} className="grid size-10 place-items-center"><Plus className="size-4" /></button></div>
               <Button onClick={() => addToCart(false)} disabled={!stock} size="lg" className="h-12 flex-1 rounded-full" variant="outline"><ShoppingCart className="size-4" /> {t("product.add")}</Button>

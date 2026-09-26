@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   Minus,
   Plus,
@@ -132,7 +133,7 @@ export function ProductDetailDialog({
         productId: product.id,
         name: product.name,
         slug: product.slug,
-        image: images[0]?.url ?? "/products/cream-1.jpg",
+        image: images[0]?.url ?? "/product-placeholder.svg",
         price: product.price,
         categoryName: product.category?.name,
         brandName: selectedBrand?.name,
@@ -157,6 +158,8 @@ export function ProductDetailDialog({
     openProduct(null);
     setFetchedProduct(null);
   };
+
+  if (product?.lotManaged) return <Dialog open={open} onOpenChange={(value) => !value && handleClose()}><DialogContent><DialogTitle>{product.name}</DialogTitle><DialogDescription>Choisissez la date et le prix de votre lot sur la fiche produit.</DialogDescription><Button asChild><Link href={`/products/${product.slug}`} onClick={handleClose}>Choisir un lot</Link></Button></DialogContent></Dialog>;
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && handleClose()}>

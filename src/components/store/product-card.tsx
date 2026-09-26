@@ -22,9 +22,9 @@ interface ProductCardProps {
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const add = useCart((s) => s.add);
   const router = useRouter();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
-  const image = product.images?.[0]?.url ?? "/products/cream-1.jpg";
+  const image = product.images?.[0]?.url ?? "/product-placeholder.svg";
   const stock = product.inventory?.quantity ?? 0;
   const outOfStock = stock === 0;
   const discountPct =
@@ -37,7 +37,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const defaultColor = product.colors?.[0];
   const defaultSize = product.sizes?.[0];
   const defaultBrand = product.brands?.[0];
-  const hasVariants = !!(product.brands?.length || product.colors?.length || product.sizes?.length || product.variantGroups?.length);
+  const hasVariants = !!(product.lotManaged || product.brands?.length || product.colors?.length || product.sizes?.length || product.variantGroups?.length);
 
   const quickAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -109,7 +109,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         <div className="mt-auto flex items-end justify-between gap-2 pt-1.5">
           <div className="flex flex-col">
             <span className="font-semibold text-foreground">
-              {formatDA(product.price)}
+              {product.lotManaged && <span className="me-1 text-xs font-normal">{language === "ar" ? "ابتداءً من" : "Dès"}</span>}{formatDA(product.price)}
             </span>
             {product.compareAtPrice &&
               product.compareAtPrice > product.price && (

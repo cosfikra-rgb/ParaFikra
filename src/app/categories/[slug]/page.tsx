@@ -1,3 +1,4 @@
+import { publishedProductWhere, publicProduct } from "@/lib/catalog/public";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -22,11 +23,13 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
   const { slug } = await params;
   const [category, categories, products] = await Promise.all([
     db.category.findUnique({ where: { slug } }),
-    db.category.findMany({ orderBy: { order: "asc" }, include: { _count: { select: { products: true } } } }),
-    db.product.findMany({ where: { category: { slug } }, orderBy: { salesCount: "desc" }, take: 12, include: { category: true, images: { orderBy: { position: "asc" } }, brands: { orderBy: { position: "asc" } }, colors: true, sizes: { orderBy: { position: "asc" } }, variantGroups: { orderBy: { position: "asc" }, include: { options: { orderBy: { position: "asc" } } } }, inventory: true } }),
+    db.category.findMany({ orderBy: { order: "asc" }, include: { _count: { select: { products: { where: publishedProductWhere() } } } } }),
+    db.product.findMany({ where: { ...publishedProductWhere(), category: { slug } }, orderBy: { salesCount: "desc" }, take: 12, include: { category: true, images: { orderBy: { position: "asc" } }, brands: { orderBy: { position: "asc" } }, colors: true, sizes: { orderBy: { position: "asc" } }, variantGroups: { orderBy: { position: "asc" }, include: { options: { orderBy: { position: "asc" } } } }, lots: true, inventory: true } }),
   ]);
   if (!category) notFound();
   const safeCategories = JSON.parse(JSON.stringify(categories)) as Category[];
-  const safeProducts = JSON.parse(JSON.stringify(products)) as Product[];
+  const safeProducts = JSON.parse(JSON.stringify(products.map((product) => publicProduct(product)))) as Product[];
   return <div className="flex min-h-screen flex-col bg-background"><Header /><MetaCategoryView id={category.id} name={category.name} productIds={safeProducts.map((product) => product.id)} /><div className="mx-auto w-full max-w-7xl px-4 pt-12 sm:px-6"><p className="text-xs font-semibold uppercase tracking-[.2em] text-primary"><TranslatedText translationKey="category.label" /></p><h1 className="mt-2 font-display text-4xl font-semibold sm:text-5xl">{category.name}</h1>{category.description && <p className="mt-3 max-w-2xl text-muted-foreground">{category.description}</p>}</div><ProductGrid initialProducts={safeProducts} categories={safeCategories} initialCategory={slug} /><Footer /><CartDrawer /><CheckoutDialog /></div>;
 }
+
+export const dynamic = "force-dynamic";

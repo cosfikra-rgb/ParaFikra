@@ -28,6 +28,8 @@ export async function GET() {
         name: true,
         price: true,
         costPrice: true,
+        importKey: true,
+        lots: { select: { quantity: true, costPrice: true } },
         salesCount: true,
         inventory: true,
       },
@@ -42,7 +44,7 @@ export async function GET() {
     .reduce((s, o) => s + o.total, 0);
 
   const inventoryValue = products.reduce(
-    (s, p) => s + (p.inventory?.quantity ?? 0) * p.costPrice,
+    (s, p) => s + (p.importKey ? p.lots.reduce((sum, lot) => sum + lot.quantity * lot.costPrice, 0) : (p.inventory?.quantity ?? 0) * p.costPrice),
     0,
   );
   const stockUnits = products.reduce(

@@ -1,3 +1,4 @@
+import { publishedProductWhere, publicProduct } from "@/lib/catalog/public";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -10,7 +11,7 @@ import { CheckoutDialog } from "@/components/store/checkout-dialog";
 import { MetaProductView } from "@/components/store/meta-events";
 
 async function getProduct(slug: string) {
-  return db.product.findUnique({ where: { slug }, include: { category: true, images: { orderBy: { position: "asc" } }, brands: { orderBy: { position: "asc" } }, colors: true, sizes: { orderBy: { position: "asc" } }, variantGroups: { orderBy: { position: "asc" }, include: { options: { orderBy: { position: "asc" } } } }, inventory: true } });
+  return db.product.findFirst({ where: { slug, ...publishedProductWhere() }, include: { category: true, images: { orderBy: { position: "asc" } }, brands: { orderBy: { position: "asc" } }, colors: true, sizes: { orderBy: { position: "asc" } }, variantGroups: { orderBy: { position: "asc" }, include: { options: { orderBy: { position: "asc" } } } }, lots: true, inventory: true } });
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -29,6 +30,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const { slug } = await params;
   const product = await getProduct(slug);
   if (!product) notFound();
-  const safeProduct = JSON.parse(JSON.stringify(product)) as Product;
+  const safeProduct = JSON.parse(JSON.stringify(publicProduct(product))) as Product;
   return <div className="flex min-h-screen flex-col bg-background"><Header /><MetaProductView id={safeProduct.id} name={safeProduct.name} category={safeProduct.category?.name} value={safeProduct.price} /><ProductPageClient product={safeProduct} /><Footer /><CartDrawer /><CheckoutDialog /></div>;
 }
+
+export const dynamic = "force-dynamic";

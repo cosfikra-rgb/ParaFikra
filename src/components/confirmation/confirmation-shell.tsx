@@ -200,7 +200,7 @@ export function ConfirmationShell() {
                           <span className="flex items-center gap-1.5"><Package size={13} /> {o.items?.reduce((s, i) => s + i.quantity, 0) ?? "—"} article(s)</span>
                         </div>
                         <p className="mt-1 text-[13px] text-muted-foreground">{o.items?.map((i) => `${i.productName} ×${i.quantity}`).join(" · ")}</p>
-                        {o.items?.some((item) => item.brandName || item.colorName || item.sizeName || item.customVariants) && (
+                        {o.items?.some((item) => item.lotLabel || item.brandName || item.colorName || item.sizeName || item.customVariants) && (
                           <p className="mt-1 text-xs text-muted-foreground">{o.items.map(describeVariants).filter(Boolean).join(" · ")}</p>
                         )}
                       </div>
@@ -300,6 +300,7 @@ export function ConfirmationShell() {
 
 function describeVariants(item: NonNullable<Order["items"]>[number]) {
   const values: Array<string | null> = [item.brandName, item.colorName, item.sizeName ? `Taille ${item.sizeName}` : null];
+  if (item.lotLabel) values.push(`${item.lotLabel} (${item.lotExpiresAt?.slice(0, 10) ?? "date non renseignée"})`);
   if (item.customVariants) values.push(...Object.entries(item.customVariants).map(([name, value]) => `${name}: ${value}`));
   const text = values.filter(Boolean).join(" / ");
   return text ? `${item.productName}: ${text}` : "";

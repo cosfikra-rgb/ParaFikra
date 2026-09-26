@@ -6,6 +6,9 @@ import { trackMetaEvent } from "@/lib/meta/pixel";
 
 export interface CartItem {
   productId: string;
+  lotId?: string;
+  lotLabel?: string;
+  lotExpiresAt?: string | null;
   name: string;
   slug: string;
   image: string;
@@ -27,8 +30,8 @@ interface CartState {
   close: () => void;
   toggle: () => void;
   add: (item: Omit<CartItem, "quantity">, qty?: number) => void;
-  remove: (productId: string, brandName?: string, colorName?: string, sizeName?: string, customVariants?: Record<string, string>) => void;
-  setQty: (productId: string, brandName: string | undefined, colorName: string | undefined, sizeName: string | undefined, customVariants: Record<string, string> | undefined, qty: number) => void;
+  remove: (productId: string, brandName?: string, colorName?: string, sizeName?: string, customVariants?: Record<string, string>, lotId?: string) => void;
+  setQty: (productId: string, brandName: string | undefined, colorName: string | undefined, sizeName: string | undefined, customVariants: Record<string, string> | undefined, qty: number, lotId?: string) => void;
   clear: () => void;
   count: () => number;
   subtotal: () => number;
@@ -45,15 +48,15 @@ export const useCart = create<CartState>()(
       add: (item, qty = 1) => {
         const items = [...get().items];
         const idx = items.findIndex(
-          (i) => i.productId === item.productId && i.brandName === item.brandName && i.colorName === item.colorName && i.sizeName === item.sizeName && variantKey(i.customVariants) === variantKey(item.customVariants),
+          (i) => i.productId === item.productId && i.lotId === item.lotId && i.brandName === item.brandName && i.colorName === item.colorName && i.sizeName === item.sizeName && variantKey(i.customVariants) === variantKey(item.customVariants),
         );
         let addedQuantity = qty;
         if (idx >= 0) {
           const previousQuantity = items[idx].quantity;
-          items[idx].quantity = Math.min(items[idx].maxStock, items[idx].quantity + qty);
+          items[idx] = { ...items[idx], ...item, quantity: Math.min(item.maxStock, items[idx].quantity + qty) };
           addedQuantity = items[idx].quantity - previousQuantity;
         } else {
-          items.push({ ...item, quantity: qty });
+          items.push({ ...item, quantity: Math.min(item.maxStock, qty) });
         }
         set({ items, isOpen: true });
         if (addedQuantity > 0) {
@@ -68,17 +71,17 @@ export const useCart = create<CartState>()(
           });
         }
       },
-      remove: (productId, brandName, colorName, sizeName, customVariants) =>
+      remove: (productId, brandName, colorName, sizeName, customVariants, lotId) =>
         set({
           items: get().items.filter(
-            (i) => !(i.productId === productId && i.brandName === brandName && i.colorName === colorName && i.sizeName === sizeName && variantKey(i.customVariants) === variantKey(customVariants)),
+            (i) => !(i.productId === productId && i.lotId === lotId && i.brandName === brandName && i.colorName === colorName && i.sizeName === sizeName && variantKey(i.customVariants) === variantKey(customVariants)),
           ),
         }),
-      setQty: (productId, brandName, colorName, sizeName, customVariants, qty) =>
+      setQty: (productId, brandName, colorName, sizeName, customVariants, qty, lotId) =>
         set({
           items: get()
             .items.map((i) => {
-              if (i.productId === productId && i.brandName === brandName && i.colorName === colorName && i.sizeName === sizeName && variantKey(i.customVariants) === variantKey(customVariants)) {
+              if (i.productId === productId && i.lotId === lotId && i.brandName === brandName && i.colorName === colorName && i.sizeName === sizeName && variantKey(i.customVariants) === variantKey(customVariants)) {
                 return {
                   ...i,
                   quantity: Math.max(0, Math.min(i.maxStock, qty)),

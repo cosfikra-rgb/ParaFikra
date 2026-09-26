@@ -75,7 +75,7 @@ export function ProductsView() {
     let alive = true;
     setLoading(true);
     Promise.all([
-      api<{ products: Product[] }>("/api/products"),
+      api<{ products: Product[] }>("/api/admin/products"),
       api<{ categories: Category[] }>("/api/categories"),
     ])
       .then(([p, c]) => {
@@ -232,7 +232,7 @@ export function ProductsView() {
               variant="ghost"
               size="icon"
               className="size-8 text-muted-foreground hover:text-foreground"
-              onClick={() => openProductEdit(row.original.id)}
+              onClick={() => row.original.importKey ? useAdminUI.getState().setView("catalog") : openProductEdit(row.original.id)}
               title="Modifier"
             >
               <Pencil className="size-4" />

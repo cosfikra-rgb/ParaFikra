@@ -476,6 +476,7 @@ function OrderItemRow({ item }: { item: OrderItem }) {
         </p>
         <p className="text-xs text-muted-foreground">
           {item.brandName ? `${item.brandName} · ` : ""}{item.colorName ? `${item.colorName} · ` : ""}{item.sizeName ? `Taille ${item.sizeName} · ` : ""}
+          {item.lotLabel ? `${item.lotLabel} · ${item.lotExpiresAt?.slice(0, 10) ?? "Péremption non renseignée"} · ` : ""}
           {item.customVariants ? `${Object.entries(item.customVariants).map(([name, value]) => `${name}: ${value}`).join(" · ")} · ` : ""}
           {formatDA(item.unitPrice)} × {item.quantity}
         </p>

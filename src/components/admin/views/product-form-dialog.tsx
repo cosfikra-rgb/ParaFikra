@@ -131,7 +131,7 @@ export function ProductFormDialog() {
     }
     let alive = true;
     queueMicrotask(() => alive && setLoadingProduct(true));
-    api<{ product: Product }>(`/api/products/${selectedProductId}`)
+    api<{ product: Product }>(`/api/admin/products/${selectedProductId}`)
       .then((r) => {
         if (!alive) return;
         const p = r.product;
@@ -268,10 +268,6 @@ export function ProductFormDialog() {
   const onSubmit = async () => {
     if (!form.name.trim()) {
       toast.error("Le nom est obligatoire");
-      return;
-    }
-    if (!form.description.trim()) {
-      toast.error("La description est obligatoire");
       return;
     }
     if (!form.categoryId) {
@@ -431,7 +427,7 @@ export function ProductFormDialog() {
                     </SelectContent>
                   </Select>
                 </Field>
-                <Field label="Description courte" required>
+                <Field label="Description courte (facultative)">
                   <Input
                     value={form.description}
                     onChange={(e) =>

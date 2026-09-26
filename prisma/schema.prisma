@@ -33,7 +33,7 @@ model Product {
   id                   String                @id @default(cuid())
   name                 String
   slug                 String                @unique
-  description          String
+  description          String                @default("")
   longDescription      String?
   brand                String?
   ingredients          String?
@@ -60,6 +60,11 @@ model Product {
   sizes                SizeVariant[]
   variantGroups        ProductVariantGroup[]
   inventory            Inventory?
+  publicationStatus    String                @default("published")
+  importKey            String?               @unique
+  importFingerprint    String?
+  reviewFlags          Json?
+  lots                 ProductLot[]
   orderItems           OrderItem[]
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
@@ -67,6 +72,32 @@ model Product {
   @@index([categoryId])
   @@index([isFeatured])
   @@index([isBestseller])
+  @@index([publicationStatus])
+}
+
+model ProductLot {
+  id          String   @id @default(cuid())
+  importKey   String   @unique
+  fingerprint String
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  label       String
+  lotNumber   String?
+  barcode     String?
+  expiresAt   DateTime? @db.Date
+  price       Float
+  costPrice   Float
+  quantity    Int
+  isEnabled   Boolean  @default(false)
+  reviewFlags Json
+  sourceData  Json
+  reviewedAt  DateTime?
+  reviewedBy  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  orderItems  OrderItem[]
+
+  @@index([productId, isEnabled])
 }
 
 model ProductVariantGroup {
@@ -222,6 +253,10 @@ model OrderItem {
   order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId      String
   product        Product @relation(fields: [productId], references: [id])
+  lotId          String?
+  lot            ProductLot? @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  lotLabel       String?
+  lotExpiresAt   DateTime? @db.Date
   productName    String
   productImage   String?
   brandName      String?

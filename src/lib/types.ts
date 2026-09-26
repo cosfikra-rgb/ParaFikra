@@ -62,7 +62,20 @@ export interface Inventory {
   location: string | null;
 }
 
+export interface ProductLot {
+  id: string;
+  label: string;
+  lotNumber: string | null;
+  expiresAt: string | null;
+  price: number;
+  quantity: number;
+}
+
 export interface Product {
+  lotManaged?: boolean;
+  lots?: ProductLot[];
+  importKey?: string | null;
+  publicationStatus?: string;
   id: string;
   name: string;
   slug: string;
@@ -73,7 +86,7 @@ export interface Product {
   usage: string | null;
   price: number;
   compareAtPrice: number | null;
-  costPrice: number;
+  costPrice?: number; // Admin responses only.
   sku: string;
   rating: number;
   reviewCount: number;
@@ -95,6 +108,9 @@ export interface Product {
 }
 
 export interface OrderItem {
+  lotId?: string | null;
+  lotLabel?: string | null;
+  lotExpiresAt?: string | null;
   id: string;
   orderId: string;
   productId: string;

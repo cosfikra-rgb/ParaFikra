@@ -1,3 +1,4 @@
+import { publishedProductWhere, publicProduct } from "@/lib/catalog/public";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/roles";
@@ -7,8 +8,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const product = await db.product.findUnique({
-    where: { id },
+  const product = await db.product.findFirst({
+    where: { id, ...publishedProductWhere() },
     include: {
       images: { orderBy: { position: "asc" } },
       brands: { orderBy: { position: "asc" } },
@@ -17,11 +18,12 @@ export async function GET(
       variantGroups: { orderBy: { position: "asc" }, include: { options: { orderBy: { position: "asc" } } } },
       category: true,
       inventory: true,
+      lots: true,
     },
   });
   if (!product)
     return NextResponse.json({ error: "Produit introuvable" }, { status: 404 });
-  return NextResponse.json({ product });
+  return NextResponse.json({ product: publicProduct(product) });
 }
 
 export async function PUT(
@@ -31,6 +33,8 @@ export async function PUT(
   const { id } = await params;
   const { error, status } = await requireStaff(["admin"]);
   if (error) return NextResponse.json({ error }, { status });
+  const existing = await db.product.findUnique({ where: { id }, select: { importKey: true } });
+  if (existing?.importKey) return NextResponse.json({ error: "Modifiez ce produit dans Révision des lots." }, { status: 409 });
   const body = await req.json();
 
   const {
@@ -174,6 +178,8 @@ export async function DELETE(
   const { id } = await params;
   const { error: delError, status: delStatus } = await requireStaff(["admin"]);
   if (delError) return NextResponse.json({ error: delError }, { status: delStatus });
+  const product = await db.product.findUnique({ where: { id }, select: { importKey: true } });
+  if (product?.importKey) return NextResponse.json({ error: "Archivez ce produit dans Révision des lots pour conserver ses sources." }, { status: 409 });
   await db.product.delete({ where: { id } });
   return NextResponse.json({ ok: true });
 }

@@ -84,7 +84,7 @@ export function InventoryView() {
     let alive = true;
     setLoading(true);
     Promise.all([
-      api<{ products: Product[] }>("/api/products"),
+      api<{ products: Product[] }>("/api/admin/products"),
       api<{ categories: Category[] }>("/api/categories"),
     ])
       .then(([p, c]) => {

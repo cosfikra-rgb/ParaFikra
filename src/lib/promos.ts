@@ -22,13 +22,13 @@ export function isFreeShipping(
 }
 
 /** Shared coupon evaluation (validate endpoint + order creation). */
-export async function evaluateCoupon(code: string, subtotal: number): Promise<{
+export async function evaluateCoupon(code: string, subtotal: number, client: Pick<typeof db, "coupon"> = db): Promise<{
   valid: boolean;
   discount: number;
   error?: string;
   coupon?: { id: string; code: string; type: string; value: number };
 }> {
-  const coupon = await db.coupon.findUnique({
+  const coupon = await client.coupon.findUnique({
     where: { code: code.trim().toUpperCase() },
   });
   if (!coupon || !coupon.active)

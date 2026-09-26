@@ -53,3 +53,7 @@ prompt
 server.log
 # Skills directory
 /skills/
+
+# Private catalog manifests include purchase costs and source provenance
+/output/catalog/
+__pycache__/

@@ -1,3 +1,4 @@
+import { publishedProductWhere, publicProduct } from "@/lib/catalog/public";
 import type { Product, Category } from "@/lib/types";
 import { Header } from "@/components/store/header";
 import { Hero } from "@/components/store/hero";
@@ -8,7 +9,7 @@ import { CheckoutDialog } from "@/components/store/checkout-dialog";
 import { ProductDetailDialog } from "@/components/store/product-detail-dialog";
 import { db } from "@/lib/db";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
   // Query the database directly (no HTTP hop) so the storefront works
@@ -17,11 +18,12 @@ export default async function Home() {
     db.category
       .findMany({
         orderBy: { order: "asc" },
-        include: { _count: { select: { products: true } } },
+        include: { _count: { select: { products: { where: publishedProductWhere() } } } },
       })
       .catch(() => []),
     db.product
       .findMany({
+        where: publishedProductWhere(),
         orderBy: { salesCount: "desc" },
         take: 12,
         include: {
@@ -31,7 +33,7 @@ export default async function Home() {
           sizes: { orderBy: { position: "asc" } },
           variantGroups: { orderBy: { position: "asc" }, include: { options: { orderBy: { position: "asc" } } } },
           category: true,
-          inventory: true,
+          lots: true, inventory: true,
         },
       })
       .catch(() => []),
@@ -39,7 +41,7 @@ export default async function Home() {
 
   // Serialize (Dates → strings) to match the shared API types.
   const safeCategories = JSON.parse(JSON.stringify(categories)) as Category[];
-  const safeProducts = JSON.parse(JSON.stringify(products)) as Product[];
+  const safeProducts = JSON.parse(JSON.stringify(products.map((product) => publicProduct(product)))) as Product[];
 
   const productMap: Record<string, Product> = {};
   safeProducts.forEach((p) => {
