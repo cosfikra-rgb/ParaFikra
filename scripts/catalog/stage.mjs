@@ -29,26 +29,42 @@ export async function stageManifest(db, manifest, imageUrls = new Map(), onProgr
   const previous = await db.product.findMany({ where: { importKey: { in: manifest.products.map(p => p.importKey) } }, select: { importKey: true, importFingerprint: true } });
   const known = new Map(previous.map(p => [p.importKey, p.importFingerprint]));
   for (const p of manifest.products) if (known.has(p.importKey) && known.get(p.importKey) !== p.fingerprint) throw Error(`Snapshot différent : ${p.name}. Réconciliation de stock requise, aucun écrasement automatique.`);
-  let created = 0, skipped = 0;
-  for (const p of manifest.products) {
-    if (known.has(p.importKey)) { skipped++; continue; }
+  let created = 0;
+  const pending = manifest.products.filter(p => !known.has(p.importKey));
+  const skipped = manifest.products.length - pending.length;
+  for (let offset = 0; offset < pending.length; offset += 100) {
+    const batch = pending.slice(offset, offset + 100);
     await db.$transaction(async tx => {
-      const category = await tx.category.upsert({ where: { slug: p.categories[0].slug }, create: { ...p.categories[0] }, update: {} });
-      const lots = p.lots.map(({ importKey, fingerprint, label, lotNumber, barcode, expiresAt, price, costPrice, quantity, reviewFlags, sourceData }) => ({ importKey, fingerprint, label, lotNumber, barcode, expiresAt: expiresAt ? new Date(`${expiresAt}T00:00:00Z`) : null, price, costPrice, quantity, reviewFlags, sourceData, isEnabled: false }));
-      const quantity = lots.reduce((sum, l) => sum + l.quantity, 0);
-      if (quantity > 2147483647) throw Error('Quantité totale trop grande');
-      await tx.product.create({ data: {
+      const categoryIds = new Map();
+      for (const category of new Map(batch.map(p => [p.categories[0].slug, p.categories[0]])).values()) {
+        const saved = await tx.category.upsert({ where: { slug: category.slug }, create: { ...category }, update: {} });
+        categoryIds.set(category.slug, saved.id);
+      }
+      const products = [], lots = [], inventories = [], movements = [], images = [];
+      for (const p of batch) {
+        const productId = crypto.randomUUID(), inventoryId = crypto.randomUUID();
+        const quantity = p.lots.reduce((sum, l) => sum + l.quantity, 0);
+        if (quantity > 2147483647) throw Error('Quantité totale trop grande');
+        products.push({
+        id: productId,
         importKey: p.importKey, importFingerprint: p.fingerprint,
         name: p.name, description: p.description ?? '', slug: p.importKey.replace('pfp_', 'catalogue-'), sku: p.importKey.toUpperCase(),
-        categoryId: category.id, publicationStatus: 'draft', reviewFlags: p.reviewFlags,
-        price: Math.min(...lots.map(l => l.price)), costPrice: 0,
-        inventory: { create: { quantity, location: 'Import catalogue', movements: { create: { type: 'set', delta: quantity, resultingQty: quantity, reason: 'Import initial par lots' } } } },
-        lots: { create: lots },
-        images: { create: (p.images ?? []).filter(i => imageUrls.has(i.sha256)).map((i, position) => ({ url: imageUrls.get(i.sha256), alt: p.name, position })) },
-      } });
-    });
-    created++;
-    if (created % 100 === 0) onProgress({ phase: 'products', created, skipped, total: manifest.products.length });
+        categoryId: categoryIds.get(p.categories[0].slug), publicationStatus: 'draft', reviewFlags: p.reviewFlags,
+        price: Math.min(...p.lots.map(l => l.price)), costPrice: 0,
+        });
+        lots.push(...p.lots.map(({ importKey, fingerprint, label, lotNumber, barcode, expiresAt, price, costPrice, quantity, reviewFlags, sourceData }) => ({ productId, importKey, fingerprint, label, lotNumber, barcode, expiresAt: expiresAt ? new Date(`${expiresAt}T00:00:00Z`) : null, price, costPrice, quantity, reviewFlags, sourceData, isEnabled: false })));
+        inventories.push({ id: inventoryId, productId, quantity, location: 'Import catalogue' });
+        movements.push({ inventoryId, type: 'set', delta: quantity, resultingQty: quantity, reason: 'Import initial par lots' });
+        images.push(...(p.images ?? []).filter(i => imageUrls.has(i.sha256)).map((i, position) => ({ productId, url: imageUrls.get(i.sha256), alt: p.name, position })));
+      }
+      await tx.product.createMany({ data: products });
+      await tx.productLot.createMany({ data: lots });
+      await tx.inventory.createMany({ data: inventories });
+      await tx.inventoryMovement.createMany({ data: movements });
+      if (images.length) await tx.productImage.createMany({ data: images });
+    }, { timeout: 30000 });
+    created += batch.length;
+    onProgress({ phase: 'products', created, skipped, total: manifest.products.length });
   }
   return { created, skipped };
 }

@@ -91,3 +91,30 @@ test('review requires acknowledgment and prevents stale stock edits',async()=>{
  await assert.rejects(()=>db.$transaction(tx=>reviewProduct(tx,p.id,body,'test')),/changé/);
  assert.equal((await db.productLot.findUnique({where:{id:p.lots[0].id}})).quantity,2);
 });
+
+test('bulk staging crosses batch boundaries and preserves images, provenance and inventory audits', async () => {
+ const products = Array.from({length: 101}, () => {
+  const p = manifest().products[0];
+  p.lots[1].importKey = `pfl_${randomUUID().replaceAll('-', '').slice(0,24)}`;
+  p.images = [{sha256: 'test-image'}];
+  return p;
+ });
+ const input = {schemaVersion: 1, products, rejected: []};
+ const progress = [];
+ assert.deepEqual(await stageManifest(db, input, new Map([['test-image', 'https://example.com/photo.jpg']]), p => progress.push(p)), {created: 101, skipped: 0});
+ assert.deepEqual(progress.map(p => p.created), [100,101]);
+ const saved = await db.product.findMany({where:{importKey:{in:products.map(p=>p.importKey)}},include:{lots:true,images:true,inventory:{include:{movements:true}}}});
+ assert.equal(saved.length,101);
+ for(const p of saved){assert.equal(p.publicationStatus,'draft');assert.equal(p.lots.length,2);assert.ok(p.lots.every(l=>!l.isEnabled));assert.equal(p.inventory.quantity,5);assert.equal(p.inventory.movements.length,1);assert.equal(p.inventory.movements[0].delta,5);assert.equal(p.images[0].url,'https://example.com/photo.jpg');}
+ assert.deepEqual(await stageManifest(db,input),{created:0,skipped:101});
+});
+
+test('a database failure rolls back the entire import batch', async () => {
+ const a=manifest().products[0], b=manifest().products[0];
+ for(const p of [a,b])p.lots[1].importKey=`pfl_${randomUUID().replaceAll('-','').slice(0,24)}`;
+ const category=await db.category.findUniqueOrThrow({where:{slug:'synthetic-tests'}});
+ await db.product.create({data:{name:'Existing slug conflict',slug:b.importKey.replace('pfp_','catalogue-'),sku:randomUUID(),price:10,categoryId:category.id}});
+ await assert.rejects(()=>stageManifest(db,{schemaVersion:1,products:[a,b],rejected:[]}));
+ assert.equal(await db.product.count({where:{importKey:{in:[a.importKey,b.importKey]}}}),0);
+ assert.equal(await db.productLot.count({where:{importKey:{in:[...a.lots,...b.lots].map(l=>l.importKey)}}}),0);
+});

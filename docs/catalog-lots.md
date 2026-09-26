@@ -57,7 +57,7 @@ node scripts/catalog/stage.mjs \
 
 Seul `--apply` autorise les écritures. Les photos sont vérifiées par SHA-256 avant upload et portent un identifiant Cloudinary basé sur leur contenu. Tous les produits créés sont des brouillons ; tous leurs lots sont désactivés. Aucune publication ni suppression des anciens produits n'est incluse.
 
-L'import est transactionnel **par produit**, et relançable après interruption. Un manifeste inchangé ignore les produits déjà importés, même si des ventes ou une révision ont depuis modifié leurs stocks. Un snapshot différent d'un produit connu bloque le lot d'import avant les uploads : un nouvel export de stock nécessite une réconciliation explicite, pas un écrasement. Les uploads déjà réalisés avant une erreur peuvent rester dans Cloudinary ; la relance réutilise leurs identifiants.
+L'import est transactionnel **par groupe de 100 produits**, et relançable après interruption. Chaque groupe écrit ensemble produits, lots, inventaires, mouvements et images ; une erreur annule tout le groupe. Un manifeste inchangé ignore les produits déjà importés, même si des ventes ou une révision ont depuis modifié leurs stocks. Un snapshot différent d'un produit connu bloque le lot d'import avant les uploads : un nouvel export de stock nécessite une réconciliation explicite, pas un écrasement. Les uploads déjà réalisés avant une erreur peuvent rester dans Cloudinary ; la relance réutilise leurs identifiants.
 
 ## Révision privée
 
