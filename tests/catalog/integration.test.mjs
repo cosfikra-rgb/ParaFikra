@@ -2,7 +2,10 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
-import { stageManifest } from '../../scripts/catalog/stage.mjs';
+import { stageManifest as rawStageManifest, publishManifest } from '../../scripts/catalog/stage.mjs';
+const imageHash = 'a'.repeat(64);
+const uploadedImages = new Map([[imageHash, 'https://example.com/photo.jpg']]);
+const stageManifest = (db, input, images = uploadedImages, progress) => rawStageManifest(db, input, images, progress);
 import { reserveCart } from '../../src/lib/catalog/checkout.ts';
 import { publicProduct, publishedProductWhere } from '../../src/lib/catalog/public.ts';
 import { reviewProduct } from '../../src/lib/catalog/review.ts';
@@ -13,9 +16,9 @@ const db = new PrismaClient({ datasources: { db: { url: url.href } } });
 after(() => db.$disconnect());
 function manifest() {
  const key = randomUUID().replaceAll('-','').slice(0,24);
- return { schemaVersion:1, products:[{ importKey:`pfp_${key}`, fingerprint:key, name:`Synthetic ${key}`, description:'', publicationStatus:'draft', reviewFlags:[], images:[], categories:[{name:'Synthetic tests',slug:'synthetic-tests'}],lots:[
+ return { schemaVersion:1, products:[{ importKey:`pfp_${key}`, fingerprint:key, name:`Synthetic ${key}`, description:'', publicationStatus:'draft', reviewFlags:[], images:[{sha256:imageHash,filename:'test.jpg'}], categories:[{name:'Synthetic tests',slug:'synthetic-tests'}],lots:[
   {importKey:`pfl_${key}`, fingerprint:key, label:'Lot A',lotNumber:'A',barcode:'0001',expiresAt:'2035-01-01',price:100,costPrice:50,quantity:3,isEnabled:false,reviewFlags:[],sourceData:{rows:[]}},
-  {importKey:`pfl_${key.slice(0,23)}f`,fingerprint:key,label:'Lot B',lotNumber:'B',barcode:'0002',expiresAt:'2036-01-01',price:130,costPrice:70,quantity:2,isEnabled:false,reviewFlags:[],sourceData:{rows:[]}},
+  {importKey:`pfl_${randomUUID().replaceAll('-','').slice(0,24)}`,fingerprint:key,label:'Lot B',lotNumber:'B',barcode:'0002',expiresAt:'2036-01-01',price:130,costPrice:70,quantity:2,isEnabled:false,reviewFlags:[],sourceData:{rows:[]}},
  ]}],rejected:[] };
 }
 async function fixture() {
@@ -96,12 +99,12 @@ test('bulk staging crosses batch boundaries and preserves images, provenance and
  const products = Array.from({length: 101}, () => {
   const p = manifest().products[0];
   p.lots[1].importKey = `pfl_${randomUUID().replaceAll('-', '').slice(0,24)}`;
-  p.images = [{sha256: 'test-image'}];
+  p.images = [{sha256: imageHash,filename:'test.jpg'}];
   return p;
  });
  const input = {schemaVersion: 1, products, rejected: []};
  const progress = [];
- assert.deepEqual(await stageManifest(db, input, new Map([['test-image', 'https://example.com/photo.jpg']]), p => progress.push(p)), {created: 101, skipped: 0});
+ assert.deepEqual(await stageManifest(db, input, new Map([[imageHash, 'https://example.com/photo.jpg']]), p => progress.push(p)), {created: 101, skipped: 0});
  assert.deepEqual(progress.map(p => p.created), [100,101]);
  const saved = await db.product.findMany({where:{importKey:{in:products.map(p=>p.importKey)}},include:{lots:true,images:true,inventory:{include:{movements:true}}}});
  assert.equal(saved.length,101);
@@ -117,4 +120,31 @@ test('a database failure rolls back the entire import batch', async () => {
  await assert.rejects(()=>stageManifest(db,{schemaVersion:1,products:[a,b],rejected:[]}));
  assert.equal(await db.product.count({where:{importKey:{in:[a.importKey,b.importKey]}}}),0);
  assert.equal(await db.productLot.count({where:{importKey:{in:[...a.lots,...b.lots].map(l=>l.importKey)}}}),0);
+});
+
+test('import refuses products without photos and missing uploads before database writes', async () => {
+ const input=manifest();input.products[0].images=[];
+ await assert.rejects(()=>stageManifest(db,input),/Photo obligatoire/);
+ input.products[0].images=[{sha256:imageHash,filename:'test.jpg'}];
+ await assert.rejects(()=>rawStageManifest(db,input,new Map()),/Photo non téléversée/);
+ assert.equal(await db.product.count({where:{importKey:input.products[0].importKey}}),0);
+});
+
+test('direct publication enables eligible photographed lots without review and preserves state on rerun', async () => {
+ const {data,p}=await fixture();
+ await db.productLot.update({where:{id:p.lots[1].id},data:{price:0}});
+ assert.deepEqual(await publishManifest(db,data),{published:1,enabledLots:1,excludedLots:1,unchanged:0});
+ const published=await db.product.findUniqueOrThrow({where:{id:p.id},include:{lots:true}});
+ assert.equal(published.publicationStatus,'published');assert.ok(published.lots.every(l=>l.reviewedAt===null));
+ await db.productLot.update({where:{id:p.lots[0].id},data:{isEnabled:false,quantity:1}});
+ assert.deepEqual(await publishManifest(db,data),{published:0,enabledLots:0,excludedLots:0,unchanged:1});
+ const lot=await db.productLot.findUniqueOrThrow({where:{id:p.lots[0].id}});assert.equal(lot.isEnabled,false);assert.equal(lot.quantity,1);
+});
+
+test('direct publication excludes expired and explicitly restricted lots', async () => {
+ const {data,p}=await fixture();
+ await db.productLot.update({where:{id:p.lots[0].id},data:{expiresAt:new Date('2020-01-01')}});
+ await db.productLot.update({where:{id:p.lots[1].id},data:{reviewFlags:['source_restriction_to_verify']}});
+ const result=await publishManifest(db,data);assert.equal(result.enabledLots,0);assert.equal(result.excludedLots,2);
+ assert.equal(await db.productLot.count({where:{productId:p.id,isEnabled:true}}),0);
 });

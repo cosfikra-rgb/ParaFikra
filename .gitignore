@@ -57,3 +57,4 @@ server.log
 # Private catalog manifests include purchase costs and source provenance
 /output/catalog/
 __pycache__/
+/.venv-catalog/

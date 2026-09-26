@@ -12,7 +12,7 @@ class PrepareTests(unittest.TestCase):
   self.row={'Produit':'TEST FORMAT 50ML','Qte':2,'Prix Vente':100,'Cout Achat':60,'Lot':'A01','Date Péremp.':datetime(2028,1,1),'Code Barre Lot':'00123','Bloqué':False,'Produit en rupture':False,'Psychotrope':'Non','Image':None,'Mt. Achat':120}
  def tearDown(self): self.tmp.cleanup()
  def run_rows(self,rows):
-  return m.prepare([(r,{'file':'test.xlsx','sheet':'Sheet','row':i+2},('Test','test')) for i,r in enumerate(rows)],self.folder,date(2026,9,26))
+  return m.prepare([(r,{'file':'test.xlsx','sheet':'Sheet','row':i+2},('Test','test')) for i,r in enumerate(rows)],self.folder,date(2026,9,26),include_without_images=True)
  def test_identical_lots_sum_quantities_and_keep_sources(self):
   r=self.run_rows([self.row,{**self.row,'Qte':3,'Mt. Achat':180}]);lot=r['products'][0]['lots'][0]
   self.assertEqual(lot['quantity'],5);self.assertEqual(len(lot['sourceData']['rows']),2);self.assertEqual(lot['barcode'],'00123');self.assertFalse(lot['isEnabled'])
@@ -31,5 +31,18 @@ class PrepareTests(unittest.TestCase):
   self.assertEqual(self.run_rows([self.row,self.row]),self.run_rows([self.row,self.row]))
  def test_totals_reconcile_even_for_fully_identical_rows(self):
   r=self.run_rows([self.row]*4);self.assertEqual(r['summary']['totalQuantity'],8);self.assertEqual(r['summary']['acceptedRows'],4)
+
+ def test_photo_only_selection_keeps_all_lots_of_a_photographed_product(self):
+  (self.folder/'photo.jpg').write_bytes(b'photo fixture')
+  rows=[{**self.row,'Image':'photo.jpg'}, {**self.row,'Lot':'B02'}, {**self.row,'Produit':'NO PHOTO'}]
+  records=[(r,{'file':'test.xlsx','sheet':'Sheet','row':i+2},('Test','test')) for i,r in enumerate(rows)]
+  result=m.prepare(records,self.folder,date(2026,9,26))
+  self.assertEqual(result['summary']['products'],1);self.assertEqual(result['summary']['lots'],2)
+  self.assertEqual(result['summary']['acceptedRows'],2);self.assertEqual(result['summary']['excludedRows'],1)
+  self.assertEqual(result['summary']['excludedWithoutImages'],1)
+  self.assertEqual(result['products'][0]['fingerprint'],self.run_rows(rows)['products'][next(i for i,p in enumerate(self.run_rows(rows)['products']) if p['name']==self.row['Produit'])]['fingerprint'])
+ def test_missing_photo_file_is_excluded(self):
+  result=m.prepare([({**self.row,'Image':'missing.jpg'},{'file':'test.xlsx','sheet':'Sheet','row':2},('Test','test'))],self.folder,date(2026,9,26))
+  self.assertEqual(result['summary']['products'],0);self.assertEqual(result['summary']['excludedWithoutImages'],1)
 
 if __name__=='__main__':unittest.main()

@@ -42,7 +42,7 @@ def number(value, field, integer=False):
     if integer and n > 2147483647: raise ValueError(f'{field}: quantité trop grande')
     return int(n) if integer else float(n)
 
-def prepare(records, image_dir, as_of):
+def prepare(records, image_dir, as_of, include_without_images=False):
     products, rejected = {}, []
     images = {p.name.casefold(): p for p in image_dir.iterdir() if p.is_file()}
     for raw, source, category in records:
@@ -92,11 +92,15 @@ def prepare(records, image_dir, as_of):
                 product['reviewFlags'].append('image_too_large')
             else:
                 product['images'][filename.casefold()] = {'filename': photo.name, 'sha256': hashlib.sha256(photo.read_bytes()).hexdigest()}
-    result = []
+    result, excluded = [], []
     for product in sorted(products.values(), key=lambda x: x['importKey']):
         product['categories'] = sorted(product['categories'].values(), key=lambda x: x['slug'])
         if len(product['categories']) > 1: product['reviewFlags'].append('category_conflict')
         product['images'] = sorted(product['images'].values(), key=lambda x:x['filename'])
+        if not product['images'] and not include_without_images:
+            excluded.append({'importKey': product['importKey'], 'name': product['name'], 'reason': 'no_usable_image',
+                'sourceRows': sum(len(l['sourceData']['rows']) for l in product['lots'].values())})
+            continue
         if not product['images']: product['reviewFlags'].append('no_image')
         product['lots'] = sorted(product['lots'].values(), key=lambda x:x['importKey'])
         for lot in product['lots']:
@@ -109,13 +113,13 @@ def prepare(records, image_dir, as_of):
         product['fingerprint'] = digest(product)
         result.append(product)
     lots = [lot for p in result for lot in p['lots']]
-    return {'schemaVersion': 1, 'asOf': as_of.isoformat(), 'policy': 'strict-lot-fields-sum-quantity-v1',
+    return {'schemaVersion': 1, 'asOf': as_of.isoformat(), 'policy': 'strict-lot-fields-sum-quantity-v1', 'imagePolicy': 'all-for-audit' if include_without_images else 'required',
         'summary': {'sourceRows': len(records), 'acceptedRows': sum(len(l['sourceData']['rows']) for l in lots),
-        'rejectedRows': len(rejected), 'products': len(result), 'lots': len(lots),
+        'rejectedRows': len(rejected), 'excludedWithoutImages': len(excluded), 'excludedRows': sum(p['sourceRows'] for p in excluded), 'products': len(result), 'lots': len(lots),
         'mergedLots': sum(len(l['sourceData']['rows'])>1 for l in lots),
         'totalQuantity': sum(l['quantity'] for l in lots),
         'productsWithImages': sum(bool(p['images']) for p in result),
-        'lotFlags': dict(Counter(f for l in lots for f in l['reviewFlags']))}, 'products': result, 'rejected': rejected}
+        'lotFlags': dict(Counter(f for l in lots for f in l['reviewFlags']))}, 'products': result, 'rejected': rejected, 'excluded': excluded}
 
 def read_workbooks(folder):
     import openpyxl

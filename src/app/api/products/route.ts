@@ -13,7 +13,8 @@ export async function GET(req: NextRequest) {
   const isNew = searchParams.get("new");
   const sort = searchParams.get("sort") ?? "popular";
   const requestedLimit = Number(searchParams.get("limit") ?? 12);
-  const limit = Number.isSafeInteger(requestedLimit) && requestedLimit > 0 ? Math.min(requestedLimit, 200) : 12;
+  // The storefront increases this limit for "load more"; a 200-item cap hid the rest of the catalogue.
+  const limit = Number.isSafeInteger(requestedLimit) && requestedLimit > 0 && requestedLimit <= 2147483647 ? requestedLimit : 12;
   const minPrice = searchParams.get("minPrice");
   const maxPrice = searchParams.get("maxPrice");
   const inStock = searchParams.get("inStock") === "true";

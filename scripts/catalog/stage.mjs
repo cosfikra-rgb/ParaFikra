@@ -1,8 +1,9 @@
-/** Explicit staging only: creates drafts with disabled lots. Never publishes or deletes. */
+/** Photo-only import. --apply writes; --publish enables eligible lots without manual review. */
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
 import { PrismaClient } from '@prisma/client';
 import nextEnv from '@next/env';
 import { v2 as cloudinary } from 'cloudinary';
@@ -13,6 +14,7 @@ export function validateManifest(manifest) {
   for (const p of manifest.products) {
     if (!/^pfp_[a-f0-9]{24}$/.test(p.importKey) || productKeys.has(p.importKey) || !p.name || !p.fingerprint || !p.lots?.length || p.publicationStatus !== 'draft') throw Error('Produit invalide/dupliqué.');
     productKeys.add(p.importKey);
+    if (!p.images?.length || p.images.some(i => !/^[a-f0-9]{64}$/.test(i.sha256) || !i.filename)) throw Error(`Photo obligatoire : ${p.name}`);
     if (!p.categories?.length) throw Error(`Catégorie à résoudre avant staging : ${p.name}`);
     for (const lot of p.lots) {
       if (!/^pfl_[a-f0-9]{24}$/.test(lot.importKey) || lotKeys.has(lot.importKey) || !lot.fingerprint || !lot.label || !Array.isArray(lot.reviewFlags) || !lot.sourceData || lot.isEnabled !== false) throw Error('Lot invalide/dupliqué.');
@@ -31,6 +33,7 @@ export async function stageManifest(db, manifest, imageUrls = new Map(), onProgr
   for (const p of manifest.products) if (known.has(p.importKey) && known.get(p.importKey) !== p.fingerprint) throw Error(`Snapshot différent : ${p.name}. Réconciliation de stock requise, aucun écrasement automatique.`);
   let created = 0;
   const pending = manifest.products.filter(p => !known.has(p.importKey));
+  for (const p of pending) if (p.images.some(i => !imageUrls.has(i.sha256))) throw Error(`Photo non téléversée : ${p.name}`);
   const skipped = manifest.products.length - pending.length;
   for (let offset = 0; offset < pending.length; offset += 100) {
     const batch = pending.slice(offset, offset + 100);
@@ -69,14 +72,34 @@ export async function stageManifest(db, manifest, imageUrls = new Map(), onProgr
   return { created, skipped };
 }
 
+export async function publishManifest(db, manifest, now = new Date()) {
+  validateManifest(manifest);
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Algiers', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  return db.$transaction(async tx => {
+    const products = await tx.product.findMany({ where: { importKey: { in: manifest.products.map(p => p.importKey) } }, include: { images: true, lots: true } });
+    if (products.length !== manifest.products.length) throw Error('Import incomplet : publication annulée.');
+    const expected = new Map(manifest.products.map(p => [p.importKey, p.fingerprint]));
+    for (const p of products) if (p.importFingerprint !== expected.get(p.importKey) || !p.images.length) throw Error(`Snapshot/photo à résoudre : ${p.name}`);
+    // Published or archived products are untouched: reruns cannot re-enable a manually disabled lot.
+    const drafts = products.filter(p => p.publicationStatus === 'draft');
+    const blocked = new Set(['blocked_in_source', 'source_stock_conflict', 'source_restriction_to_verify']);
+    const lots = drafts.flatMap(p => p.lots);
+    const eligible = lots.filter(l => l.quantity > 0 && l.price > 0 && (!l.expiresAt || l.expiresAt.toISOString().slice(0,10) >= today) && !(Array.isArray(l.reviewFlags) ? l.reviewFlags : []).some(f => blocked.has(f)));
+    const enabled = await tx.productLot.updateMany({ where: { id: { in: eligible.map(l => l.id) }, isEnabled: false }, data: { isEnabled: true } });
+    const published = await tx.product.updateMany({ where: { id: { in: drafts.map(p => p.id) }, publicationStatus: 'draft' }, data: { publicationStatus: 'published' } });
+    return { published: published.count, enabledLots: enabled.count, excludedLots: lots.length - eligible.length, unchanged: products.length - drafts.length };
+  }, { isolationLevel: 'Serializable', timeout: 30000 });
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const get = flag => args[args.indexOf(flag) + 1];
-  if (!args.includes('--manifest')) throw Error('Usage: node scripts/catalog/stage.mjs --manifest PRIVATE.json [--apply --images DIR]');
+  if (!args.includes('--manifest')) throw Error('Usage: node scripts/catalog/stage.mjs --manifest PRIVATE.json [--env-file .env.local --images DIR --apply --publish]');
   const manifest = JSON.parse(await fs.readFile(get('--manifest'), 'utf8'));
   validateManifest(manifest);
-  if (!args.includes('--apply')) { console.log(JSON.stringify({ mode: 'dry-run', ...manifest.summary, note: 'Aucune connexion en base, aucun upload. --apply crée uniquement des brouillons.' }, null, 2)); return; }
+  if (!args.includes('--apply')) { console.log(JSON.stringify({ mode: 'dry-run', ...manifest.summary, publication: args.includes('--publish') ? 'directe, lots admissibles uniquement' : 'brouillons', note: 'Aucune connexion en base, aucun upload. --apply --publish importe et publie sans révision manuelle.' }, null, 2)); return; }
   nextEnv.loadEnvConfig(process.cwd());
+  if (args.includes('--env-file')) Object.assign(process.env, parseEnv(await fs.readFile(get('--env-file'), 'utf8')));
   if (!/^postgres(?:ql)?:\/\//.test(process.env.DATABASE_URL ?? '')) throw Error('DATABASE_URL doit cibler PostgreSQL. Vérifier les variables du shell avant import.');
   const db = new PrismaClient();
   try {
@@ -109,6 +132,7 @@ async function main() {
       throw Error('Fournir --images pour conserver les photos associées. Aucun produit créé.');
     }
     console.log(JSON.stringify(await stageManifest(db, manifest, urls, progress => console.log(JSON.stringify(progress)))));
+    if (args.includes('--publish')) console.log(JSON.stringify(await publishManifest(db, manifest)));
   } finally { await db.$disconnect(); }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch(e => { console.error(e.message); process.exitCode = 1; });
