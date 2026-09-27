@@ -239,7 +239,7 @@ export function ProductsView() {
             </Button>
             <AlertDialog
               open={deleteId === row.original.id}
-              onOpenChange={(o) => !o && setDeleteId(null)}
+              onOpenChange={(open) => setDeleteId(open ? row.original.id : null)}
             >
               <AlertDialogTrigger asChild>
                 <Button
