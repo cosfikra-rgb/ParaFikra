@@ -2,6 +2,7 @@ import { publishedProductWhere, publicProduct } from "@/lib/catalog/public";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/roles";
+import { Prisma } from "@prisma/client";
 
 export async function GET(
   _req: NextRequest,
@@ -178,8 +179,22 @@ export async function DELETE(
   const { id } = await params;
   const { error: delError, status: delStatus } = await requireStaff(["admin"]);
   if (delError) return NextResponse.json({ error: delError }, { status: delStatus });
-  const product = await db.product.findUnique({ where: { id }, select: { importKey: true } });
-  if (product?.importKey) return NextResponse.json({ error: "Archivez ce produit via Produits → Modifier pour conserver ses sources." }, { status: 409 });
-  await db.product.delete({ where: { id } });
-  return NextResponse.json({ ok: true });
+  try {
+    const product = await db.product.findUnique({ where: { id }, select: { importKey: true } });
+    if (!product) return NextResponse.json({ error: "Produit introuvable" }, { status: 404 });
+    if (product.importKey) return NextResponse.json({ error: "Archivez ce produit via Produits → Modifier pour conserver ses sources." }, { status: 409 });
+    await db.product.delete({ where: { id } });
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === "P2003") {
+        return NextResponse.json({ error: "Ce produit est lié à des commandes et ne peut pas être supprimé." }, { status: 409 });
+      }
+      if (error.code === "P2025") {
+        return NextResponse.json({ error: "Produit introuvable" }, { status: 404 });
+      }
+    }
+    console.error("Product deletion failed", error);
+    return NextResponse.json({ error: "Impossible de supprimer le produit. Réessayez plus tard." }, { status: 500 });
+  }
 }

@@ -143,9 +143,18 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
       ...(init?.headers ?? {}),
     },
   });
-  const data = await res.json();
+  const body = await res.text();
+  let data: unknown;
+  try {
+    data = body.trim() ? JSON.parse(body) : undefined;
+  } catch {
+    throw new Error(`Réponse serveur invalide (HTTP ${res.status})`);
+  }
   if (!res.ok) {
     throw new Error((data as any)?.error ?? `Erreur ${res.status}`);
+  }
+  if (data === undefined && res.status !== 204) {
+    throw new Error(`Réponse serveur vide (HTTP ${res.status})`);
   }
   return data as T;
 }
