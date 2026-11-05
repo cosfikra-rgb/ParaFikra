@@ -54,7 +54,7 @@ server.log
 # Skills directory
 /skills/
 
-# Private catalog manifests include purchase costs and source provenance
-/output/catalog/
+# Output directory (manifests, reports, private costs)
+/output/
 __pycache__/
 /.venv-catalog/

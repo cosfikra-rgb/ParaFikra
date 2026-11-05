@@ -6,6 +6,7 @@ import {
   flexRender,
   getCoreRowModel,
   getFilteredRowModel,
+  getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
   type SortingState,
@@ -18,6 +19,8 @@ import {
   History,
   ArrowUpDown,
   Package,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -79,6 +82,8 @@ export function InventoryView() {
   const [movementProductId, setMovementProductId] = React.useState<string | null>(
     null,
   );
+  const [pageSize, setPageSize] = React.useState(25);
+  const [goToPage, setGoToPage] = React.useState("");
 
   React.useEffect(() => {
     let alive = true;
@@ -249,11 +254,13 @@ export function InventoryView() {
   const table = useReactTable({
     data: filtered,
     columns,
-    state: { sorting, globalFilter: search },
+    state: { sorting, globalFilter: search, pagination: { pageIndex: 0, pageSize } },
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    autoResetPageIndex: true,
   });
 
   return (
@@ -373,6 +380,87 @@ export function InventoryView() {
           </Table>
         </div>
       </Card>
+
+      {/* Pagination */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-white p-3 text-sm shadow-sm">
+        <div className="flex items-center gap-2">
+          <span className="text-muted-foreground">Lignes par page</span>
+          <Select value={String(pageSize)} onValueChange={(v) => { setPageSize(Number(v)); table.setPageIndex(0); }}>
+            <SelectTrigger className="h-8 w-[70px] border-border/60 bg-background/60">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[25, 50, 100].map((n) => (
+                <SelectItem key={n} value={String(n)}>{n}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="tabular-nums text-muted-foreground">
+            Page {table.getState().pagination.pageIndex + 1} sur {table.getPageCount() || 1}
+          </span>
+          <span className="text-muted-foreground">·</span>
+          <span className="tabular-nums text-muted-foreground">{filtered.length} produits</span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <span className="text-muted-foreground">Aller à</span>
+            <Input
+              type="number"
+              min={1}
+              max={table.getPageCount()}
+              value={goToPage}
+              onChange={(e) => setGoToPage(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  const page = Number(goToPage);
+                  if (page >= 1 && page <= table.getPageCount()) {
+                    table.setPageIndex(page - 1);
+                    setGoToPage("");
+                  }
+                }
+              }}
+              placeholder="#"
+              className="h-8 w-[56px] border-border/60 bg-background/60 px-2 text-center"
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 px-2.5 text-xs"
+              onClick={() => {
+                const page = Number(goToPage);
+                if (page >= 1 && page <= table.getPageCount()) {
+                  table.setPageIndex(page - 1);
+                  setGoToPage("");
+                }
+              }}
+            >
+              Aller
+            </Button>
+          </div>
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-8"
+            onClick={() => table.previousPage()}
+            disabled={!table.getCanPreviousPage()}
+          >
+            <ChevronLeft className="size-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-8"
+            onClick={() => table.nextPage()}
+            disabled={!table.getCanNextPage()}
+          >
+            <ChevronRight className="size-4" />
+          </Button>
+        </div>
+      </div>
 
       <MovementsSheet
         productId={movementProductId}
