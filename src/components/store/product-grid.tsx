@@ -114,7 +114,7 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
         <div className="pf-catalog-heading"><div><span className="pf-eyebrow">{t("catalog.eyebrow")}</span><h2>{t("catalog.title")}</h2></div><p>{t("catalog.subtitle")}</p></div>
         {/* Filter row: category chips + sort */}
         <div className="flex items-center gap-3">
-          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="hidden min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1 sm:flex [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <Link
               href="/#boutique"
               className={cn(
@@ -148,6 +148,18 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
                 </Link>
               );
             })}
+            {/* Promotions pill — desktop */}
+            <button
+              onClick={() => { setOnSale(!onSale); setLimit(PAGE_SIZE); }}
+              className={cn(
+                "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
+                onSale
+                  ? "bg-dz-red text-white"
+                  : "border border-rose-500/30 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 dark:text-rose-400",
+              )}
+            >
+              🏷️ Promotions
+            </button>
           </div>
 
           <Button variant="outline" size="sm" onClick={() => setFiltersOpen((open) => !open)} className={cn("h-9 shrink-0 rounded-full", activeFilterCount > 0 && "border-primary bg-primary/10 text-primary")}>
@@ -180,6 +192,53 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
               <div><h3 className="font-semibold">{t("catalog.refine")}</h3><p className="text-xs text-muted-foreground">{t("catalog.refineHint")}</p></div>
               {activeFilterCount > 0 && <Button variant="ghost" size="sm" onClick={clearFilters}><X className="size-3.5" /> {t("catalog.clear")}</Button>}
             </div>
+            {/* Mobile: categories + promotions pill */}
+            <div className="mt-4 sm:hidden">
+              <FilterGroup label="Catégories">
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    href="/#boutique"
+                    className={cn(
+                      "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                      !(initialCategory ?? activeCategory)
+                        ? "gradient-pharma text-white"
+                        : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground",
+                    )}
+                  >
+                    {t("catalog.all")}
+                  </Link>
+                  {categories.map((cat) => {
+                    const active = (initialCategory ?? activeCategory) === cat.slug;
+                    return (
+                      <Link
+                        key={cat.id}
+                        href={`/categories/${cat.slug}`}
+                        className={cn(
+                          "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                          active
+                            ? "text-white"
+                            : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground",
+                        )}
+                        style={active ? { backgroundColor: "#073570" } : undefined}
+                      >
+                        {cat.name}
+                      </Link>
+                    );
+                  })}
+                  <button
+                    onClick={() => { setOnSale(!onSale); setLimit(PAGE_SIZE); }}
+                    className={cn(
+                      "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                      onSale
+                        ? "bg-dz-red text-white"
+                        : "border border-rose-500/30 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 dark:text-rose-400",
+                    )}
+                  >
+                    🏷️ Promotions
+                  </button>
+                </div>
+              </FilterGroup>
+            </div>
             <div className="mt-5 max-w-2xl">
               <FilterGroup label={t("catalog.price")}>
                 <div className="flex items-center gap-2">
@@ -187,7 +246,7 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
                   <span className="text-muted-foreground">–</span>
                   <input type="number" min={0} value={maxPrice} onChange={(e) => { setMaxPrice(e.target.value); setLimit(PAGE_SIZE); }} placeholder={facets.priceMax ? String(Math.ceil(facets.priceMax)) : "Max"} className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm" />
                 </div>
-                <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={onSale} onChange={(e) => { setOnSale(e.target.checked); setLimit(PAGE_SIZE); }} className="size-4 accent-primary" /> {t("catalog.saleOnly")}</label>
+                <label className="mt-3 hidden cursor-pointer items-center gap-2 text-sm sm:flex"><input type="checkbox" checked={onSale} onChange={(e) => { setOnSale(e.target.checked); setLimit(PAGE_SIZE); }} className="size-4 accent-primary" /> {t("catalog.saleOnly")}</label>
                 <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={inStock} onChange={(e) => { setInStock(e.target.checked); setLimit(PAGE_SIZE); }} className="size-4 accent-primary" /> {t("catalog.stockOnly")}</label>
               </FilterGroup>
             </div>

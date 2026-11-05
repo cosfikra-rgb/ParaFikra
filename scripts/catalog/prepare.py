@@ -137,9 +137,11 @@ def read_workbooks(folder):
                 raise ValueError(f'En-têtes manquants ou dupliqués : {path.name}/{sheet.title}')
             for row_number, cells in enumerate(rows, 2):
                 if not any(c.value is not None for c in cells): continue
+                row_dict = dict(zip(names, [c.value for c in cells]))
+                if not clean(row_dict.get('Produit')): continue
                 if any(c.data_type in {'f','e'} for c in cells):
                     raise ValueError(f'Formule/erreur Excel non prise en charge : {path.name}/{sheet.title}/{row_number}')
-                records.append((dict(zip(names,[c.value for c in cells])), {'file':path.name,'sheet':sheet.title,'row':row_number},category))
+                records.append((row_dict, {'file':path.name,'sheet':sheet.title,'row':row_number},category))
         book.close()
     if not records: raise ValueError('Aucune ligne à préparer')
     return records,sources

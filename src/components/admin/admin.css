@@ -12,18 +12,18 @@
   background:#073570; color:white;
   display:flex; flex-direction:column;
 }
-.pf-admin-sidebar {position:sticky;top:0;height:100dvh;width:248px;flex-shrink:0;}
-.pf-admin-brand {display:flex;flex-direction:column;align-items:flex-start;gap:18px;padding:30px 27px 34px;}
+.pf-admin-sidebar {position:sticky;top:0;height:100dvh;width:248px;flex-shrink:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#ffffff25 transparent;}
+.pf-admin-brand {display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:22px 27px 20px;}
 .pf-admin-brand img {filter:brightness(0) invert(1);}
 .pf-admin-brand>span {font-size:10px;letter-spacing:2.2px;color:#b6cce5;}
 .pf-admin-nav {display:flex;flex-direction:column;gap:6px;padding:0 16px;}
 .pf-admin-nav-label {font-size:10px;letter-spacing:1.5px;color:#93b2d6;padding:0 13px 13px;}
-.pf-admin-nav button {position:relative;display:flex;align-items:center;gap:13px;text-align:left;padding:13px 14px;border-radius:7px;color:#c5d5e9;font-size:14px;transition:background .2s,color .2s;}
+.pf-admin-nav button {position:relative;display:flex;align-items:center;gap:13px;text-align:left;padding:10px 14px;border-radius:7px;color:#c5d5e9;font-size:14px;transition:background .2s,color .2s;}
 .pf-admin-nav button:hover {background:#ffffff0d;color:white;}
 .pf-admin-nav button[aria-current] {background:#fff;color:#073570;box-shadow:0 5px 20px #00255220;}
 .pf-admin-active-marker {margin-left:auto;width:5px;height:5px;border-radius:50%;background:currentColor;}
 .pf-admin-nav button:last-child {margin-top:25px;}
-.pf-admin-sidebar-footer {margin-top:auto;padding:24px 20px;}
+.pf-admin-sidebar-footer {margin-top:auto;padding:16px 20px;flex-shrink:0;}
 .pf-admin-shop-link {display:flex;justify-content:space-between;align-items:center;color:#c5d5e9;font-size:13px;padding:16px 6px;}
 .pf-admin-profile {display:flex;gap:12px;border-top:1px solid #ffffff25;padding-top:21px;align-items:center;}
 .pf-admin-profile>span {width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:#ffffff18;font-size:12px;}

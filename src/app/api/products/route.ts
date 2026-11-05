@@ -29,9 +29,9 @@ export async function GET(req: NextRequest) {
   }
   if (search) {
     where.OR = [
-      { name: { contains: search } },
-      { description: { contains: search } },
-      { brand: { contains: search } },
+      { name: { contains: search, mode: "insensitive" as const } },
+      { description: { contains: search, mode: "insensitive" as const } },
+      { brand: { contains: search, mode: "insensitive" as const } },
     ];
   }
   if (featured === "true") where.isFeatured = true;
