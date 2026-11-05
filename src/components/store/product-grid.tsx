@@ -119,15 +119,27 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
               href="/#boutique"
               className={cn(
                 "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
-                !(initialCategory ?? activeCategory)
+                !(initialCategory ?? activeCategory) && !onSale
                   ? "gradient-pharma text-white"
                   : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground",
               )}
             >
               {t("catalog.all")}
             </Link>
+            {/* Promotions pill — immediately after Tout */}
+            <button
+              onClick={() => { setOnSale(!onSale); setLimit(PAGE_SIZE); }}
+              className={cn(
+                "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
+                onSale
+                  ? "bg-dz-red text-white shadow-sm"
+                  : "border border-rose-500/30 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 dark:text-rose-400",
+              )}
+            >
+              🏷️ Promotions
+            </button>
             {categories.map((cat) => {
-              const active = (initialCategory ?? activeCategory) === cat.slug;
+              const active = !onSale && (initialCategory ?? activeCategory) === cat.slug;
               return (
                 <Link
                   key={cat.id}
@@ -148,18 +160,6 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
                 </Link>
               );
             })}
-            {/* Promotions pill — desktop */}
-            <button
-              onClick={() => { setOnSale(!onSale); setLimit(PAGE_SIZE); }}
-              className={cn(
-                "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
-                onSale
-                  ? "bg-dz-red text-white"
-                  : "border border-rose-500/30 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 dark:text-rose-400",
-              )}
-            >
-              🏷️ Promotions
-            </button>
           </div>
 
           <Button variant="outline" size="sm" onClick={() => setFiltersOpen((open) => !open)} className={cn("h-9 shrink-0 rounded-full", activeFilterCount > 0 && "border-primary bg-primary/10 text-primary")}>
@@ -200,15 +200,27 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
                     href="/#boutique"
                     className={cn(
                       "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
-                      !(initialCategory ?? activeCategory)
+                      !(initialCategory ?? activeCategory) && !onSale
                         ? "gradient-pharma text-white"
                         : "bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-foreground",
                     )}
                   >
                     {t("catalog.all")}
                   </Link>
+                  {/* Promotions pill — immediately after Tout on mobile */}
+                  <button
+                    onClick={() => { setOnSale(!onSale); setLimit(PAGE_SIZE); }}
+                    className={cn(
+                      "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+                      onSale
+                        ? "bg-dz-red text-white shadow-sm"
+                        : "border border-rose-500/30 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 dark:text-rose-400",
+                    )}
+                  >
+                    🏷️ Promotions
+                  </button>
                   {categories.map((cat) => {
-                    const active = (initialCategory ?? activeCategory) === cat.slug;
+                    const active = !onSale && (initialCategory ?? activeCategory) === cat.slug;
                     return (
                       <Link
                         key={cat.id}
@@ -225,17 +237,6 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
                       </Link>
                     );
                   })}
-                  <button
-                    onClick={() => { setOnSale(!onSale); setLimit(PAGE_SIZE); }}
-                    className={cn(
-                      "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
-                      onSale
-                        ? "bg-dz-red text-white"
-                        : "border border-rose-500/30 bg-rose-500/10 text-rose-600 hover:bg-rose-500/20 dark:text-rose-400",
-                    )}
-                  >
-                    🏷️ Promotions
-                  </button>
                 </div>
               </FilterGroup>
             </div>
