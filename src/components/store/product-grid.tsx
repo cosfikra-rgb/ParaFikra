@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, type ReactNode } from "react";
-import { SlidersHorizontal, Loader2, PackageSearch, Funnel, X } from "lucide-react";
+import { SlidersHorizontal, Loader2, PackageSearch, Funnel, X, Search } from "lucide-react";
 import type { Category, Product } from "@/lib/types";
 import { ProductCard } from "@/components/store/product-card";
 import { Button } from "@/components/ui/button";
@@ -112,6 +112,38 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
     <section id="boutique" className="scroll-mt-20 py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="pf-catalog-heading"><div><span className="pf-eyebrow">{t("catalog.eyebrow")}</span><h2>{t("catalog.title")}</h2></div><p>{t("catalog.subtitle")}</p></div>
+
+        {/* Search bar for mobile / screens <= 1100px where top bar search is collapsed */}
+        <div className="pf-catalog-mobile-search">
+          <div className="relative flex items-center">
+            <Search className="pointer-events-none absolute left-3.5 size-4 text-muted-foreground" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setLimit(PAGE_SIZE);
+              }}
+              placeholder={t("nav.searchProduct")}
+              aria-label={t("nav.searchProduct")}
+              className="h-10 w-full rounded-full border border-border/70 bg-card/60 pl-10 pr-9 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary/30 shadow-xs transition-colors"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setLimit(PAGE_SIZE);
+                }}
+                className="absolute right-3 grid size-5 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                aria-label="Effacer la recherche"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* Filter row: category chips + sort */}
         <div className="flex items-center gap-3">
           <div className="hidden min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1 sm:flex [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
