@@ -17,6 +17,7 @@ import {
   ExternalLink,
   Home,
   Building2,
+  FileText,
 } from "lucide-react";
 import {
   Sheet,
@@ -398,19 +399,38 @@ export function OrderDetailDialog() {
                       {deliveryStateMeta(order.deliveryStatus).label}
                     </Badge>
                   </div>
-                  <Button
-                    variant="outline"
-                    className="w-full bg-background/60"
-                    onClick={trackOrder}
-                    disabled={trackingLoading}
-                  >
-                    {trackingLoading ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <Truck className="size-4" />
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      className="flex-1 bg-background/60"
+                      onClick={trackOrder}
+                      disabled={trackingLoading}
+                    >
+                      {trackingLoading ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <Truck className="size-4" />
+                      )}
+                      Suivre le colis
+                    </Button>
+                    {order.carrier === "yalidine" && (
+                      <Button
+                        variant="outline"
+                        className="gap-1.5 bg-background/60"
+                        asChild
+                      >
+                        <a
+                          href={`https://yalidine.app/app/bordereau.php?tracking=${order.trackingNumber}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Imprimer le bordereau Yalidine"
+                        >
+                          <FileText className="size-4" />
+                          Bordereau
+                        </a>
+                      </Button>
                     )}
-                    Suivre le colis
-                  </Button>
+                  </div>
                   {tracking && tracking.history?.length > 0 && (
                     <TrackingTimeline tracking={tracking} />
                   )}

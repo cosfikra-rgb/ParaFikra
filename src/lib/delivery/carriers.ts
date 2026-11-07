@@ -27,12 +27,15 @@ export interface ParcelInput {
   quantity: number;
   weight?: number; // grams
   note?: string;
+  isStopdesk?: boolean;
+  freeshipping?: boolean;
 }
 
 export interface ParcelResult {
   success: boolean;
   tracking: string;
   labelUrl?: string;
+  error?: string;
   raw?: unknown;
   carrier: CarrierCode;
 }
@@ -166,38 +169,76 @@ class YalidineCarrier implements DeliveryCarrier {
   async createParcel(input: ParcelInput): Promise<ParcelResult> {
     const live = this.auth ?? (await this.dbAuth());
     if (!live) return this.mockCreate(input);
+
+    const nameParts = input.fullName.trim().split(/\s+/);
+    const firstname = nameParts[0] || "Client";
+    const familyname = nameParts.slice(1).join(" ") || firstname;
+    const cleanPhone = input.phone.replace(/[^\d+]/g, "").replace(/^\+213/, "0");
+    const cleanAddress = input.address?.trim() || `${input.commune}, ${input.wilaya}`;
+
+    const parcelPayload = [
+      {
+        order_id: input.reference,
+        firstname,
+        familyname,
+        contact_phone: cleanPhone,
+        address: cleanAddress,
+        to_commune_name: input.commune?.trim(),
+        to_wilaya_name: input.wilaya?.trim(),
+        product_list: input.product?.trim() || "Commande ParaFikra",
+        price: Math.max(0, Math.round(input.price)),
+        freeshipping: !!input.freeshipping,
+        is_stopdesk: !!input.isStopdesk,
+        has_exchange: 0,
+      },
+    ];
+
     try {
-      const res = await fetch(`${this.base}/parcels`, {
+      const res = await fetch(`${this.base}/parcels/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-API-ID": live.id,
-          "X-API-TOKEN": live.token,
+          "X-API-ID": live.id.trim(),
+          "X-API-TOKEN": live.token.trim(),
         },
-        body: JSON.stringify({
-          name: input.fullName,
-          phone: input.phone,
-          wilaya: input.wilaya,
-          commune: input.commune,
-          address: input.address,
-          product: input.product,
-          price: input.price,
-          qty: input.quantity,
-          weight: input.weight ?? 500,
-          delivery_type: "home",
-        }),
+        body: JSON.stringify(parcelPayload),
       });
-      const data = await res.json();
-      const track = data?.parcels?.[0]?.tracking ?? data?.tracking;
+      const data = await res.json().catch(() => null);
+      const orderResult =
+        data?.[input.reference] ||
+        (Array.isArray(data) ? data[0] : null) ||
+        (data && typeof data === "object" ? Object.values(data)[0] : null);
+
+      if (orderResult && (orderResult as any).success && (orderResult as any).tracking) {
+        return {
+          success: true,
+          tracking: (orderResult as any).tracking,
+          labelUrl: (orderResult as any).label || (orderResult as any).labels,
+          raw: data,
+          carrier: this.code,
+        };
+      }
+
+      const errMsg =
+        (orderResult as any)?.message ||
+        (data as any)?.error?.message ||
+        (data as any)?.message ||
+        (!res.ok ? `Yalidine: HTTP ${res.status}` : "Échec de création du colis chez Yalidine");
+
       return {
-        success: !!track,
-        tracking: track ?? "",
-        labelUrl: data?.parcels?.[0]?.label,
+        success: false,
+        tracking: "",
+        error: errMsg,
         raw: data,
         carrier: this.code,
       };
-    } catch {
-      return this.mockCreate(input);
+    } catch (e: any) {
+      return {
+        success: false,
+        tracking: "",
+        error: e.message || "Erreur réseau avec Yalidine",
+        carrier: this.code,
+      };
     }
   }
 
@@ -206,25 +247,27 @@ class YalidineCarrier implements DeliveryCarrier {
     if (!live) return this.mockTrack(tracking);
     try {
       const res = await fetch(
-        `${this.base}/parcels/trackings?tracking=${tracking}`,
+        `${this.base}/histories/?tracking=${encodeURIComponent(tracking.trim())}`,
         {
           headers: {
-            "X-API-ID": live.id,
-            "X-API-TOKEN": live.token,
+            "X-API-ID": live.id.trim(),
+            "X-API-TOKEN": live.token.trim(),
           },
         },
       );
-      const data = await res.json();
-      const t = data?.parcels?.[0] ?? data;
+      const data = await res.json().catch(() => null);
+      const historyList: any[] = Array.isArray(data?.data) ? data.data : [];
+      const latest = historyList[0] || historyList[historyList.length - 1];
+
       return {
         success: true,
         tracking,
-        state: mapState(t?.status),
-        history: (t?.history ?? []).map((h: any) => ({
+        state: mapState(latest?.status),
+        history: historyList.map((h: any) => ({
           status: h.status,
-          label: h.status,
-          location: h.wilaya,
-          date: h.date,
+          label: h.status + (h.reason ? ` (${h.reason})` : ""),
+          location: h.center_name || h.commune_name || h.wilaya_name || undefined,
+          date: h.date_status,
         })),
         carrier: this.code,
       };

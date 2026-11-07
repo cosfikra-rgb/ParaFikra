@@ -48,6 +48,8 @@ export async function POST(
     price: order.total,
     quantity: order.items.reduce((s, i) => s + i.quantity, 0),
     note: order.notes ?? undefined,
+    isStopdesk: order.deliveryMode === "stopdesk",
+    freeshipping: order.shippingCost === 0,
   });
 
   if (result.success) {
@@ -64,7 +66,7 @@ export async function POST(
   }
 
   return NextResponse.json(
-    { error: "Échec de création du colis", parcel: result },
-    { status: 500 },
+    { error: result.error || "Échec de création du colis", parcel: result },
+    { status: 400 },
   );
 }
