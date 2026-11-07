@@ -88,6 +88,17 @@ export async function PATCH(req: NextRequest) {
       profile = await db.profile.findUnique({ where: { id } });
     }
 
+    if (role && ["admin", "confirmateur"].includes(role)) {
+      try {
+        const admin = await createAdminClient();
+        await admin.auth.admin.updateUserById(id, {
+          user_metadata: { role },
+        });
+      } catch (authErr) {
+        console.error("Failed to update user_metadata in Supabase auth:", authErr);
+      }
+    }
+
     if (newPassword) {
       const admin = await createAdminClient();
       const { error: pwError } = await admin.auth.admin.updateUserById(id, {

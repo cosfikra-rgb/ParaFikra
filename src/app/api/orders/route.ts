@@ -28,7 +28,13 @@ export async function GET(req: NextRequest) {
     where,
     orderBy: { createdAt: "desc" },
     include: {
-      items: true,
+      items: {
+        include: {
+          product: {
+            select: { id: true, name: true, slug: true, images: true },
+          },
+        },
+      },
       assignedTo: { select: { id: true, name: true, email: true } },
     },
     take: 200,
@@ -52,6 +58,7 @@ export async function POST(req: NextRequest) {
       discount,
       couponCode,
       paymentMethod = "cod",
+      deliveryMode = "home",
       carrier,
       utmSource,
       utmCampaign,
@@ -112,6 +119,7 @@ export async function POST(req: NextRequest) {
           discount: finalDiscount,
           total,
           paymentMethod,
+          deliveryMode: deliveryMode === "stopdesk" ? "stopdesk" : "home",
           carrier: carrier ?? null,
           utmSource,
           utmCampaign,

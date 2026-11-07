@@ -122,6 +122,12 @@ export interface OrderItem {
   customVariants: Record<string, string> | null;
   unitPrice: number;
   quantity: number;
+  product?: {
+    id: string;
+    name: string;
+    slug: string;
+    images?: Array<{ id: string; url: string; alt?: string | null }>;
+  } | null;
 }
 
 export interface Order {
@@ -139,6 +145,7 @@ export interface Order {
   discount: number;
   total: number;
   paymentMethod: string;
+  deliveryMode?: string | null;
   carrier: string | null;
   trackingNumber: string | null;
   deliveryStatus: string;

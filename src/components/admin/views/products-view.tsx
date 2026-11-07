@@ -71,7 +71,7 @@ export function ProductsView() {
   const [search, setSearch] = React.useState("");
   const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
   const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [pageSize, setPageSize] = React.useState(25);
+  const [pagination, setPagination] = React.useState({ pageIndex: 0, pageSize: 25 });
   const [goToPage, setGoToPage] = React.useState("");
   const [deleteId, setDeleteId] = React.useState<string | null>(null);
   const [categoriesOpen, setCategoriesOpen] = React.useState(false);
@@ -301,16 +301,21 @@ export function ProductsView() {
     [openProductEdit, refresh, deleteId],
   );
 
+  React.useEffect(() => {
+    setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+  }, [search, categoryFilter]);
+
   const table = useReactTable({
     data: filtered,
     columns,
-    state: { sorting, globalFilter: search, pagination: { pageIndex: 0, pageSize } },
+    state: { sorting, globalFilter: search, pagination },
     onSortingChange: setSorting,
+    onPaginationChange: setPagination,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    autoResetPageIndex: true,
+    autoResetPageIndex: false,
   });
 
   return (
@@ -429,7 +434,12 @@ export function ProductsView() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/60 bg-white p-3 text-sm shadow-sm">
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground">Lignes par page</span>
-          <Select value={String(pageSize)} onValueChange={(v) => { setPageSize(Number(v)); table.setPageIndex(0); }}>
+          <Select
+            value={String(pagination.pageSize)}
+            onValueChange={(v) => {
+              setPagination({ pageIndex: 0, pageSize: Number(v) });
+            }}
+          >
             <SelectTrigger className="h-8 w-[70px] border-border/60 bg-background/60">
               <SelectValue />
             </SelectTrigger>
@@ -443,7 +453,7 @@ export function ProductsView() {
 
         <div className="flex items-center gap-2">
           <span className="tabular-nums text-muted-foreground">
-            Page {table.getState().pagination.pageIndex + 1} sur {table.getPageCount() || 1}
+            Page {table.getState().pagination.pageIndex + 1} sur {Math.max(1, table.getPageCount())}
           </span>
           <span className="text-muted-foreground">·</span>
           <span className="tabular-nums text-muted-foreground">{filtered.length} produits</span>
@@ -455,15 +465,18 @@ export function ProductsView() {
             <Input
               type="number"
               min={1}
-              max={table.getPageCount()}
+              max={Math.max(1, table.getPageCount())}
               value={goToPage}
               onChange={(e) => setGoToPage(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   const page = Number(goToPage);
-                  if (page >= 1 && page <= table.getPageCount()) {
-                    table.setPageIndex(page - 1);
+                  const maxPage = Math.max(1, table.getPageCount());
+                  if (!Number.isNaN(page) && page >= 1 && page <= maxPage) {
+                    setPagination((prev) => ({ ...prev, pageIndex: page - 1 }));
                     setGoToPage("");
+                  } else {
+                    toast.error(`Page invalide (1 à ${maxPage})`);
                   }
                 }
               }}
@@ -476,9 +489,12 @@ export function ProductsView() {
               className="h-8 px-2.5 text-xs"
               onClick={() => {
                 const page = Number(goToPage);
-                if (page >= 1 && page <= table.getPageCount()) {
-                  table.setPageIndex(page - 1);
+                const maxPage = Math.max(1, table.getPageCount());
+                if (!Number.isNaN(page) && page >= 1 && page <= maxPage) {
+                  setPagination((prev) => ({ ...prev, pageIndex: page - 1 }));
                   setGoToPage("");
+                } else {
+                  toast.error(`Page invalide (1 à ${maxPage})`);
                 }
               }}
             >

@@ -18,6 +18,10 @@ import {
   RefreshCw,
   History,
   TrendingUp,
+  Home,
+  Building2,
+  ExternalLink,
+  Map,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -189,6 +193,24 @@ export function ConfirmationShell() {
                           <Badge variant="outline" className="border-amber-500/30 bg-amber-500/10 text-[10px] text-amber-700">
                             <Clock size={10} /> {relativeTime(o.createdAt)}
                           </Badge>
+                          <Badge
+                            variant="outline"
+                            className={`gap-1 text-[10px] font-medium ${
+                              o.deliveryMode === "stopdesk"
+                                ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                                : "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300"
+                            }`}
+                          >
+                            {o.deliveryMode === "stopdesk" ? (
+                              <>
+                                <Building2 size={11} /> Stop desk (Bureau)
+                              </>
+                            ) : (
+                              <>
+                                <Home size={11} /> À domicile
+                              </>
+                            )}
+                          </Badge>
                           {(o as any).callAttempts > 0 && (
                             <Badge variant="outline" className="text-[10px]">{(o as any).callAttempts} appel(s)</Badge>
                           )}
@@ -199,10 +221,11 @@ export function ConfirmationShell() {
                           <span className="flex items-center gap-1.5"><MapPin size={13} /> {o.wilaya}, {o.commune}</span>
                           <span className="flex items-center gap-1.5"><Package size={13} /> {o.items?.reduce((s, i) => s + i.quantity, 0) ?? "—"} article(s)</span>
                         </div>
-                        <p className="mt-1 text-[13px] text-muted-foreground">{o.items?.map((i) => `${i.productName} ×${i.quantity}`).join(" · ")}</p>
-                        {o.items?.some((item) => item.lotLabel || item.brandName || item.colorName || item.sizeName || item.customVariants) && (
-                          <p className="mt-1 text-xs text-muted-foreground">{o.items.map(describeVariants).filter(Boolean).join(" · ")}</p>
-                        )}
+                        <div className="mt-3 space-y-1.5">
+                          {o.items?.map((item) => (
+                            <ConfirmationItemRow key={item.id} item={item} />
+                          ))}
+                        </div>
                       </div>
                       <div className="text-right">
                         <p className="font-mono text-lg font-semibold tabular-nums text-primary">{formatDA(o.total)}</p>
@@ -237,11 +260,29 @@ export function ConfirmationShell() {
                   {history.map((order) => (
                     <Card key={order.id} className="gap-0 border-border/60 p-4">
                       <div className="flex items-start justify-between gap-3">
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono text-xs font-semibold">{order.orderNumber}</span>
                             <Badge variant="outline" className={order.status === "confirmed" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700" : "border-red-500/30 bg-red-500/10 text-red-700"}>
                               {order.status === "confirmed" ? "Confirmée" : "Annulée"}
+                            </Badge>
+                            <Badge
+                              variant="outline"
+                              className={`gap-1 text-[10px] font-medium ${
+                                order.deliveryMode === "stopdesk"
+                                  ? "border-amber-500/30 bg-amber-500/10 text-amber-700"
+                                  : "border-blue-500/30 bg-blue-500/10 text-blue-700"
+                              }`}
+                            >
+                              {order.deliveryMode === "stopdesk" ? (
+                                <>
+                                  <Building2 size={10} /> Stop desk
+                                </>
+                              ) : (
+                                <>
+                                  <Home size={10} /> Domicile
+                                </>
+                              )}
                             </Badge>
                           </div>
                           <p className="mt-2 font-medium">{order.customerName}</p>
@@ -253,6 +294,11 @@ export function ConfirmationShell() {
                         </div>
                       </div>
                       {order.confirmNote && <p className="mt-3 rounded-md bg-muted/50 p-2 text-xs italic text-muted-foreground">« {order.confirmNote} »</p>}
+                      <div className="mt-2 space-y-1">
+                        {order.items?.map((item) => (
+                          <ConfirmationItemRow key={item.id} item={item} />
+                        ))}
+                      </div>
                     </Card>
                   ))}
                 </div>
@@ -263,21 +309,63 @@ export function ConfirmationShell() {
       </div>
 
       <Dialog open={!!selected} onOpenChange={(o) => !o && setSelected(null)}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>Confirmation — {selected?.orderNumber}</DialogTitle>
             <DialogDescription>
-              {selected?.customerName} · {selected?.customerPhone} · {selected?.wilaya}, {selected?.commune} · {selected && formatDA(selected.total)}
+              {selected?.customerName} · {selected?.customerPhone} · {selected && formatDA(selected.total)}
             </DialogDescription>
           </DialogHeader>
           {selected && (
             <div className="space-y-3">
-              <div className="rounded-lg border border-border/60 bg-card/40 p-3 text-sm">
-                {selected.address && <p className="text-xs text-muted-foreground">{selected.address}</p>}
-                {selected.notes && <p className="mt-1 text-xs italic">« {selected.notes} »</p>}
-                <p className="mt-2 text-xs">Articles : {selected.items?.map((i) => `${i.productName} ×${i.quantity}`).join(" · ")}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{selected.items?.map(describeVariants).filter(Boolean).join(" · ")}</p>
+              <div className="space-y-2 rounded-lg border border-border/60 bg-card/40 p-3 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Badge
+                    variant="outline"
+                    className={`gap-1.5 px-2.5 py-1 text-xs font-medium ${
+                      selected.deliveryMode === "stopdesk"
+                        ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                        : "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300"
+                    }`}
+                  >
+                    {selected.deliveryMode === "stopdesk" ? (
+                      <>
+                        <Building2 className="size-3.5" /> Stop desk (Récupération bureau)
+                      </>
+                    ) : (
+                      <>
+                        <Home className="size-3.5" /> Livraison à domicile
+                      </>
+                    )}
+                  </Badge>
+                  <span className="text-xs font-medium text-muted-foreground">
+                    {selected.wilaya}, {selected.commune}
+                  </span>
+                </div>
+                {selected.address && (
+                  <div className="flex items-start gap-1.5 text-xs text-foreground/90">
+                    <Map className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                    <span>{selected.address}</span>
+                  </div>
+                )}
+                {selected.notes && (
+                  <p className="rounded bg-muted/40 p-2 text-xs italic text-muted-foreground">
+                    Note client : « {selected.notes} »
+                  </p>
+                )}
               </div>
+
+              <div>
+                <p className="mb-2 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                  Articles commandés ({selected.items?.length ?? 0})
+                </p>
+                <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
+                  {selected.items?.map((item) => (
+                    <ConfirmationItemRow key={item.id} item={item} />
+                  ))}
+                </div>
+              </div>
+
               <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note d'appel (ex. client joignable, veut livraison à domicile, rappeler demain…)" rows={3} />
               <DialogFooter className="flex-col gap-2 sm:flex-row">
                 <Button variant="outline" disabled={acting} onClick={() => act("retry")} className="flex-1">
@@ -294,6 +382,78 @@ export function ConfirmationShell() {
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function ConfirmationItemRow({
+  item,
+}: {
+  item: NonNullable<Order["items"]>[number];
+}) {
+  const productSlug = item.product?.slug || item.productId;
+  const productUrl = `/products/${productSlug}`;
+  const imgUrl = item.productImage || item.product?.images?.[0]?.url;
+
+  return (
+    <div className="group relative flex items-center gap-3 rounded-lg border border-border/60 bg-card/60 p-2 transition-colors hover:bg-accent/40">
+      <div className="relative size-12 shrink-0 overflow-hidden rounded-md border border-border/60 bg-muted">
+        {imgUrl ? (
+          <Image
+            src={imgUrl}
+            alt={item.productName}
+            fill
+            sizes="48px"
+            className="object-cover"
+          />
+        ) : (
+          <div className="flex size-full items-center justify-center text-xs text-muted-foreground">
+            <Package className="size-5 text-muted-foreground" />
+          </div>
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-foreground">
+          {item.productName}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {item.brandName ? `${item.brandName} · ` : ""}
+          {item.colorName ? `${item.colorName} · ` : ""}
+          {item.sizeName ? `Taille ${item.sizeName} · ` : ""}
+          {item.lotLabel
+            ? `${item.lotLabel} (${
+                item.lotExpiresAt?.slice(0, 10) ?? "date non renseignée"
+              }) · `
+            : ""}
+          {item.customVariants
+            ? `${Object.entries(item.customVariants)
+                .map(([name, value]) => `${name}: ${value}`)
+                .join(" · ")} · `
+            : ""}
+          {formatDA(item.unitPrice)} × {item.quantity}
+        </p>
+      </div>
+      <div className="flex items-center gap-2">
+        <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
+          {formatDA(item.unitPrice * item.quantity)}
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          asChild
+          className="h-7 gap-1 px-2 text-xs opacity-0 shadow-sm transition-opacity group-hover:opacity-100"
+        >
+          <a
+            href={productUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Voir le produit"
+          >
+            <ExternalLink className="size-3" />
+            <span className="hidden sm:inline">Voir</span>
+          </a>
+        </Button>
+      </div>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { LotSelector } from "./lot-selector";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, ChevronLeft, Minus, Plus, ShoppingCart, ShieldCheck, Truck } from "lucide-react";
+import { Check, ChevronLeft, Minus, Plus, ShoppingCart, ShieldCheck, Truck, ZoomIn } from "lucide-react";
 import { toast } from "sonner";
 import type { Product } from "@/lib/types";
 import { formatDA } from "@/lib/format";
@@ -23,6 +23,15 @@ export function ProductPageClient({ product }: { product: Product }) {
   const [customIndexes, setCustomIndexes] = useState<Record<string, number>>(() => Object.fromEntries((product.variantGroups ?? []).map((group) => [group.id, Math.max(0, group.options.findIndex((option) => option.stock > 0))])));
   const [quantity, setQuantity] = useState(1);
   const [lotId, setLotId] = useState("");
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [zoomPos, setZoomPos] = useState({ x: 50, y: 50 });
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+    setZoomPos({ x, y });
+  };
   const selectedLot = product.lots?.find(lot => lot.id === lotId);
   const price = selectedLot?.price ?? product.price;
   const add = useCart((s) => s.add);
@@ -85,10 +94,42 @@ export function ProductPageClient({ product }: { product: Product }) {
         </Link>
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-14">
           <div className="min-w-0">
-            <div className="relative aspect-square overflow-hidden rounded-3xl bg-muted/40">
-              <Image src={images[imageIndex]?.url ?? "/product-placeholder.svg"} alt={product.name} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
+            <div
+              className="group relative aspect-square cursor-zoom-in overflow-hidden rounded-3xl bg-muted/40 select-none"
+              onMouseEnter={() => setIsZoomed(true)}
+              onMouseLeave={() => setIsZoomed(false)}
+              onMouseMove={handleMouseMove}
+              onClick={() => setIsZoomed((prev) => !prev)}
+            >
+              <div
+                className="relative size-full transition-transform duration-100 ease-out will-change-transform"
+                style={{
+                  transformOrigin: `${zoomPos.x}% ${zoomPos.y}%`,
+                  transform: isZoomed ? "scale(2.2)" : "scale(1)",
+                }}
+              >
+                <Image
+                  src={images[imageIndex]?.url ?? "/product-placeholder.svg"}
+                  alt={product.name}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="pointer-events-none object-cover"
+                />
+              </div>
+
+              {/* Loupe hint badge */}
+              <div
+                className={cn(
+                  "pointer-events-none absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full border border-border/60 bg-background/80 px-3 py-1.5 text-xs font-medium text-foreground backdrop-blur-md transition-opacity duration-200",
+                  isZoomed ? "opacity-0" : "opacity-90 group-hover:opacity-100"
+                )}
+              >
+                <ZoomIn className="size-3.5 text-primary" />
+                <span>{language === "ar" ? "تكبير الصورة" : "Survoler pour zoomer"}</span>
+              </div>
             </div>
-            {images.length > 1 && <div className="mt-3 flex gap-2 overflow-x-auto">{images.map((image, index) => <button key={image.id} onClick={() => setImageIndex(index)} className={cn("relative size-20 shrink-0 overflow-hidden rounded-xl border-2", imageIndex === index ? "border-primary" : "border-transparent")}><Image src={image.url} alt="" fill sizes="80px" className="object-cover" /></button>)}</div>}
+            {images.length > 1 && <div className="mt-3 flex gap-2 overflow-x-auto">{images.map((image, index) => <button key={image.id} onClick={() => { setImageIndex(index); setIsZoomed(false); }} className={cn("relative size-20 shrink-0 overflow-hidden rounded-xl border-2", imageIndex === index ? "border-primary" : "border-transparent")}><Image src={image.url} alt="" fill sizes="80px" className="object-cover" /></button>)}</div>}
           </div>
 
           <div className="flex min-w-0 flex-col justify-center [overflow-wrap:anywhere]">

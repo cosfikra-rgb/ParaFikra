@@ -34,7 +34,13 @@ export async function GET(req: NextRequest) {
       where,
       orderBy: { createdAt: "asc" },
       include: {
-        items: true,
+        items: {
+          include: {
+            product: {
+              select: { id: true, name: true, slug: true, images: true },
+            },
+          },
+        },
         assignedTo: { select: { id: true, name: true, email: true } },
       },
       take: 100,
@@ -46,7 +52,13 @@ export async function GET(req: NextRequest) {
       },
       orderBy: { confirmedAt: "desc" },
       include: {
-        items: true,
+        items: {
+          include: {
+            product: {
+              select: { id: true, name: true, slug: true, images: true },
+            },
+          },
+        },
         assignedTo: { select: { id: true, name: true, email: true } },
       },
       take: 100,

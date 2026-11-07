@@ -215,6 +215,7 @@ model Order {
   total           Float
   paymentMethod   String      @default("cod") // cod | card | ccp
   // Delivery
+  deliveryMode    String?     @default("home") // home | stopdesk
   carrier         String? // yalidine | zrexpress | none
   trackingNumber  String?
   deliveryStatus  String      @default("pending") // pending | created | picked | in_transit | delivered | returned

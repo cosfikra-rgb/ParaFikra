@@ -109,6 +109,23 @@ export function TeamView() {
     }
   };
 
+  const changeRole = async (m: TeamMember, newRole: string) => {
+    if (m.role === newRole) return;
+    try {
+      await api("/api/auth/team", {
+        method: "PATCH",
+        body: JSON.stringify({ id: m.id, role: newRole }),
+      });
+      toast.success("Rôle mis à jour", {
+        description: `${m.name} est maintenant ${newRole === "admin" ? "Administrateur" : "Confirmateur"}.`,
+      });
+      load();
+      refresh();
+    } catch (e: any) {
+      toast.error("Échec modification du rôle", { description: e.message });
+    }
+  };
+
   const toggleActive = async (m: TeamMember) => {
     try {
       await api("/api/auth/team", {
@@ -208,9 +225,18 @@ export function TeamView() {
                         <div className="text-xs text-muted-foreground">{m.email}</div>
                       </TableCell>
                       <TableCell className="px-4 py-3">
-                        <Badge variant="outline" className={m.role === "admin" ? "border-primary/30 bg-primary/10 text-primary" : "border-border/60 text-muted-foreground"}>
-                          {m.role === "admin" ? "Admin" : "Confirmateur"}
-                        </Badge>
+                        <Select
+                          value={m.role}
+                          onValueChange={(newRole) => changeRole(m, newRole)}
+                        >
+                          <SelectTrigger className="h-7 w-[125px] text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="confirmateur">Confirmateur</SelectItem>
+                            <SelectItem value="admin">Admin</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </TableCell>
                       <TableCell className="px-4 py-3">
                         <Badge variant="outline" className={m.isActive ? "border-primary/30 bg-primary/10 text-primary" : "border-dz-red/40 bg-dz-red/10 text-dz-red"}>

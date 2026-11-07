@@ -296,6 +296,7 @@ export function CheckoutDialog() {
         discount,
         couponCode: couponApplied ? coupon.trim().toUpperCase() : null,
         paymentMethod: "cod",
+        deliveryMode,
         carrier: selectedCarrier || null,
         utmSource: attribution.utmSource ?? "storefront",
         utmCampaign: attribution.utmCampaign ?? null,

@@ -14,6 +14,9 @@ import {
   Circle,
   XCircle,
   PackageCheck,
+  ExternalLink,
+  Home,
+  Building2,
 } from "lucide-react";
 import {
   Sheet,
@@ -343,6 +346,26 @@ export function OrderDetailDialog() {
                 <InfoLine icon={Phone} text={order.customerPhone} />
               </InfoBlock>
               <InfoBlock label="Livraison">
+                <div className="mb-2">
+                  <Badge
+                    variant="outline"
+                    className={`gap-1 text-[11px] font-medium ${
+                      order.deliveryMode === "stopdesk"
+                        ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                        : "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300"
+                    }`}
+                  >
+                    {order.deliveryMode === "stopdesk" ? (
+                      <>
+                        <Building2 className="size-3" /> Stop desk (Bureau)
+                      </>
+                    ) : (
+                      <>
+                        <Home className="size-3" /> À domicile
+                      </>
+                    )}
+                  </Badge>
+                </div>
                 <InfoLine icon={MapPin} text={`${order.wilaya}, ${order.commune}`} />
                 {order.address && <InfoLine icon={Map} text={order.address} />}
                 {order.notes && (
@@ -457,8 +480,11 @@ export function OrderDetailDialog() {
 }
 
 function OrderItemRow({ item }: { item: OrderItem }) {
+  const productSlug = item.product?.slug || item.productId;
+  const productUrl = `/products/${productSlug}`;
+
   return (
-    <li className="flex items-center gap-3 rounded-lg border border-border/60 bg-card/30 p-2">
+    <li className="group relative flex items-center gap-3 rounded-lg border border-border/60 bg-card/30 p-2 transition-colors hover:bg-accent/40">
       <div className="relative size-12 shrink-0 overflow-hidden rounded-md border border-border/60 bg-muted">
         {item.productImage && (
           <Image
@@ -481,9 +507,27 @@ function OrderItemRow({ item }: { item: OrderItem }) {
           {formatDA(item.unitPrice)} × {item.quantity}
         </p>
       </div>
-      <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
-        {formatDA(item.unitPrice * item.quantity)}
-      </span>
+      <div className="flex items-center gap-2">
+        <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
+          {formatDA(item.unitPrice * item.quantity)}
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          asChild
+          className="h-7 gap-1 px-2 text-xs opacity-0 shadow-sm transition-opacity group-hover:opacity-100"
+        >
+          <a
+            href={productUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Voir le produit sur la boutique"
+          >
+            <ExternalLink className="size-3" />
+            <span className="hidden sm:inline">Voir</span>
+          </a>
+        </Button>
+      </div>
     </li>
   );
 }

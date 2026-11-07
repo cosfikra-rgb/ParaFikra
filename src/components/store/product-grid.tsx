@@ -149,6 +149,11 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
           <div className="hidden min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1 sm:flex [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <Link
               href="/#boutique"
+              onClick={() => {
+                setOnSale(false);
+                setActiveCategory(null);
+                setLimit(PAGE_SIZE);
+              }}
               className={cn(
                 "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
                 !(initialCategory ?? activeCategory) && !onSale
@@ -176,6 +181,10 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
                 <Link
                   key={cat.id}
                   href={`/categories/${cat.slug}`}
+                  onClick={() => {
+                    setOnSale(false);
+                    setLimit(PAGE_SIZE);
+                  }}
                   className={cn(
                     "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
                     active
@@ -230,6 +239,11 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
                 <div className="flex flex-wrap gap-2">
                   <Link
                     href="/#boutique"
+                    onClick={() => {
+                      setOnSale(false);
+                      setActiveCategory(null);
+                      setLimit(PAGE_SIZE);
+                    }}
                     className={cn(
                       "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
                       !(initialCategory ?? activeCategory) && !onSale
@@ -257,6 +271,10 @@ export function ProductGrid({ initialProducts, categories, initialCategory }: Pr
                       <Link
                         key={cat.id}
                         href={`/categories/${cat.slug}`}
+                        onClick={() => {
+                          setOnSale(false);
+                          setLimit(PAGE_SIZE);
+                        }}
                         className={cn(
                           "rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
                           active

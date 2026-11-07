@@ -19,6 +19,8 @@ import {
   ChevronRight,
   Loader2,
   UserCheck,
+  Home,
+  Building2,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -252,6 +254,33 @@ export function OrdersView() {
           return (
             <Badge variant="outline" className={`text-[10px] ${c.className}`}>
               {c.label}
+            </Badge>
+          );
+        },
+      },
+      {
+        id: "deliveryMode",
+        header: "Livraison",
+        cell: ({ row }) => {
+          const isStopdesk = row.original.deliveryMode === "stopdesk";
+          return (
+            <Badge
+              variant="outline"
+              className={`gap-1 text-[10px] font-medium ${
+                isStopdesk
+                  ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                  : "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300"
+              }`}
+            >
+              {isStopdesk ? (
+                <>
+                  <Building2 className="size-3" /> Stop desk
+                </>
+              ) : (
+                <>
+                  <Home className="size-3" /> À domicile
+                </>
+              )}
             </Badge>
           );
         },
