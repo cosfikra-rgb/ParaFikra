@@ -30,7 +30,9 @@ export async function POST(req: NextRequest) {
   if (error) return NextResponse.json({ error }, { status });
 
   const body = await req.json();
-  const { carrier, apiId, apiToken } = body ?? {};
+  const carrier = body?.carrier;
+  const apiId = body?.apiId ? String(body.apiId).trim() : undefined;
+  const apiToken = body?.apiToken ? String(body.apiToken).trim() : "";
   if (!["yalidine", "zrexpress"].includes(carrier)) {
     return NextResponse.json({ error: "Transporteur invalide" }, { status: 400 });
   }

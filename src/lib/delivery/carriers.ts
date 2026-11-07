@@ -94,7 +94,7 @@ export function clearDeliveryDbCache() {
 
 /**
  * Verify carrier credentials with a REAL API call (no mock).
- * Yalidine: GET /villes (authenticated wilaya list).
+ * Yalidine: GET /wilayas (authenticated wilaya list).
  * ZR Express/Procolis: GET /user (profile) — falls back to parcel list probe.
  */
 export async function verifyCarrierConnection(
@@ -104,13 +104,16 @@ export async function verifyCarrierConnection(
 ): Promise<{ ok: boolean; error?: string }> {
   try {
     if (code === "yalidine") {
-      if (!apiId || !apiToken) return { ok: false, error: "API ID + Token requis" };
-      const res = await fetch("https://api.yalidine.app/v1/villes/", {
-        headers: { "X-API-ID": apiId, "X-API-TOKEN": apiToken },
+      const trimmedId = apiId?.trim();
+      const trimmedToken = apiToken?.trim();
+      if (!trimmedId || !trimmedToken) return { ok: false, error: "API ID + Token requis" };
+      const res = await fetch("https://api.yalidine.app/v1/wilayas/", {
+        headers: { "X-API-ID": trimmedId, "X-API-TOKEN": trimmedToken },
       });
       const json = await res.json().catch(() => null);
       if (res.ok && json) return { ok: true };
-      return { ok: false, error: (json as any)?.message ?? `Yalidine: HTTP ${res.status}` };
+      const errMsg = (json as any)?.error?.message ?? (json as any)?.message ?? `Yalidine: HTTP ${res.status}`;
+      return { ok: false, error: errMsg };
     }
     if (!apiToken) return { ok: false, error: "API Token requis" };
     const res = await fetch("https://procolis.com/api/v1/user", {
