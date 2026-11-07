@@ -45,6 +45,15 @@ export const metadata: Metadata = {
     type: "website",
     locale: "fr_DZ",
   },
+  icons: {
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/icon.png", type: "image/png" },
+    ],
+    apple: [
+      { url: "/icon.png" },
+    ],
+  },
 };
 
 export default function RootLayout({
