@@ -1,4 +1,5 @@
 import { publishedProductWhere, publicProduct, saleableLotWhere } from "@/lib/catalog/public";
+import { lotEligibility, lotFingerprint, syncLotImportKey } from "@/lib/catalog/sync-apply";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { slugify } from "@/lib/format";
@@ -141,13 +142,56 @@ export async function POST(req: NextRequest) {
       isFeatured,
       isBestseller,
       isNew,
+      codeProduit,
+      lots: rawLots,
     } = body;
+
+    // Lots initiaux (formulaire d'ajout aligné sur le système de lots) :
+    // si des lots sont fournis, le produit est géré par lots dès la création
+    // et son stock initial est la somme des quantités des lots.
+    const initialLots = Array.isArray(rawLots)
+      ? rawLots.map((lot: any) => ({
+          lotNumber: lot?.lotNumber ? String(lot.lotNumber) : null,
+          barcode: lot?.barcode ? String(lot.barcode) : null,
+          quantity: Math.trunc(Number(lot?.quantity) || 0),
+          price: Number(lot?.price) || 0,
+          costPrice: Number(lot?.costPrice) || 0,
+          expiresAt: lot?.expiresAt ? String(lot.expiresAt).slice(0, 10) : null,
+          blocked: false,
+        }))
+      : [];
+    if (initialLots.some((lot) => lot.quantity < 0 || lot.price < 0)) {
+      return NextResponse.json(
+        { error: "Lots invalides : quantité et prix doivent être positifs" },
+        { status: 400 },
+      );
+    }
+    const effectiveStock = initialLots.length
+      ? initialLots.reduce((sum, lot) => sum + lot.quantity, 0)
+      : stock;
 
     if (!name || !categoryId || !Number.isFinite(Number(price)) || Number(price) <= 0) {
       return NextResponse.json(
         { error: "Champs requis manquants" },
         { status: 400 },
       );
+    }
+
+    const codeProduitValue =
+      codeProduit !== undefined && codeProduit !== null && String(codeProduit).trim() !== ""
+        ? String(codeProduit).trim()
+        : null;
+    if (codeProduitValue) {
+      const clash = await db.product.findUnique({
+        where: { codeProduit: codeProduitValue },
+        select: { id: true },
+      });
+      if (clash) {
+        return NextResponse.json(
+          { error: `Code produit déjà utilisé : ${codeProduitValue}` },
+          { status: 409 },
+        );
+      }
     }
 
     const baseSlug = slugify(name);
@@ -169,6 +213,7 @@ export async function POST(req: NextRequest) {
         price: Number(price),
         compareAtPrice: compareAtPrice ? Number(compareAtPrice) : null,
         costPrice: costPrice ? Number(costPrice) : 0,
+        codeProduit: codeProduitValue,
         sku: `PDZ-${Math.floor(1000 + Math.random() * 9000)}`,
         categoryId,
         landingPageImage: landingPageImage || null,
@@ -218,7 +263,7 @@ export async function POST(req: NextRequest) {
         },
         inventory: {
           create: {
-            quantity: stock,
+            quantity: effectiveStock,
             lowStockThreshold,
             location: "Dépôt Alger",
           },
@@ -227,19 +272,58 @@ export async function POST(req: NextRequest) {
       include: { images: true, brands: true, colors: true, sizes: true, variantGroups: { include: { options: true } }, inventory: true, category: true },
     });
 
-    if (stock !== 0) {
+    if (initialLots.length) {
+      const keySource = codeProduitValue ?? product.id;
+      for (const lot of initialLots) {
+        const pricedLot = { ...lot, price: lot.price > 0 ? lot.price : Number(price) };
+        const { isEnabled, reviewFlags } = lotEligibility(pricedLot);
+        await db.productLot.create({
+          data: {
+            importKey: syncLotImportKey(keySource, pricedLot),
+            fingerprint: lotFingerprint({ ...pricedLot, codeProduit: keySource }),
+            productId: product.id,
+            label: `Lot ${pricedLot.lotNumber ?? "sans numéro"} · ${keySource}`,
+            lotNumber: pricedLot.lotNumber,
+            barcode: pricedLot.barcode,
+            expiresAt: pricedLot.expiresAt ? new Date(`${pricedLot.expiresAt}T00:00:00.000Z`) : null,
+            price: pricedLot.price,
+            costPrice: pricedLot.costPrice,
+            quantity: pricedLot.quantity,
+            isEnabled,
+            reviewFlags,
+            sourceData: { identity: { Code: codeProduitValue }, rows: [] },
+            reviewedBy: "creation-manuelle",
+          },
+        });
+      }
+      const saleablePrices = initialLots
+        .map((lot) => (lot.price > 0 ? lot.price : Number(price)))
+        .filter((p) => p > 0);
+      if (saleablePrices.length) {
+        await db.product.update({
+          where: { id: product.id },
+          data: { price: Math.min(...saleablePrices) },
+        });
+      }
+    }
+
+    if (effectiveStock !== 0) {
       await db.inventoryMovement.create({
         data: {
           type: "set",
-          delta: stock,
-          resultingQty: stock,
-          reason: "Création produit",
+          delta: effectiveStock,
+          resultingQty: effectiveStock,
+          reason: initialLots.length ? "Création produit (lots)" : "Création produit",
           inventoryId: product.inventory!.id,
         },
       });
     }
 
-    return NextResponse.json({ product });
+    const created = await db.product.findUnique({
+      where: { id: product.id },
+      include: { images: true, brands: true, colors: true, sizes: true, variantGroups: { include: { options: true } }, inventory: true, category: true, lots: true },
+    });
+    return NextResponse.json({ product: created ?? product });
   } catch (e: any) {
     console.error(e);
     return NextResponse.json({ error: e.message }, { status: 500 });

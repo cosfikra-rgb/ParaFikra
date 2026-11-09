@@ -61,6 +61,7 @@ model Product {
   variantGroups        ProductVariantGroup[]
   inventory            Inventory?
   publicationStatus    String                @default("published")
+  codeProduit          String?               @unique
   importKey            String?               @unique
   importFingerprint    String?
   reviewFlags          Json?

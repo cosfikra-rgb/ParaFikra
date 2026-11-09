@@ -110,6 +110,7 @@ export function ProductsView() {
         (p) =>
           p.name.toLowerCase().includes(q) ||
           p.sku.toLowerCase().includes(q) ||
+          (p.codeProduit ?? "").toLowerCase().includes(q) ||
           (p.brand ?? "").toLowerCase().includes(q),
       );
     }
@@ -147,6 +148,7 @@ export function ProductsView() {
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {p.brand ?? "Sans marque"} · {p.sku}
+                  {p.codeProduit ? ` · Code ${p.codeProduit}` : ""}
                 </p>
               </div>
             </div>
@@ -237,7 +239,7 @@ export function ProductsView() {
               variant="ghost"
               size="icon"
               className="size-8 text-muted-foreground hover:text-foreground"
-              onClick={() => row.original.importKey ? useAdminUI.getState().openLotProductEdit(row.original.id) : openProductEdit(row.original.id)}
+              onClick={() => (row.original.importKey || row.original.codeProduit || (row.original.lots?.length ?? 0) > 0) ? useAdminUI.getState().openLotProductEdit(row.original.id) : openProductEdit(row.original.id)}
               title="Modifier"
             >
               <Pencil className="size-4" />

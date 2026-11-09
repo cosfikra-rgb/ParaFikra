@@ -7,7 +7,7 @@ export async function GET() {
   if (error) return NextResponse.json({ error }, { status });
   const products = await db.product.findMany({
     orderBy: { createdAt: "desc" },
-    include: { category: true, images: true, inventory: true, brands: true, colors: true, sizes: true, variantGroups: { include: { options: true } } },
+    include: { category: true, images: true, inventory: true, brands: true, colors: true, sizes: true, variantGroups: { include: { options: true } }, lots: { select: { id: true } } },
   });
   return NextResponse.json({ products }, { headers: { "Cache-Control": "private, no-store" } });
 }

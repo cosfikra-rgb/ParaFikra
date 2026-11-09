@@ -117,6 +117,7 @@ export function InventoryView() {
         (p) =>
           p.name.toLowerCase().includes(q) ||
           p.sku.toLowerCase().includes(q) ||
+          (p.codeProduit ?? "").toLowerCase().includes(q) ||
           (p.brand ?? "").toLowerCase().includes(q),
       );
     }
@@ -169,7 +170,10 @@ export function InventoryView() {
                 <p className="truncate text-sm font-medium text-foreground">
                   {p.name}
                 </p>
-                <p className="text-xs text-muted-foreground">{p.sku}</p>
+                <p className="text-xs text-muted-foreground">
+                  {p.sku}
+                  {p.codeProduit ? ` · Code ${p.codeProduit}` : ""}
+                </p>
               </div>
             </div>
           );
@@ -294,7 +298,7 @@ export function InventoryView() {
           <div className="relative min-w-[200px] flex-1">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Rechercher par nom, SKU, marque…"
+              placeholder="Rechercher par nom, SKU, code produit, marque…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="h-9 border-border/60 bg-background/60 pl-9"
