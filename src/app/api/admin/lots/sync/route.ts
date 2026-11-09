@@ -5,6 +5,8 @@ import { requireStaff } from "@/lib/auth/roles";
 import { parseErpExport } from "@/lib/catalog/erp";
 import { planSync, type SiteProduct } from "@/lib/catalog/sync-plan";
 import { applySyncPlan } from "@/lib/catalog/sync-apply";
+import { computeBackfills } from "@/lib/catalog/backfill";
+import type { ErpProduct } from "@/lib/catalog/erp";
 
 /**
  * POST /api/admin/lots/sync — synchronisation des lots avec le logiciel.
@@ -18,25 +20,14 @@ import { applySyncPlan } from "@/lib/catalog/sync-apply";
  * de l'export → intact.
  *
  * Backfill : les produits importés avant l'existence de la colonne
- * codeProduit sont retrouvés via le Code stocké dans
- * ProductLot.sourceData.identity (un seul code distinct par produit,
- * sans conflit, sinon le produit est signalé et laissé de côté).
+ * codeProduit sont retrouvés par couches (voir lib/catalog/backfill.ts) :
+ * 1) Code stocké dans ProductLot.sourceData.identity, 2) nom normalisé
+ * égal à un produit de l'export, 3) pont code-barres lot ↔ export.
+ * Un seul code distinct par produit, sans conflit avec un code déjà
+ * attribué, sinon le produit est signalé (conflits) et laissé de côté.
  */
 
-function extractSourceCodes(lots: { sourceData: unknown }[]): Set<string> {
-  const codes = new Set<string>();
-  for (const lot of lots) {
-    const data = lot.sourceData as any;
-    const code = data?.identity?.Code;
-    if (code !== null && code !== undefined && String(code).trim() !== "") {
-      const s = String(code).trim();
-      codes.add(/^\d+$/.test(s) ? String(Number(s)) : s);
-    }
-  }
-  return codes;
-}
-
-async function buildSiteState() {
+async function buildSiteState(erpProducts: ErpProduct[]) {
   const [coded, uncoded] = await Promise.all([
     db.product.findMany({
       where: { codeProduit: { not: null } },
@@ -49,26 +40,11 @@ async function buildSiteState() {
   ]);
 
   const taken = new Set(coded.map((p) => p.codeProduit!));
-  const backfills: { productId: string; codeProduit: string; name: string }[] = [];
-  const conflicts: { productId: string; name: string; codes: string[] }[] = [];
-  const claimed = new Map<string, string>();
-
-  for (const product of uncoded) {
-    const codes = extractSourceCodes(product.lots);
-    if (codes.size !== 1) {
-      if (codes.size > 1) {
-        conflicts.push({ productId: product.id, name: product.name, codes: [...codes] });
-      }
-      continue;
-    }
-    const [code] = [...codes];
-    if (taken.has(code) || claimed.has(code)) {
-      conflicts.push({ productId: product.id, name: product.name, codes: [code] });
-      continue;
-    }
-    claimed.set(code, product.id);
-    backfills.push({ productId: product.id, codeProduit: code, name: product.name });
-  }
+  const { backfills, conflicts } = computeBackfills(
+    uncoded.map((p) => ({ id: p.id, name: p.name, lots: p.lots })),
+    erpProducts,
+    taken,
+  );
 
   const backfillById = new Map(backfills.map((b) => [b.productId, b.codeProduit]));
   const siteProducts: SiteProduct[] = [...coded, ...uncoded]
@@ -108,7 +84,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: `Lecture du fichier impossible : ${e.message}` }, { status: 400 });
   }
 
-  const { siteProducts, backfills, conflicts } = await buildSiteState();
+  const { siteProducts, backfills, conflicts } = await buildSiteState(parsed.products);
   const plan = planSync(parsed.products, siteProducts);
 
   const payload = {
