@@ -5,6 +5,7 @@ import { create } from "zustand";
 export type AdminView =
   | "dashboard"
   | "inventory"
+  | "lots"
   | "products"
   | "orders"
   | "delivery"
