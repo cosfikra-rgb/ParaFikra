@@ -8,6 +8,7 @@ import { useAdminUI } from "@/lib/store/admin-ui";
 import { Sidebar, MobileSidebar, MobileTopBar } from "./sidebar";
 import { DashboardView } from "./views/dashboard-view";
 import { InventoryView } from "./views/inventory-view";
+import { LotsView } from "./views/lots-view";
 import { ProductsView } from "./views/products-view";
 import { ProductFormDialog } from "./views/product-form-dialog";
 import { OrdersView } from "./views/orders-view";
@@ -25,6 +26,7 @@ import type { AdminView } from "@/lib/store/admin-ui";
 const VIEWS: Record<string, React.ComponentType> = {
   dashboard: DashboardView,
   inventory: InventoryView,
+  lots: LotsView,
   products: ProductsView,
   orders: OrdersView,
   delivery: DeliveryView,
@@ -38,6 +40,7 @@ const VIEWS: Record<string, React.ComponentType> = {
 const VIEW_TITLES: Record<string, { title: string; subtitle: string }> = {
   dashboard: { title: "Vue d’ensemble", subtitle: "Les chiffres essentiels de votre boutique." },
   inventory: { title: "Inventaire", subtitle: "Gérez les stocks produits en temps réel" },
+  lots: { title: "Lots", subtitle: "Synchronisation des lots avec le logiciel de la pharmacie" },
   products: { title: "Produits", subtitle: "Catalogue produits & créations" },
   orders: { title: "Commandes", subtitle: "Suivi & expédition des commandes clients" },
   delivery: { title: "Livraison", subtitle: "Transporteurs Yalidine & ZR Express" },

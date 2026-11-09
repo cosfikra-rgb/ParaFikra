@@ -59,6 +59,7 @@ export async function PUT(
     variantGroups,
     landingPageImage,
     lowStockThreshold,
+    codeProduit,
   } = body;
 
   const data: any = {};
@@ -77,6 +78,25 @@ export async function PUT(
   if (isFeatured !== undefined) data.isFeatured = isFeatured;
   if (isBestseller !== undefined) data.isBestseller = isBestseller;
   if (isNew !== undefined) data.isNew = isNew;
+  if (codeProduit !== undefined) {
+    const value =
+      codeProduit !== null && String(codeProduit).trim() !== ""
+        ? String(codeProduit).trim()
+        : null;
+    if (value) {
+      const clash = await db.product.findUnique({
+        where: { codeProduit: value },
+        select: { id: true },
+      });
+      if (clash && clash.id !== id) {
+        return NextResponse.json(
+          { error: `Code produit déjà utilisé : ${value}` },
+          { status: 409 },
+        );
+      }
+    }
+    data.codeProduit = value;
+  }
 
   const product = await db.product.update({
     where: { id },

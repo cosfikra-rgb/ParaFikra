@@ -69,6 +69,8 @@ export function OrderDetailDialog() {
   const [updating, setUpdating] = React.useState(false);
   const [tracking, setTracking] = React.useState<TrackingResult | null>(null);
   const [trackingLoading, setTrackingLoading] = React.useState(false);
+  const [bordereauChecking, setBordereauChecking] = React.useState(false);
+  const [bordereauBlocked, setBordereauBlocked] = React.useState(false);
   const [shippingCarrier, setShippingCarrier] = React.useState<"yalidine" | "zrexpress">("yalidine");
   const [enabledCarriers, setEnabledCarriers] = React.useState<{ code: string; name: string }[]>([
     { code: "yalidine", name: "Yalidine" },
@@ -96,11 +98,13 @@ export function OrderDetailDialog() {
     if (!selectedOrderId) {
       setOrder(null);
       setTracking(null);
+      setBordereauBlocked(false);
       return;
     }
     let alive = true;
     setLoading(true);
     setTracking(null);
+    setBordereauBlocked(false);
     api<{ order: Order }>(`/api/orders/${selectedOrderId}`)
       .then((r) => alive && setOrder(r.order))
       .catch((e) =>
@@ -171,6 +175,41 @@ export function OrderDetailDialog() {
       toast.error("Échec suivi colis", { description: e.message });
     } finally {
       setTrackingLoading(false);
+    }
+  };
+
+  /**
+   * Bordereau : on vérifie D'ABORD que le colis existe toujours chez
+   * Yalidine. S'il a été supprimé chez le transporteur, le bordereau est
+   * bloqué (le lien direct ouvrait une page « colis qui n'existe pas »).
+   */
+  const openBordereau = async () => {
+    if (!order?.trackingNumber) return;
+    const url = `https://yalidine.app/app/bordereau.php?tracking=${order.trackingNumber}`;
+    setBordereauChecking(true);
+    try {
+      const r = await api<{ existence: "exists" | "not_found" | "unknown" }>(
+        `/api/orders/${order.id}/verify-parcel`,
+      );
+      if (r.existence === "not_found") {
+        setBordereauBlocked(true);
+        toast.error("Colis introuvable chez Yalidine", {
+          description:
+            "Ce colis a été supprimé chez le transporteur. Le bordereau est bloqué : recréez le colis avant de réessayer.",
+        });
+        return;
+      }
+      if (r.existence === "unknown") {
+        toast.warning("Vérification impossible", {
+          description: "Existence du colis non confirmée (transporteur injoignable ou mode test). Ouverture du bordereau quand même.",
+        });
+      }
+      setBordereauBlocked(false);
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (e: any) {
+      toast.error("Échec de la vérification du colis", { description: e.message });
+    } finally {
+      setBordereauChecking(false);
     }
   };
 
@@ -417,20 +456,26 @@ export function OrderDetailDialog() {
                       <Button
                         variant="outline"
                         className="gap-1.5 bg-background/60"
-                        asChild
+                        onClick={openBordereau}
+                        disabled={bordereauChecking}
+                        title="Vérifie d'abord que le colis existe chez Yalidine"
                       >
-                        <a
-                          href={`https://yalidine.app/app/bordereau.php?tracking=${order.trackingNumber}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="Imprimer le bordereau Yalidine"
-                        >
+                        {bordereauChecking ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : (
                           <FileText className="size-4" />
-                          Bordereau
-                        </a>
+                        )}
+                        {bordereauBlocked ? "Bordereau bloqué" : "Bordereau"}
                       </Button>
                     )}
                   </div>
+                  {bordereauBlocked && (
+                    <p className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-600">
+                      Colis supprimé chez Yalidine : le numéro de suivi de cette commande
+                      ne correspond plus à aucun colis chez le transporteur. Recréez le
+                      colis (réexpédition) avant d&apos;imprimer un bordereau.
+                    </p>
+                  )}
                   {tracking && tracking.history?.length > 0 && (
                     <TrackingTimeline tracking={tracking} />
                   )}

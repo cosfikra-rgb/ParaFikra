@@ -61,6 +61,9 @@ export interface DeliveryFee {
   stopdesk: number; // stop-desk pickup DZD
 }
 
+/** Existence d'un colis chez le transporteur, pour vérification avant bordereau. */
+export type ParcelExistence = "exists" | "not_found" | "unknown";
+
 export interface DeliveryCarrier {
   code: CarrierCode;
   name: string;
@@ -70,6 +73,12 @@ export interface DeliveryCarrier {
   createParcel(input: ParcelInput): Promise<ParcelResult>;
   /** Track an existing parcel. */
   track(tracking: string): Promise<TrackingResult>;
+  /**
+   * Vérifie qu'un colis EXISTE toujours chez le transporteur.
+   * "unknown" = impossible à vérifier (pas d'identifiants, mode mock,
+   * erreur réseau) — ne doit jamais bloquer à lui seul.
+   */
+  verifyParcel(tracking: string): Promise<ParcelExistence>;
   /** Get delivery fee for a wilaya (home + stopdesk). */
   getFee(wilaya: string): Promise<DeliveryFee>;
 }
@@ -276,6 +285,30 @@ class YalidineCarrier implements DeliveryCarrier {
     }
   }
 
+  async verifyParcel(tracking: string): Promise<ParcelExistence> {
+    const live = this.auth ?? (await this.dbAuth());
+    if (!live) return "unknown";
+    try {
+      const res = await fetch(
+        `${this.base}/histories/?tracking=${encodeURIComponent(tracking.trim())}`,
+        {
+          headers: {
+            "X-API-ID": live.id.trim(),
+            "X-API-TOKEN": live.token.trim(),
+          },
+        },
+      );
+      if (res.status === 404) return "not_found";
+      if (!res.ok) return "unknown";
+      const data = await res.json().catch(() => null);
+      const historyList: any[] = Array.isArray(data?.data) ? data.data : [];
+      // Un colis supprimé chez Yalidine ne renvoie aucun historique.
+      return historyList.length > 0 ? "exists" : "not_found";
+    } catch {
+      return "unknown";
+    }
+  }
+
   async getFee(_wilaya: string): Promise<DeliveryFee> {
     return { carrier: this.code, home: 600, stopdesk: 350 };
   }
@@ -398,6 +431,26 @@ class ZrExpressCarrier implements DeliveryCarrier {
       };
     } catch {
       return this.mockTrack(tracking);
+    }
+  }
+
+  async verifyParcel(tracking: string): Promise<ParcelExistence> {
+    const live = this.token ?? (await this.dbToken());
+    if (!live) return "unknown";
+    try {
+      const res = await fetch(
+        `${this.base}/parcel/track?tracking=${encodeURIComponent(tracking)}`,
+        { headers: { Authorization: `Bearer ${live}` } },
+      );
+      if (res.status === 404) return "not_found";
+      if (!res.ok) return "unknown";
+      const data = await res.json().catch(() => null);
+      const t = data?.parcel ?? data;
+      return t && (t.tracking || t.status || (Array.isArray(t.history) && t.history.length > 0))
+        ? "exists"
+        : "not_found";
+    } catch {
+      return "unknown";
     }
   }
 

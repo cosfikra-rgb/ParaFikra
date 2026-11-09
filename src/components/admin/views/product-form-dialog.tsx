@@ -69,8 +69,18 @@ interface CustomVariantGroupItem {
   options: { name: string; stock: number }[];
 }
 
+interface LotDraft {
+  lotNumber: string;
+  barcode: string;
+  quantity: string;
+  price: string;
+  costPrice: string;
+  expiresAt: string;
+}
+
 const EMPTY_FORM = {
   name: "",
+  codeProduit: "",
   brand: "",
   description: "",
   longDescription: "",
@@ -97,6 +107,7 @@ export function ProductFormDialog() {
   const [colors, setColors] = React.useState<ColorItem[]>([]);
   const [sizes, setSizes] = React.useState<SizeItem[]>([]);
   const [customVariants, setCustomVariants] = React.useState<CustomVariantGroupItem[]>([]);
+  const [initialLots, setInitialLots] = React.useState<LotDraft[]>([]);
   const [landingPageImage, setLandingPageImage] = React.useState("");
   const [saving, setSaving] = React.useState(false);
   const [uploading, setUploading] = React.useState(false);
@@ -125,6 +136,7 @@ export function ProductFormDialog() {
         setColors([]);
         setSizes([]);
         setCustomVariants([]);
+        setInitialLots([]);
         setLandingPageImage("");
       });
       return;
@@ -137,6 +149,7 @@ export function ProductFormDialog() {
         const p = r.product;
         setForm({
           name: p.name ?? "",
+          codeProduit: p.codeProduit ?? "",
           brand: p.brand ?? "",
           description: p.description ?? "",
           longDescription: p.longDescription ?? "",
@@ -316,6 +329,19 @@ export function ProductFormDialog() {
         }))
         .filter((group) => group.options.length > 0),
       landingPageImage: landingPageImage || null,
+      codeProduit: form.codeProduit.trim() || null,
+      lots: isEdit
+        ? undefined
+        : initialLots
+            .filter((lot) => lot.quantity !== "" || lot.price !== "" || lot.lotNumber.trim())
+            .map((lot) => ({
+              lotNumber: lot.lotNumber.trim() || null,
+              barcode: lot.barcode.trim() || null,
+              quantity: Number(lot.quantity) || 0,
+              price: Number(lot.price) || 0,
+              costPrice: Number(lot.costPrice) || 0,
+              expiresAt: lot.expiresAt || null,
+            })),
       stock: Number(form.stock) || 0,
       lowStockThreshold: Number(form.lowStockThreshold) || 15,
       isFeatured: form.isFeatured,
@@ -550,11 +576,16 @@ export function ProductFormDialog() {
                       }
                       placeholder="100"
                       className="bg-background/60 font-mono"
-                      disabled={isEdit}
+                      disabled={isEdit || initialLots.length > 0}
                     />
                     {isEdit && (
                       <p className="mt-1 text-[10px] text-muted-foreground">
                         Le stock se gère via l'inventaire après création.
+                      </p>
+                    )}
+                    {!isEdit && initialLots.length > 0 && (
+                      <p className="mt-1 text-[10px] text-muted-foreground">
+                        Le stock initial vient des lots ci-dessous.
                       </p>
                     )}
                   </Field>
@@ -592,6 +623,68 @@ export function ProductFormDialog() {
                       ).toFixed(1)}
                       %)
                     </span>
+                  </div>
+                )}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Code produit (logiciel)">
+                    <Input
+                      value={form.codeProduit}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, codeProduit: e.target.value }))
+                      }
+                      placeholder="Ex. 42371 — sert à la synchronisation des lots"
+                      className="bg-background/60 font-mono"
+                    />
+                  </Field>
+                </div>
+                {!isEdit && (
+                  <div className="space-y-3 rounded-xl border border-border/60 p-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm font-medium">Lots initiaux</p>
+                        <p className="text-xs text-muted-foreground">
+                          Optionnel — si vous ajoutez des lots, le produit sera géré par lots dès sa création (comme les produits importés). Le prix du produit sert de prix par défaut ; chaque lot peut avoir le sien.
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setInitialLots((prev) => [
+                            ...prev,
+                            { lotNumber: "", barcode: "", quantity: "", price: "", costPrice: "", expiresAt: "" },
+                          ])
+                        }
+                      >
+                        <Plus className="size-4" /> Ajouter un lot
+                      </Button>
+                    </div>
+                    {initialLots.map((lot, idx) => (
+                      <div key={idx} className="grid items-end gap-2 sm:grid-cols-7">
+                        <Field label="N° lot">
+                          <Input value={lot.lotNumber} placeholder="15125" onChange={(e) => setInitialLots((prev) => prev.map((l, i) => (i === idx ? { ...l, lotNumber: e.target.value } : l)))} />
+                        </Field>
+                        <Field label="Code barre lot">
+                          <Input value={lot.barcode} onChange={(e) => setInitialLots((prev) => prev.map((l, i) => (i === idx ? { ...l, barcode: e.target.value } : l)))} />
+                        </Field>
+                        <Field label="Quantité">
+                          <Input type="number" min="0" value={lot.quantity} onChange={(e) => setInitialLots((prev) => prev.map((l, i) => (i === idx ? { ...l, quantity: e.target.value } : l)))} />
+                        </Field>
+                        <Field label="Prix (DA)">
+                          <Input type="number" min="0" value={lot.price} placeholder="Défaut produit" onChange={(e) => setInitialLots((prev) => prev.map((l, i) => (i === idx ? { ...l, price: e.target.value } : l)))} />
+                        </Field>
+                        <Field label="Coût (DA)">
+                          <Input type="number" min="0" value={lot.costPrice} onChange={(e) => setInitialLots((prev) => prev.map((l, i) => (i === idx ? { ...l, costPrice: e.target.value } : l)))} />
+                        </Field>
+                        <Field label="Péremption">
+                          <Input type="date" value={lot.expiresAt} onChange={(e) => setInitialLots((prev) => prev.map((l, i) => (i === idx ? { ...l, expiresAt: e.target.value } : l)))} />
+                        </Field>
+                        <Button type="button" variant="ghost" size="sm" onClick={() => setInitialLots((prev) => prev.filter((_, i) => i !== idx))}>
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </div>
+                    ))}
                   </div>
                 )}
               </TabsContent>

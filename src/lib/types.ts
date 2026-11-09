@@ -74,6 +74,7 @@ export interface ProductLot {
 export interface Product {
   lotManaged?: boolean;
   lots?: ProductLot[];
+  codeProduit?: string | null;
   importKey?: string | null;
   publicationStatus?: string;
   id: string;
