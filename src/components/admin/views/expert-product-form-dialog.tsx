@@ -33,6 +33,7 @@ import { toast } from "sonner";
 import Image from "next/image";
 import { Category } from "@/lib/types";
 import { api } from "@/components/admin/lib";
+import { uploadImages } from "@/components/admin/upload-image";
 import { useAdminUI } from "@/lib/store/admin-ui";
 import { formatDA } from "@/lib/format";
 
@@ -137,12 +138,9 @@ export function ExpertProductFormDialog() {
     if (!files || !files.length) return;
     setUploading(true);
     try {
-      const fd = new FormData();
-      for (const f of Array.from(files)) fd.append("files", f);
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Upload failed");
-      const urls: string[] = json.urls ?? [];
+      // Compression navigateur + erreurs lisibles : voir upload-image.ts
+      // (les photos par code produit pèsent plusieurs Mo en PNG brut).
+      const urls = await uploadImages(files);
       setImages((prev) => [
         ...prev,
         ...urls.map((url) => ({ url, uid: `${Date.now()}-${Math.random()}` })),
