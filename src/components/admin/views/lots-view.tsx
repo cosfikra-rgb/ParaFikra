@@ -14,6 +14,7 @@ import {
   ChevronUp,
   FileSpreadsheet,
   CheckCircle2,
+  Loader2,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -121,6 +122,7 @@ export function LotsView() {
 
   const [file, setFile] = React.useState<File | null>(null);
   const [syncing, setSyncing] = React.useState(false);
+  const [syncMode, setSyncMode] = React.useState<"preview" | "apply" | null>(null);
   const [preview, setPreview] = React.useState<SyncResponse | null>(null);
 
   const load = React.useCallback(() => {
@@ -142,6 +144,7 @@ export function LotsView() {
   const runSync = async (mode: "preview" | "apply") => {
     if (!file) return;
     setSyncing(true);
+    setSyncMode(mode);
     try {
       const form = new FormData();
       form.append("file", file);
@@ -165,6 +168,7 @@ export function LotsView() {
       toast.error("Synchronisation impossible", { description: e.message });
     } finally {
       setSyncing(false);
+      setSyncMode(null);
     }
   };
 
@@ -204,12 +208,22 @@ export function LotsView() {
             }}
           />
           <Button variant="outline" disabled={!file || syncing} onClick={() => runSync("preview")}>
-            <RefreshCw size={15} className="mr-1" /> Prévisualiser
+            {syncing && syncMode === "preview" ? (
+              <Loader2 size={15} className="mr-1 animate-spin" />
+            ) : (
+              <RefreshCw size={15} className="mr-1" />
+            )}
+            {syncing && syncMode === "preview" ? "Prévisualisation…" : "Prévisualiser"}
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button disabled={!file || !preview || syncing}>
-                <Upload size={15} className="mr-1" /> Appliquer la synchronisation
+                {syncing && syncMode === "apply" ? (
+                  <Loader2 size={15} className="mr-1 animate-spin" />
+                ) : (
+                  <Upload size={15} className="mr-1" />
+                )}
+                {syncing && syncMode === "apply" ? "Synchronisation…" : "Appliquer la synchronisation"}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -228,7 +242,9 @@ export function LotsView() {
           </AlertDialog>
         </div>
 
-        {preview && (
+        {syncing && syncMode && <SyncProgress mode={syncMode} />}
+
+        {preview && !syncing && (
           <div className="space-y-2 rounded-lg border border-border/60 p-3 text-sm">
             <p className="flex items-center gap-2 font-medium">
               <CheckCircle2 size={15} className="text-primary" />
@@ -374,6 +390,91 @@ export function LotsView() {
           </Button>
         </div>
       </Card>
+    </div>
+  );
+}
+
+const SYNC_STEPS: Record<"preview" | "apply", string[]> = {
+  preview: [
+    "Lecture du fichier Excel…",
+    "Récupération des codes produit…",
+    "Comparaison des lots (produits, quantités, prix)…",
+    "Calcul du plan de synchronisation…",
+  ],
+  apply: [
+    "Lecture du fichier Excel…",
+    "Écriture des codes produit récupérés…",
+    "Mise à jour des lots et des stocks…",
+    "Retraits et finalisation…",
+  ],
+};
+
+/**
+ * Animation d'attente pendant une synchronisation : barre de progression
+ * indéterminée (le serveur ne renvoie pas d'avancement), étapes qui
+ * défilent pour montrer où en est le traitement, compteur de secondes et
+ * squelette du panneau de résultat à venir.
+ */
+function SyncProgress({ mode }: { mode: "preview" | "apply" }) {
+  const steps = SYNC_STEPS[mode];
+  const [step, setStep] = React.useState(0);
+  const [elapsed, setElapsed] = React.useState(0);
+
+  React.useEffect(() => {
+    const t0 = Date.now();
+    const iv = setInterval(() => {
+      const s = Math.floor((Date.now() - t0) / 1000);
+      setElapsed(s);
+      setStep(Math.min(steps.length - 1, Math.floor(s / 2)));
+    }, 250);
+    return () => clearInterval(iv);
+  }, [steps.length]);
+
+  return (
+    <div className="space-y-3 rounded-lg border border-primary/30 bg-primary/5 p-3" role="status" aria-live="polite">
+      <style>{`@keyframes sync-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(430%); } }`}</style>
+      <div className="flex items-center gap-2 text-sm font-medium">
+        <Loader2 size={15} className="animate-spin text-primary" />
+        <span>{steps[step]}</span>
+        <span className="ml-auto text-xs font-normal text-muted-foreground">
+          depuis {elapsed} s
+        </span>
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-primary/15">
+        <div
+          className="h-full w-1/4 rounded-full bg-primary"
+          style={{ animation: "sync-slide 1.15s ease-in-out infinite" }}
+        />
+      </div>
+      <ul className="space-y-1">
+        {steps.map((label, i) => (
+          <li
+            key={label}
+            className={`flex items-center gap-2 text-xs ${
+              i < step
+                ? "text-muted-foreground"
+                : i === step
+                  ? "font-medium text-foreground"
+                  : "text-muted-foreground/50"
+            }`}
+          >
+            {i < step ? (
+              <CheckCircle2 size={12} className="text-primary" />
+            ) : i === step ? (
+              <Loader2 size={12} className="animate-spin text-primary" />
+            ) : (
+              <span className="inline-block size-3 rounded-full border border-current opacity-40" />
+            )}
+            {label}
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <Skeleton className="h-5 w-32 rounded-full" />
+        <Skeleton className="h-5 w-28 rounded-full" />
+        <Skeleton className="h-5 w-28 rounded-full" />
+        <Skeleton className="h-5 w-24 rounded-full" />
+      </div>
     </div>
   );
 }
