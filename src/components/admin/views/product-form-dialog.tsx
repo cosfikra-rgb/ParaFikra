@@ -40,6 +40,7 @@ import { toast } from "sonner";
 import Image from "next/image";
 import { Product, Category } from "@/lib/types";
 import { api } from "@/components/admin/lib";
+import { uploadImages } from "@/components/admin/upload-image";
 import { useAdminUI } from "@/lib/store/admin-ui";
 
 interface ImageItem {
@@ -201,15 +202,9 @@ export function ProductFormDialog() {
     if (!files || !files.length) return;
     setUploading(true);
     try {
-      const fd = new FormData();
-      for (const f of Array.from(files)) fd.append("files", f);
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: fd,
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Upload failed");
-      const urls: string[] = json.urls ?? [];
+      // Compression navigateur + erreurs lisibles : voir upload-image.ts
+      // (les photos par code produit pèsent plusieurs Mo en PNG brut).
+      const urls = await uploadImages(files);
       setImages((prev) => [
         ...prev,
         ...urls.map((url) => ({ url, uid: `${Date.now()}-${Math.random()}` })),
@@ -234,8 +229,14 @@ export function ProductFormDialog() {
       const fd = new FormData();
       fd.append("files", file);
       const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Upload failed");
+      const json = await res.json().catch(() => null);
+      if (!res.ok)
+        throw new Error(
+          json?.error ??
+            (res.status === 413
+              ? "Image trop lourde pour le serveur. Réduisez sa taille puis réessayez."
+              : `Échec de l'envoi (HTTP ${res.status})`),
+        );
       setLandingPageImage(json.urls?.[0] ?? "");
       toast.success("Landing page WebP ajoutée");
     } catch (e: any) {
