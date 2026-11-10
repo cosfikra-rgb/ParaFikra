@@ -18,6 +18,7 @@ import {
   Home,
   Building2,
   FileText,
+  PackagePlus,
 } from "lucide-react";
 import {
   Sheet,
@@ -77,6 +78,7 @@ export function OrderDetailDialog() {
     { code: "zrexpress", name: "ZR Express" },
   ]);
   const [shipping, setShipping] = React.useState(false);
+  const [recreating, setRecreating] = React.useState(false);
 
   // Only carriers enabled in boutique (Delivery → Tarifs) can ship
   React.useEffect(() => {
@@ -93,6 +95,18 @@ export function OrderDetailDialog() {
       })
       .catch(() => {});
   }, [selectedOrderId]);
+
+  // Panneau « colis supprimé » : présélectionner le transporteur actuel de
+  // la commande (l'admin peut en choisir un autre pour la réexpédition).
+  React.useEffect(() => {
+    if (bordereauBlocked && order?.carrier) {
+      setShippingCarrier((prev) =>
+        enabledCarriers.some((c) => c.code === order.carrier)
+          ? (order.carrier as "yalidine" | "zrexpress")
+          : prev,
+      );
+    }
+  }, [bordereauBlocked, order?.carrier, enabledCarriers]);
 
   React.useEffect(() => {
     if (!selectedOrderId) {
@@ -156,6 +170,37 @@ export function OrderDetailDialog() {
       toast.error("Échec expédition", { description: e.message });
     } finally {
       setShipping(false);
+    }
+  };
+
+  /**
+   * Réexpédition : le colis a été supprimé chez le transporteur (bordereau
+   * bloqué) → on crée un NOUVEAU colis, chez le même transporteur ou un
+   * autre, et le numéro de suivi de la commande est remplacé. Le serveur
+   * revérifie l'ancien colis avant de créer le nouveau (anti double envoi).
+   */
+  const recreateParcel = async () => {
+    if (!order) return;
+    setRecreating(true);
+    try {
+      const r = await api<{ order: Order; previousTracking?: string | null }>(
+        `/api/orders/${order.id}/ship`,
+        {
+          method: "POST",
+          body: JSON.stringify({ carrier: shippingCarrier, recreate: true }),
+        },
+      );
+      setOrder(r.order);
+      setBordereauBlocked(false);
+      setTracking(null);
+      toast.success("Nouveau colis créé", {
+        description: `Nouveau suivi : ${r.order.trackingNumber} (${carrierMeta(r.order.carrier).label}) — l'ancien numéro ${r.previousTracking ?? ""} est remplacé.`,
+      });
+      refresh();
+    } catch (e: any) {
+      toast.error("Échec de la recréation du colis", { description: e.message });
+    } finally {
+      setRecreating(false);
     }
   };
 
@@ -470,11 +515,42 @@ export function OrderDetailDialog() {
                     )}
                   </div>
                   {bordereauBlocked && (
-                    <p className="rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-600">
-                      Colis supprimé chez Yalidine : le numéro de suivi de cette commande
-                      ne correspond plus à aucun colis chez le transporteur. Recréez le
-                      colis (réexpédition) avant d&apos;imprimer un bordereau.
-                    </p>
+                    <div className="space-y-3 rounded-lg border border-red-500/40 bg-red-500/10 p-3">
+                      <p className="text-xs text-red-600">
+                        Colis supprimé chez le transporteur : le numéro de suivi de cette
+                        commande ne correspond plus à aucun colis. Recréez le colis pour
+                        débloquer le bordereau — chez le même transporteur ou un autre :
+                      </p>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <Select
+                          value={shippingCarrier}
+                          onValueChange={(v) =>
+                            setShippingCarrier(v as "yalidine" | "zrexpress")
+                          }
+                        >
+                          <SelectTrigger className="h-9 bg-background/60 sm:flex-1">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {enabledCarriers.map((c) => (
+                              <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <Button
+                          onClick={recreateParcel}
+                          disabled={recreating}
+                          className="bg-primary text-primary-foreground hover:bg-primary/90 sm:flex-1"
+                        >
+                          {recreating ? (
+                            <Loader2 className="size-4 animate-spin" />
+                          ) : (
+                            <PackagePlus className="size-4" />
+                          )}
+                          Recréer le colis
+                        </Button>
+                      </div>
+                    </div>
                   )}
                   {tracking && tracking.history?.length > 0 && (
                     <TrackingTimeline tracking={tracking} />

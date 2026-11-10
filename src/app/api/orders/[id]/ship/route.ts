@@ -3,7 +3,20 @@ import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/roles";
 import { getCarrier, type CarrierCode } from "@/lib/delivery/carriers";
 
-/** POST /api/orders/:id/ship — create a parcel with the selected carrier (admin only). */
+/**
+ * POST /api/orders/:id/ship — create a parcel with the selected carrier (admin only).
+ *
+ * Corps : { carrier: "yalidine" | "zrexpress", recreate?: boolean }
+ *
+ * Si la commande a DÉJÀ un colis (réexpédition) : l'ancien colis est
+ * d'abord vérifié chez son transporteur.
+ *  - il existe toujours → 409, recréation refusée (risque de double envoi) ;
+ *  - il a été supprimé (cas du client qui efface le colis chez Yalidine)
+ *    → un nouveau colis est créé, avec le transporteur choisi (le même
+ *    ou un autre), et le numéro de suivi de la commande est remplacé ;
+ *  - vérification impossible → recréation seulement si recreate = true
+ *    (action explicite depuis le panneau « colis supprimé »).
+ */
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -11,7 +24,7 @@ export async function POST(
   const { error, status } = await requireStaff(["admin"]);
   if (error) return NextResponse.json({ error }, { status });
   const { id } = await params;
-  const { carrier: carrierCode } = await req.json();
+  const { carrier: carrierCode, recreate } = await req.json();
 
   const order = await db.order.findUnique({
     where: { id },
@@ -22,6 +35,32 @@ export async function POST(
 
   if (!["yalidine", "zrexpress"].includes(carrierCode)) {
     return NextResponse.json({ error: "Transporteur invalide" }, { status: 400 });
+  }
+
+  // Réexpédition : ne jamais créer un second colis si l'ancien existe encore.
+  let previousTracking: string | null = null;
+  if (order.carrier && order.trackingNumber) {
+    previousTracking = order.trackingNumber;
+    const previousCarrier = getCarrier(order.carrier as CarrierCode);
+    const existence = await previousCarrier.verifyParcel(order.trackingNumber);
+    if (existence === "exists") {
+      return NextResponse.json(
+        {
+          error:
+            "Le colis existe toujours chez le transporteur : recréation refusée pour éviter un double envoi.",
+        },
+        { status: 409 },
+      );
+    }
+    if (existence === "unknown" && recreate !== true) {
+      return NextResponse.json(
+        {
+          error:
+            "Impossible de vérifier l'ancien colis chez le transporteur. Si vous êtes sûr qu'il a été supprimé, lancez la recréation depuis le panneau « colis supprimé ».",
+        },
+        { status: 409 },
+      );
+    }
   }
 
   // Refuse les transporteurs désactivés en boutique
@@ -62,7 +101,12 @@ export async function POST(
         deliveryStatus: "created",
       },
     });
-    return NextResponse.json({ order: updated, parcel: result });
+    return NextResponse.json({
+      order: updated,
+      parcel: result,
+      recreated: previousTracking !== null,
+      previousTracking,
+    });
   }
 
   return NextResponse.json(

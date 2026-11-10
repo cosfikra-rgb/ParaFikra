@@ -42,6 +42,10 @@ interface AdminUIState {
   productFormOpen: boolean;
   setProductFormOpen: (open: boolean) => void;
 
+  /** Expert product form open (création d'un produit géré par lots) */
+  expertProductFormOpen: boolean;
+  setExpertProductFormOpen: (open: boolean) => void;
+
   /** Bump counter — used to refresh views after mutations */
   refreshTick: number;
   refresh: () => void;
@@ -75,6 +79,10 @@ export const useAdminUI = create<AdminUIState>((set) => ({
         ? { productFormOpen: true }
         : { productFormOpen: false, selectedProductId: null },
     ),
+
+  expertProductFormOpen: false,
+  setExpertProductFormOpen: (expertProductFormOpen) =>
+    set({ expertProductFormOpen }),
 
   refreshTick: 0,
   refresh: () => {
