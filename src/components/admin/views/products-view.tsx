@@ -23,6 +23,7 @@ import {
   Tags,
   ChevronLeft,
   ChevronRight,
+  Boxes,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -64,7 +65,7 @@ import { formatDA } from "@/lib/format";
 import { CategoryManagerDialog } from "./category-manager-dialog";
 
 export function ProductsView() {
-  const { refreshTick, refresh, setProductFormOpen, openProductEdit } = useAdminUI();
+  const { refreshTick, refresh, setProductFormOpen, setExpertProductFormOpen, openProductEdit } = useAdminUI();
   const [products, setProducts] = React.useState<Product[]>([]);
   const [categories, setCategories] = React.useState<Category[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -353,6 +354,15 @@ export function ProductsView() {
           >
             <Tags className="size-4" />
             Gérer les catégories
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setExpertProductFormOpen(true)}
+            className="h-9"
+            title="Créer un produit géré par lots, avec son code produit, en une seule fois"
+          >
+            <Boxes className="size-4" />
+            Ajouter un produit expert
           </Button>
           <Button
             onClick={() => setProductFormOpen(true)}

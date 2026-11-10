@@ -1,5 +1,6 @@
 "use client";
 import { LotProductFormDialog } from "./views/lot-product-form-dialog";
+import { ExpertProductFormDialog } from "./views/expert-product-form-dialog";
 
 import * as React from "react";
 import { ArrowUpRight, RefreshCw, Plus } from "lucide-react";
@@ -96,6 +97,7 @@ export function AdminShell({ initialView, gmailResult }: { initialView?: AdminVi
 
       {/* Global overlays — always mounted so they react to store state */}
       <ProductFormDialog />
+      <ExpertProductFormDialog />
       <LotProductFormDialog />
       <OrderDetailDialog />
     </div>
