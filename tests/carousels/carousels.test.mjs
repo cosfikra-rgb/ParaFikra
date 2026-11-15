@@ -137,6 +137,111 @@ test('ProductCarousel: renders slides and title when products exist', async () =
   assert.ok(html.includes('data-slot="carousel"'), 'Carousel region should be present');
 });
 
+test('FeaturedBannerCarousel: returns null and renders NOTHING when products list is empty', async () => {
+  const { FeaturedBannerCarousel } = await import('../../src/components/store/featured-banner-carousel.tsx');
+  const { AppRouterContext } = await import('next/dist/shared/lib/app-router-context.shared-runtime.js');
+
+  const mockRouter = {
+    back: () => {},
+    forward: () => {},
+    refresh: () => {},
+    push: () => {},
+    replace: () => {},
+    prefetch: () => {},
+  };
+
+  // Empty array
+  const htmlEmpty = renderToStaticMarkup(
+    React.createElement(
+      AppRouterContext.Provider,
+      { value: mockRouter },
+      React.createElement(FeaturedBannerCarousel, {
+        id: 'nouveautes',
+        title: 'Nouveautés',
+        products: [],
+      })
+    )
+  );
+  assert.equal(htmlEmpty, '', 'Empty products array must produce zero HTML output in FeaturedBannerCarousel');
+
+  // Null products
+  const htmlNull = renderToStaticMarkup(
+    React.createElement(
+      AppRouterContext.Provider,
+      { value: mockRouter },
+      React.createElement(FeaturedBannerCarousel, {
+        id: 'nouveautes',
+        title: 'Nouveautés',
+        products: null,
+      })
+    )
+  );
+  assert.equal(htmlNull, '', 'Null products must produce zero HTML output in FeaturedBannerCarousel');
+});
+
+test('FeaturedBannerCarousel: renders large image, title, and auto-slide structure when products exist', async () => {
+  const { FeaturedBannerCarousel } = await import('../../src/components/store/featured-banner-carousel.tsx');
+  const { AppRouterContext } = await import('next/dist/shared/lib/app-router-context.shared-runtime.js');
+
+  const mockProduct = {
+    id: 'prod-featured-1',
+    name: 'Crème Hydratante Intense 50ML',
+    slug: 'creme-hydratante-intense-50ml',
+    description: 'Soin nourrissant aux céramides essentiels',
+    longDescription: null,
+    brand: 'CeraVe Laboratoire',
+    ingredients: null,
+    usage: null,
+    price: 2800,
+    compareAtPrice: 3500,
+    sku: 'CR-001',
+    rating: 4.9,
+    reviewCount: 24,
+    salesCount: 88,
+    isFeatured: true,
+    isBestseller: false,
+    isNew: true,
+    prescriptionRequired: false,
+    tags: 'hydratation,visage',
+    landingPageImage: null,
+    categoryId: 'cat-1',
+    images: [{ id: 'img-1', url: 'https://res.cloudinary.com/yistclaf/image/upload/sample.png', position: 0 }],
+    brands: [{ id: 'b-1', name: 'CeraVe Laboratoire', position: 0, productId: 'prod-featured-1' }],
+    colors: [],
+    sizes: [],
+    variantGroups: [],
+    inventory: { id: 'inv-1', quantity: 10, reserved: 0, lowStockThreshold: 5, location: null },
+  };
+
+  const mockRouter = {
+    back: () => {},
+    forward: () => {},
+    refresh: () => {},
+    push: () => {},
+    replace: () => {},
+    prefetch: () => {},
+  };
+
+  const html = renderToStaticMarkup(
+    React.createElement(
+      AppRouterContext.Provider,
+      { value: mockRouter },
+      React.createElement(FeaturedBannerCarousel, {
+        id: 'nouveautes',
+        eyebrow: 'NOUVEAUTÉS',
+        title: 'Nouveautés d\'Exception',
+        subtitle: 'Grandes images et défilement automatique',
+        products: [mockProduct],
+      })
+    )
+  );
+
+  assert.ok(html.includes('Nouveautés d&#x27;Exception') || html.includes('Nouveautés d\'Exception'), 'Title must be present');
+  assert.ok(html.includes('Crème Hydratante Intense 50ML'), 'Product title must be present in slide');
+  assert.ok(html.includes('Commander maintenant'), 'CTA button should be present');
+  assert.ok(html.includes('sample.png'), 'Product image URL must be rendered in the slide');
+});
+
 test('BrandsCarousel: renders brand names and cards when brands exist', async () => {
   const { BrandsCarousel } = await import('../../src/components/store/brands-carousel.tsx');
 

@@ -2,6 +2,7 @@ import { publishedProductWhere, publicProduct } from "@/lib/catalog/public";
 import type { Product, Category, BrandItem } from "@/lib/types";
 import { Header } from "@/components/store/header";
 import { Hero } from "@/components/store/hero";
+import { FeaturedBannerCarousel } from "@/components/store/featured-banner-carousel";
 import { ProductCarousel } from "@/components/store/product-carousel";
 import { ProductGrid } from "@/components/store/product-grid";
 import { BrandsCarousel } from "@/components/store/brands-carousel";
@@ -112,16 +113,16 @@ export default async function Home() {
       <main className="flex-1">
         <Hero />
 
-        {/* 1. Carousel before "À chaque jour, son essentiel" for les nouveautés */}
-        <ProductCarousel
-          id="nouveautes"
-          eyebrow="NOUVEAUTÉS"
-          title={settings.newProductsTitle}
-          subtitle={settings.newProductsSubtitle}
-          products={safeNewProducts}
-          iconType="sparkles"
-          badgeText="Nouveau"
-        />
+        {/* 1. Carousel before "À chaque jour, son essentiel" for les nouveautés: big images auto-sliding carousel */}
+        {settings.newProductsEnabled && (
+          <FeaturedBannerCarousel
+            id="nouveautes"
+            eyebrow="NOUVEAUTÉS"
+            title={settings.newProductsTitle}
+            subtitle={settings.newProductsSubtitle}
+            products={safeNewProducts}
+          />
+        )}
 
         {/* 2. Main catalog grid with heading "À chaque jour, son essentiel" */}
         <ProductGrid initialProducts={safeProducts} categories={safeCategories} />

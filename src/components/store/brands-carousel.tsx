@@ -3,6 +3,7 @@
 import * as React from "react";
 import Image from "next/image";
 import { Award, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
+import Autoplay from "embla-carousel-autoplay";
 import type { BrandItem } from "@/lib/types";
 import {
   Carousel,
@@ -30,6 +31,14 @@ export function BrandsCarousel({
 }: BrandsCarouselProps) {
   const { setSearchQuery } = useUI();
 
+  const autoplay = React.useRef(
+    Autoplay({
+      delay: 3000,
+      stopOnInteraction: false,
+      stopOnMouseEnter: true,
+    })
+  );
+
   // Requirement: if empty or no logos, don't show an empty carousel
   const validBrands = React.useMemo(() => {
     return (brands || []).filter((b) => Boolean(b.logo && b.logo.trim().length > 0));
@@ -51,10 +60,11 @@ export function BrandsCarousel({
     <section id={id} className="relative scroll-mt-24 py-12 sm:py-16 border-t border-border/40 bg-card/30">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <Carousel
+          plugins={[autoplay.current]}
           opts={{
+            loop: true,
             align: "start",
             containScroll: "trimSnaps",
-            dragFree: true,
           }}
           className="w-full"
         >

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { ArrowRight, Sparkles, TrendingUp, type LucideIcon } from "lucide-react";
+import Autoplay from "embla-carousel-autoplay";
 import type { Product } from "@/lib/types";
 import { ProductCard } from "@/components/store/product-card";
 import {
@@ -37,6 +38,15 @@ export function ProductCarousel({
   viewAllLabel = "Voir tout",
 }: ProductCarouselProps) {
   const Icon = iconType === "trending" || id === "meilleures-ventes" ? TrendingUp : Sparkles;
+
+  const autoplay = React.useRef(
+    Autoplay({
+      delay: 3500,
+      stopOnInteraction: false,
+      stopOnMouseEnter: true,
+    })
+  );
+
   // Requirement: if empty don't show an empty carousel
   if (!products || products.length === 0) {
     return null;
@@ -56,10 +66,11 @@ export function ProductCarousel({
     <section id={id} className="relative scroll-mt-24 py-10 sm:py-14 border-b border-border/40 bg-gradient-to-b from-transparent via-card/20 to-transparent">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <Carousel
+          plugins={[autoplay.current]}
           opts={{
+            loop: true,
             align: "start",
             containScroll: "trimSnaps",
-            dragFree: true,
           }}
           className="w-full"
         >
