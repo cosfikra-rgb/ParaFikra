@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { CarrierInfo } from "@/lib/types";
 import { api } from "@/components/admin/lib";
 import { StorefrontSettingsCard } from "@/components/admin/views/storefront-settings-card";
+import { StorefrontCarouselsCard } from "@/components/admin/views/storefront-carousels-card";
 import { MailerSettingsCard } from "@/components/admin/views/mailer-settings-card";
 
 interface MetaStatus {
@@ -470,6 +471,7 @@ export function SettingsView() {
           </form>
         </CardContent>
       </Card>
+      <StorefrontCarouselsCard />
       <StorefrontSettingsCard />
       <MailerSettingsCard />
     </div>

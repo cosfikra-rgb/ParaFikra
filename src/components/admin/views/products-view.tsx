@@ -21,6 +21,7 @@ import {
   Sparkles,
   Crown,
   Tags,
+  Award,
   ChevronLeft,
   ChevronRight,
   Boxes,
@@ -63,6 +64,7 @@ import { api, stockMeta } from "@/components/admin/lib";
 import { useAdminUI } from "@/lib/store/admin-ui";
 import { formatDA } from "@/lib/format";
 import { CategoryManagerDialog } from "./category-manager-dialog";
+import { BrandsManagerDialog } from "./brands-manager-dialog";
 
 export function ProductsView() {
   const { refreshTick, refresh, setProductFormOpen, setExpertProductFormOpen, openProductEdit } = useAdminUI();
@@ -76,6 +78,7 @@ export function ProductsView() {
   const [goToPage, setGoToPage] = React.useState("");
   const [deleteId, setDeleteId] = React.useState<string | null>(null);
   const [categoriesOpen, setCategoriesOpen] = React.useState(false);
+  const [brandsOpen, setBrandsOpen] = React.useState(false);
 
   const load = React.useCallback(() => {
     let alive = true;
@@ -365,6 +368,14 @@ export function ProductsView() {
             Ajouter un produit expert
           </Button>
           <Button
+            variant="outline"
+            onClick={() => setBrandsOpen(true)}
+            className="h-9"
+          >
+            <Award className="size-4" />
+            Gérer les marques
+          </Button>
+          <Button
             onClick={() => setProductFormOpen(true)}
             className="h-9 bg-primary text-primary-foreground hover:bg-primary/90"
           >
@@ -377,6 +388,11 @@ export function ProductsView() {
         open={categoriesOpen}
         onOpenChange={setCategoriesOpen}
         categories={categories}
+        onChanged={refresh}
+      />
+      <BrandsManagerDialog
+        open={brandsOpen}
+        onOpenChange={setBrandsOpen}
         onChanged={refresh}
       />
 

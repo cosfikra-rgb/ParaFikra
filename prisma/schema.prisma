@@ -43,6 +43,7 @@ model Product {
   costPrice            Float                 @default(0)
   sku                  String                @unique
   barcode              String?
+  codeProduit          String?
   rating               Float                 @default(0)
   reviewCount          Int                   @default(0)
   salesCount           Int                   @default(0)
@@ -410,15 +411,47 @@ model ShippingOffer {
   @@index([active])
 }
 
-// Public contact links configured by the administrator.
+// Public contact links and homepage carousels configured by the administrator.
 model StorefrontSetting {
-  id              String   @id
-  phone           String   @default("044354435")
-  whatsappNumber  String?
-  instagramUrl    String?
-  facebookUrl     String?
-  affiliateEmail  String?
-  updatedAt       DateTime @updatedAt
+  id                     String   @id
+  phone                  String   @default("044354435")
+  whatsappNumber         String?
+  instagramUrl           String?
+  facebookUrl            String?
+  affiliateEmail         String?
+
+  // Carousels configuration
+  newProductsEnabled     Boolean  @default(true)
+  newProductsCount       Int      @default(5)
+  newProductsTitle       String?  @default("Nouveautés")
+  newProductsSubtitle    String?  @default("Découvrez nos derniers arrivages et soins d'exception")
+
+  bestSellersEnabled     Boolean  @default(true)
+  bestSellersCount       Int      @default(8)
+  bestSellersTitle       String?  @default("Meilleures Ventes")
+  bestSellersSubtitle    String?  @default("Les soins et produits les plus plébiscités par nos clients")
+
+  brandsCarouselEnabled  Boolean  @default(true)
+  brandsCarouselTitle    String?  @default("Nos Marques Partenaires")
+  brandsCarouselSubtitle String?  @default("Les plus grands laboratoires dermatologiques et de parapharmacie")
+
+  updatedAt              DateTime @updatedAt
+}
+
+// Partner brands & laboratory marks shown in storefront carousel and managed in admin.
+model Brand {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  logo      String?
+  website   String?
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([order])
 }
 
 // Gmail SMTP configuration. The app password is never returned by an API.

@@ -251,3 +251,32 @@ export interface TrackingResult {
   history: TrackingEvent[];
   carrier: string;
 }
+
+export interface BrandItem {
+  id: string;
+  name: string;
+  slug: string;
+  logo: string | null;
+  website: string | null;
+  order: number;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+  _count?: { products: number };
+}
+
+export interface StorefrontCarouselSettings {
+  newProductsEnabled: boolean;
+  newProductsCount: number;
+  newProductsTitle: string;
+  newProductsSubtitle: string | null;
+
+  bestSellersEnabled: boolean;
+  bestSellersCount: number;
+  bestSellersTitle: string;
+  bestSellersSubtitle: string | null;
+
+  brandsCarouselEnabled: boolean;
+  brandsCarouselTitle: string;
+  brandsCarouselSubtitle: string | null;
+}
