@@ -19,7 +19,7 @@ interface ProductCarouselProps {
   title: string;
   subtitle?: string | null;
   products: Product[];
-  icon?: LucideIcon;
+  iconType?: "sparkles" | "trending";
   badgeText?: string;
   viewAllHref?: string;
   viewAllLabel?: string;
@@ -31,11 +31,12 @@ export function ProductCarousel({
   title,
   subtitle,
   products,
-  icon: Icon = Sparkles,
+  iconType,
   badgeText,
   viewAllHref = "#boutique",
   viewAllLabel = "Voir tout",
 }: ProductCarouselProps) {
+  const Icon = iconType === "trending" || id === "meilleures-ventes" ? TrendingUp : Sparkles;
   // Requirement: if empty don't show an empty carousel
   if (!products || products.length === 0) {
     return null;

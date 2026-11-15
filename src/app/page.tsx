@@ -10,7 +10,6 @@ import { CartDrawer } from "@/components/store/cart-drawer";
 import { CheckoutDialog } from "@/components/store/checkout-dialog";
 import { ProductDetailDialog } from "@/components/store/product-detail-dialog";
 import { db } from "@/lib/db";
-import { Sparkles, TrendingUp } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -120,7 +119,7 @@ export default async function Home() {
           title={settings.newProductsTitle}
           subtitle={settings.newProductsSubtitle}
           products={safeNewProducts}
-          icon={Sparkles}
+          iconType="sparkles"
           badgeText="Nouveau"
         />
 
@@ -134,7 +133,7 @@ export default async function Home() {
           title={settings.bestSellersTitle}
           subtitle={settings.bestSellersSubtitle}
           products={safeBestSellers}
-          icon={TrendingUp}
+          iconType="trending"
           badgeText="Best Seller"
         />
 
