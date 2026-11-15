@@ -2,10 +2,10 @@ import { publishedProductWhere, publicProduct } from "@/lib/catalog/public";
 import type { Product, Category, BrandItem } from "@/lib/types";
 import { Header } from "@/components/store/header";
 import { Hero } from "@/components/store/hero";
-import { FeaturedBannerCarousel } from "@/components/store/featured-banner-carousel";
-import { ProductCarousel } from "@/components/store/product-carousel";
+import { NewArrivals } from "@/components/store/new-arrivals";
+import { BestSellersGrid } from "@/components/store/bestsellers-grid";
+import { BrandWall } from "@/components/store/brand-wall";
 import { ProductGrid } from "@/components/store/product-grid";
-import { BrandsCarousel } from "@/components/store/brands-carousel";
 import { Footer } from "@/components/store/footer";
 import { CartDrawer } from "@/components/store/cart-drawer";
 import { CheckoutDialog } from "@/components/store/checkout-dialog";
@@ -113,9 +113,9 @@ export default async function Home() {
       <main className="flex-1">
         <Hero />
 
-        {/* 1. Carousel before "À chaque jour, son essentiel" for les nouveautés: big images auto-sliding carousel */}
+        {/* 1. Nouveautés: editorial index + spotlight, no autoplay */}
         {settings.newProductsEnabled && (
-          <FeaturedBannerCarousel
+          <NewArrivals
             id="nouveautes"
             eyebrow="NOUVEAUTÉS"
             title={settings.newProductsTitle}
@@ -127,19 +127,17 @@ export default async function Home() {
         {/* 2. Main catalog grid with heading "À chaque jour, son essentiel" */}
         <ProductGrid initialProducts={safeProducts} categories={safeCategories} />
 
-        {/* 3. Down the products: carousel of most selled */}
-        <ProductCarousel
+        {/* 3. Ranked grid of best sellers */}
+        <BestSellersGrid
           id="meilleures-ventes"
           eyebrow="LES PLUS POPULAIRES"
           title={settings.bestSellersTitle}
           subtitle={settings.bestSellersSubtitle}
           products={safeBestSellers}
-          iconType="trending"
-          badgeText="Best Seller"
         />
 
-        {/* 4. Down the products: carousel for marks and brands */}
-        <BrandsCarousel
+        {/* 4. Static brand wall */}
+        <BrandWall
           id="marques"
           title={settings.brandsCarouselTitle}
           subtitle={settings.brandsCarouselSubtitle}
