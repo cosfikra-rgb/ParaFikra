@@ -97,7 +97,7 @@ export function StorefrontCarouselsCard({ onBrandsChanged }: { onBrandsChanged?:
 
   return (
     <>
-      <Card className="glass gap-0 border-border/60 p-0 lg:col-span-2">
+      <Card id="carrousels" className="glass gap-0 border-border/60 p-0 lg:col-span-2 scroll-mt-20">
         <CardHeader className="flex-row items-center justify-between border-b border-border/60 p-5">
           <div className="flex items-center gap-3">
             <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">

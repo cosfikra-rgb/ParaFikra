@@ -49,7 +49,7 @@ const VIEW_TITLES: Record<string, { title: string; subtitle: string }> = {
   promos: { title: "Promos", subtitle: "Livraison offerte & codes promo" },
   affiliates: { title: "Affiliés", subtitle: "Inscriptions, statuts & campagnes email" },
   team: { title: "Équipe", subtitle: "Comptes confirmateurs de commandes & admins" },
-  settings: { title: "Paramètres", subtitle: "Profil, boutique, Gmail, Meta & transporteurs" },
+  settings: { title: "Paramètres", subtitle: "Carrousels d’accueil, coordonnées, transporteurs, Meta & profil" },
 };
 
 export function AdminShell({ initialView, gmailResult }: { initialView?: AdminView; gmailResult?: string }) {

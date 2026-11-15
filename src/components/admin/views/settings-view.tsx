@@ -196,6 +196,9 @@ export function SettingsView() {
 
   return (
     <div className="grid gap-5 lg:grid-cols-2">
+      {/* Carrousels d'accueil — placé en premier pour visibilité immédiate */}
+      <StorefrontCarouselsCard />
+
       {/* Admin profile */}
       <Card className="glass gap-0 border-border/60 p-0">
         <CardHeader className="flex-row items-center gap-3 border-b border-border/60 p-5">
@@ -471,7 +474,6 @@ export function SettingsView() {
           </form>
         </CardContent>
       </Card>
-      <StorefrontCarouselsCard />
       <StorefrontSettingsCard />
       <MailerSettingsCard />
     </div>

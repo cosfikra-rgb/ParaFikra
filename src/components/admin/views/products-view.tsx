@@ -25,6 +25,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Boxes,
+  Sliders,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -67,7 +68,7 @@ import { CategoryManagerDialog } from "./category-manager-dialog";
 import { BrandsManagerDialog } from "./brands-manager-dialog";
 
 export function ProductsView() {
-  const { refreshTick, refresh, setProductFormOpen, setExpertProductFormOpen, openProductEdit } = useAdminUI();
+  const { refreshTick, refresh, setProductFormOpen, setExpertProductFormOpen, openProductEdit, setView } = useAdminUI();
   const [products, setProducts] = React.useState<Product[]>([]);
   const [categories, setCategories] = React.useState<Category[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -374,6 +375,15 @@ export function ProductsView() {
           >
             <Award className="size-4" />
             Gérer les marques
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setView("settings")}
+            className="h-9"
+            title="Configurer les carrousels de la page d'accueil"
+          >
+            <Sliders className="size-4" />
+            Carrousels vitrine
           </Button>
           <Button
             onClick={() => setProductFormOpen(true)}

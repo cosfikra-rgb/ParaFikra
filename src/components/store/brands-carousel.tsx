@@ -30,8 +30,12 @@ export function BrandsCarousel({
 }: BrandsCarouselProps) {
   const { setSearchQuery } = useUI();
 
-  // Requirement: if empty don't show an empty carousel
-  if (!brands || brands.length === 0) {
+  // Requirement: if empty or no logos, don't show an empty carousel
+  const validBrands = React.useMemo(() => {
+    return (brands || []).filter((b) => Boolean(b.logo && b.logo.trim().length > 0));
+  }, [brands]);
+
+  if (validBrands.length === 0) {
     return null;
   }
 
@@ -80,7 +84,7 @@ export function BrandsCarousel({
 
           {/* Brands list */}
           <CarouselContent className="-ml-3 sm:-ml-4">
-            {brands.map((brand) => (
+            {validBrands.map((brand) => (
               <CarouselItem
                 key={brand.id}
                 className="pl-3 sm:pl-4 basis-[45%] sm:basis-1/3 md:basis-1/4 lg:basis-1/5 xl:basis-1/6"
