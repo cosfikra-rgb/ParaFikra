@@ -43,7 +43,6 @@ model Product {
   costPrice            Float                 @default(0)
   sku                  String                @unique
   barcode              String?
-  codeProduit          String?
   rating               Float                 @default(0)
   reviewCount          Int                   @default(0)
   salesCount           Int                   @default(0)
