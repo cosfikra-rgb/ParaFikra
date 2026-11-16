@@ -28,9 +28,10 @@ export async function GET(req: NextRequest) {
   for (const o of orders) {
     const d = o.createdAt.toISOString().slice(0, 10);
     if (!buckets[d]) continue;
-    buckets[d].revenue += o.total;
+    const orderRevenue = Math.max(0, (o.total || 0) - (o.shippingCost || 0));
+    buckets[d].revenue += orderRevenue;
     buckets[d].orders += 1;
-    if (o.status === "delivered") buckets[d].delivered += o.total;
+    if (o.status === "delivered") buckets[d].delivered += orderRevenue;
   }
 
   return NextResponse.json({ series: Object.values(buckets) });

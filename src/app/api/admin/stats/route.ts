@@ -20,7 +20,7 @@ export async function GET() {
       where: {
         createdAt: { gte: new Date(Date.now() - 30 * 86400000) },
       },
-      select: { total: true, status: true, createdAt: true, carrier: true },
+      select: { total: true, shippingCost: true, status: true, createdAt: true, carrier: true },
     }),
     db.product.findMany({
       select: {
@@ -38,10 +38,17 @@ export async function GET() {
     db.order.count({ where: { status: "pending" } }),
   ]);
 
-  const revenue = orders.reduce((s, o) => s + o.total, 0);
+  // Product revenue excluding shipping / delivery fees
+  const revenue = orders.reduce(
+    (s, o) => s + Math.max(0, (o.total || 0) - (o.shippingCost || 0)),
+    0
+  );
   const deliveredRevenue = orders
     .filter((o) => o.status === "delivered")
-    .reduce((s, o) => s + o.total, 0);
+    .reduce(
+      (s, o) => s + Math.max(0, (o.total || 0) - (o.shippingCost || 0)),
+      0
+    );
 
   const inventoryValue = products.reduce(
     (s, p) => s + (p.importKey ? p.lots.reduce((sum, lot) => sum + lot.quantity * lot.costPrice, 0) : (p.inventory?.quantity ?? 0) * p.costPrice),

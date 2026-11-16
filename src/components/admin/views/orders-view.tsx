@@ -143,7 +143,7 @@ export function OrdersView() {
     let pending = 0;
     let delivered = 0;
     for (const o of orders) {
-      revenue += o.total;
+      revenue += Math.max(0, (o.total || 0) - (o.shippingCost || 0));
       if (o.status === "pending") pending++;
       if (o.status === "delivered") delivered++;
     }

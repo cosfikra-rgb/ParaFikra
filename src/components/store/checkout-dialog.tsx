@@ -326,7 +326,7 @@ export function CheckoutDialog() {
             item_price: item.price,
           })),
           num_items: items.reduce((sum, item) => sum + item.quantity, 0),
-          value: Number(data.order.total),
+          value: Math.max(0, Number(data.order.total) - Number(data.order.shippingCost || 0)),
           currency: "DZD",
           order_id: data.order.id,
         },

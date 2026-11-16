@@ -142,7 +142,7 @@ export async function POST(req: NextRequest) {
       const metaResult = await sendPurchaseEvent({
         orderId: order.id,
         eventId: typeof metaEventId === "string" ? metaEventId : undefined,
-        value: order.total,
+        value: Math.max(0, (order.total || 0) - (order.shippingCost || 0)),
         phone: customerPhone,
         fbp,
         fbc,
