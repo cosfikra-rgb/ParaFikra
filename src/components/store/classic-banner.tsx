@@ -48,6 +48,31 @@ export function ClassicBanner({
     };
   }, [api]);
 
+  // Mouse wheel / trackpad horizontal swipe
+  React.useEffect(() => {
+    if (!api) return;
+    const node = api.rootNode();
+    let locked = false;
+    const unlockTimer = { current: undefined as ReturnType<typeof setTimeout> | undefined };
+    const onWheel = (event: WheelEvent) => {
+      // Only hijack horizontal intent — vertical wheel keeps scrolling the page
+      if (Math.abs(event.deltaY) >= Math.abs(event.deltaX)) return;
+      event.preventDefault();
+      if (locked) return;
+      locked = true;
+      if (event.deltaX > 0) api.scrollNext();
+      else api.scrollPrev();
+      unlockTimer.current = setTimeout(() => {
+        locked = false;
+      }, 450);
+    };
+    node.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      node.removeEventListener("wheel", onWheel);
+      if (unlockTimer.current) clearTimeout(unlockTimer.current);
+    };
+  }, [api]);
+
   if (!products || products.length === 0) return null;
 
   return (
