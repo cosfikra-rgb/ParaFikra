@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireStaff } from "@/lib/auth/roles";
 import { uploadBuffer } from "@/lib/cloudinary";
 
+export const dynamic = "force-dynamic";
+
 const MAX_FILES = 8;
 const MAX_BYTES = 8 * 1024 * 1024; // 8 MB per file
 

@@ -1,32 +1,62 @@
-import { v2 as cloudinary } from "cloudinary";
-
+let _cloudinary: any = null;
 let configured = false;
+
+export const CLOUD_NAME =
+  process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ?? "yistclaf";
+
+const FOLDER = "parafikra/products";
 
 /** Configure from CLOUDINARY_URL (server only — never expose the secret). */
 export function cloudinaryClient() {
-  if (!configured) {
-    const url = (process.env.CLOUDINARY_URL ?? "").trim();
-    const m = url.match(/^cloudinary:\/\/([^:]+):([^@]+)@([^/?]+)/);
+  if (!_cloudinary || !configured) {
+    let rawUrl = (process.env.CLOUDINARY_URL ?? "").trim();
+    if (
+      (rawUrl.startsWith('"') && rawUrl.endsWith('"')) ||
+      (rawUrl.startsWith("'") && rawUrl.endsWith("'"))
+    ) {
+      rawUrl = rawUrl.slice(1, -1).trim();
+    }
+
+    // Match cloudinary://API_KEY:API_SECRET@CLOUD_NAME
+    let m = rawUrl.match(/^cloudinary:\/\/([^:]+):([^@]+)@([^/?\s]+)/);
+    if (!m && rawUrl.startsWith("cloudinary://")) {
+      // If user forgot @CLOUD_NAME or has non-standard format
+      const rest = rawUrl.slice("cloudinary://".length);
+      const parts = rest.split(":");
+      if (parts.length >= 2) {
+        const apiKey = parts[0];
+        const apiSecret = parts[1].split("@")[0].split("/")[0];
+        rawUrl = `cloudinary://${apiKey}:${apiSecret}@${CLOUD_NAME}`;
+        m = rawUrl.match(/^cloudinary:\/\/([^:]+):([^@]+)@([^/?\s]+)/);
+      }
+    }
+
+    // Prevent cloudinary's internal auto-env URL crash if process.env.CLOUDINARY_URL has invalid URL format
+    const originalEnv = process.env.CLOUDINARY_URL;
+    delete process.env.CLOUDINARY_URL;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      _cloudinary = require("cloudinary").v2;
+    } finally {
+      if (originalEnv) process.env.CLOUDINARY_URL = originalEnv;
+    }
+
     if (!m) {
       throw new Error(
         "CLOUDINARY_URL invalide — format attendu: cloudinary://API_KEY:API_SECRET@CLOUD_NAME",
       );
     }
-    cloudinary.config({
-      cloud_name: m[3],
+
+    _cloudinary.config({
+      cloud_name: m[3] || CLOUD_NAME,
       api_key: m[1],
       api_secret: m[2],
       secure: true,
     });
     configured = true;
   }
-  return cloudinary;
+  return _cloudinary;
 }
-
-export const CLOUD_NAME =
-  process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ?? "uc21s70w";
-
-const FOLDER = "parafikra/products";
 
 /** Optimized delivery URL for a Cloudinary public id. */
 export function cloudinaryUrl(publicId: string, width?: number): string {
@@ -56,7 +86,7 @@ export async function uploadBuffer(
           fetch_format: "auto",
           quality: "auto",
         },
-        (error, result) => (error ? reject(error) : resolve(result)),
+        (error: any, result: any) => (error ? reject(error) : resolve(result)),
       )
       .end(buffer);
   });

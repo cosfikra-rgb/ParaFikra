@@ -56,5 +56,7 @@ server.log
 
 # Output directory (manifests, reports, private costs)
 /output/
+/backups/
+*.dump
 __pycache__/
 /.venv-catalog/
