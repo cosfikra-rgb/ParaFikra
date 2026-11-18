@@ -25,6 +25,7 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://parafikra.com.dz"),
   title: "ParaFikra — Parapharmacie Algérienne",
   description:
     "ParaFikra, votre parapharmacie algérienne. Soins, cosmétiques, compléments alimentaires et bien-être. Livraison disponible partout en Algérie.",

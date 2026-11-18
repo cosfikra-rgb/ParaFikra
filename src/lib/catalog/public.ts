@@ -28,7 +28,7 @@ export function publicProduct(product: any, now = new Date()) {
   }));
   return {
     ...safe, lotManaged, lots,
-    ...(lotManaged ? { price: lots.length ? Math.min(...lots.map((lot: any) => lot.price)) : 0,
+    ...(lotManaged ? { price: lots.length ? Math.min(...lots.map((lot: any) => lot.price)) : (Number(safe.price) > 0 ? Number(safe.price) : 0),
       compareAtPrice: null, inventory: safe.inventory ? { ...safe.inventory, quantity: lots.reduce((sum: number, lot: any) => sum + lot.quantity, 0) } : null } : {}),
   };
 }

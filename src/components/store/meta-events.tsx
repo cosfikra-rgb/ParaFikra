@@ -22,7 +22,8 @@ export function MetaProductView({
       content_name: name,
       content_category: category,
       content_type: "product",
-      value,
+      contents: [{ id, quantity: 1, item_price: Number(value || 0) }],
+      value: Number(value || 0),
       currency: "DZD",
     });
     trackedId.current = id;

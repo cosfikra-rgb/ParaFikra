@@ -13,6 +13,7 @@ import { useUI } from "@/lib/store/ui";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/components/store/language-provider";
+import { getDefaultLotId } from "@/lib/lots";
 
 export function ProductPageClient({ product }: { product: Product }) {
   const { t, language } = useLanguage();
@@ -22,9 +23,22 @@ export function ProductPageClient({ product }: { product: Product }) {
   const [sizeIndex, setSizeIndex] = useState(() => Math.max(0, product.sizes?.findIndex((variant) => variant.stock > 0) ?? 0));
   const [customIndexes, setCustomIndexes] = useState<Record<string, number>>(() => Object.fromEntries((product.variantGroups ?? []).map((group) => [group.id, Math.max(0, group.options.findIndex((option) => option.stock > 0))])));
   const [quantity, setQuantity] = useState(1);
-  const [lotId, setLotId] = useState("");
+  const [lotId, setLotId] = useState(() => getDefaultLotId(product.lots));
   const [isZoomed, setIsZoomed] = useState(false);
   const [zoomPos, setZoomPos] = useState({ x: 50, y: 50 });
+
+  // Sync state if product prop changes (client navigation)
+  const [prevProductId, setPrevProductId] = useState(product.id);
+  if (product.id !== prevProductId) {
+    setPrevProductId(product.id);
+    setImageIndex(0);
+    setBrandIndex(Math.max(0, product.brands?.findIndex((variant) => variant.stock > 0) ?? 0));
+    setColorIndex(Math.max(0, product.colors?.findIndex((variant) => variant.stock > 0) ?? 0));
+    setSizeIndex(Math.max(0, product.sizes?.findIndex((variant) => variant.stock > 0) ?? 0));
+    setCustomIndexes(Object.fromEntries((product.variantGroups ?? []).map((group) => [group.id, Math.max(0, group.options.findIndex((option) => option.stock > 0))])));
+    setQuantity(1);
+    setLotId(getDefaultLotId(product.lots));
+  }
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();

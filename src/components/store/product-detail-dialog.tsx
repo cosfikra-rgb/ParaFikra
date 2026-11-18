@@ -35,12 +35,16 @@ import {
 } from "@/components/ui/accordion";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
+import { LotSelector } from "./lot-selector";
+import { getDefaultLotId } from "@/lib/lots";
+import { useLanguage } from "./language-provider";
 
 export function ProductDetailDialog({
   productMap,
 }: {
   productMap: Record<string, Product>;
 }) {
+  const { language } = useLanguage();
   const activeId = useUI((s) => s.activeProductId);
   const openProduct = useUI((s) => s.openProduct);
   const setCheckoutOpen = useUI((s) => s.setCheckoutOpen);
@@ -54,6 +58,7 @@ export function ProductDetailDialog({
   const [customIndexes, setCustomIndexes] = useState<Record<string, number>>({});
   const [qty, setQty] = useState(1);
   const [current, setCurrent] = useState(0);
+  const [lotId, setLotId] = useState("");
 
   const add = useCart((s) => s.add);
   const closeCart = useCart((s) => s.close);
@@ -84,23 +89,26 @@ export function ProductDetailDialog({
   const loading = !!activeId && !cachedProduct && fetchedId !== activeId;
   const usableFetched = fetchedId === activeId ? fetchedProduct : null;
 
-  // When the dialog closes Radix unmounts the content, so `selectedColorIdx`,
-  // `qty` and `current` all reset to their initial defaults on next open —
-  // no extra reset logic required.
-
   const product = cachedProduct ?? usableFetched;
 
-  // Reset gallery selection when the active product changes
+  // Reset gallery and variant/lot selection when the active product changes or loads
   // (React-recommended "adjust state during render" pattern — avoids setState in effect)
   const [prevActiveId, setPrevActiveId] = useState<string | null>(activeId);
-  if (activeId !== prevActiveId) {
-    setPrevActiveId(activeId);
-    setCurrent(0);
+  const [prevProductId, setPrevProductId] = useState<string | null>(null);
+
+  const currentProductId = product?.id ?? null;
+  if (activeId !== prevActiveId || currentProductId !== prevProductId) {
+    if (activeId !== prevActiveId) {
+      setPrevActiveId(activeId);
+      setCurrent(0);
+      setQty(1);
+    }
+    setPrevProductId(currentProductId);
     setSelectedBrandIdx(Math.max(0, product?.brands?.findIndex((variant) => variant.stock > 0) ?? 0));
     setSelectedColorIdx(Math.max(0, product?.colors?.findIndex((variant) => variant.stock > 0) ?? 0));
     setSelectedSizeIdx(Math.max(0, product?.sizes?.findIndex((variant) => variant.stock > 0) ?? 0));
     setCustomIndexes(Object.fromEntries((product?.variantGroups ?? []).map((group) => [group.id, Math.max(0, group.options.findIndex((option) => option.stock > 0))])));
-    setQty(1);
+    setLotId(getDefaultLotId(product?.lots));
   }
 
   const open = !!activeId;
@@ -113,8 +121,12 @@ export function ProductDetailDialog({
   const selectedSize = sizes[selectedSizeIdx];
   const selectedCustomOptions = (product?.variantGroups ?? []).map((group) => ({ group, option: group.options[customIndexes[group.id] ?? 0] }));
   const customSelections = Object.fromEntries(selectedCustomOptions.filter(({ option }) => option).map(({ group, option }) => [group.name, option.name]));
+
+  const selectedLot = product?.lots?.find((l) => l.id === lotId);
+  const effectivePrice = (product?.lotManaged && selectedLot ? selectedLot.price : product?.price) ?? 0;
+
   const stock = Math.min(
-    product?.inventory?.quantity ?? 0,
+    product?.lotManaged ? selectedLot?.quantity ?? 0 : product?.inventory?.quantity ?? 0,
     selectedBrand?.stock ?? Number.POSITIVE_INFINITY,
     selectedColor?.stock ?? Number.POSITIVE_INFINITY,
     selectedSize?.stock ?? Number.POSITIVE_INFINITY,
@@ -134,7 +146,10 @@ export function ProductDetailDialog({
         name: product.name,
         slug: product.slug,
         image: images[0]?.url ?? "/product-placeholder.svg",
-        price: product.price,
+        price: effectivePrice,
+        lotId: selectedLot?.id,
+        lotLabel: selectedLot?.label,
+        lotExpiresAt: selectedLot?.expiresAt,
         categoryName: product.category?.name,
         brandName: selectedBrand?.name,
         colorName: selectedColor?.name,
@@ -157,9 +172,9 @@ export function ProductDetailDialog({
   const handleClose = () => {
     openProduct(null);
     setFetchedProduct(null);
+    setFetchedId(null);
+    setLotId("");
   };
-
-  if (product?.lotManaged) return <Dialog open={open} onOpenChange={(value) => !value && handleClose()}><DialogContent><DialogTitle>{product.name}</DialogTitle><DialogDescription>Choisissez la date et le prix de votre lot sur la fiche produit.</DialogDescription><Button asChild><Link href={`/products/${product.slug}`} onClick={handleClose}>Choisir un lot</Link></Button></DialogContent></Dialog>;
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && handleClose()}>
@@ -351,9 +366,15 @@ export function ProductDetailDialog({
 
                 <div className="flex items-baseline gap-3">
                   <span className="font-display text-3xl font-semibold text-foreground">
-                    {formatDA(product.price)}
+                    {product.lotManaged && !selectedLot && (
+                      <span className="me-2 text-sm text-muted-foreground">
+                        {language === "ar" ? "ابتداءً من" : "À partir de"}
+                      </span>
+                    )}
+                    {formatDA(effectivePrice)}
                   </span>
-                  {product.compareAtPrice &&
+                  {!product.lotManaged &&
+                    product.compareAtPrice &&
                     product.compareAtPrice > product.price && (
                       <span className="text-sm text-muted-foreground line-through">
                         {formatDA(product.compareAtPrice)}
@@ -366,6 +387,25 @@ export function ProductDetailDialog({
                 </p>
 
                 <Separator />
+
+                {/* Lots */}
+                {product.lotManaged && (
+                  <LotSelector
+                    lots={product.lots ?? []}
+                    selectedId={lotId}
+                    onChange={(id) => {
+                      setLotId(id);
+                      setQty(1);
+                    }}
+                  />
+                )}
+                {product.lotManaged && !selectedLot && (
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {language === "ar"
+                      ? "اختر دفعة للمتابعة"
+                      : "Sélectionnez un lot pour commander."}
+                  </p>
+                )}
 
                 {brands.length > 0 && (
                   <div className="flex flex-col gap-2">

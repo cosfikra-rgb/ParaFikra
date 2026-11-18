@@ -11,6 +11,8 @@
 import * as XLSX from "xlsx";
 import { groupErpRows, type ErpLot, type ErpProduct } from "./sync-plan";
 
+export type { ErpProduct, ErpLot };
+
 export interface ErpParseResult {
   products: ErpProduct[];
   stats: {
