@@ -6,7 +6,8 @@ import { slugify } from "@/lib/format";
 import { requireStaff } from "@/lib/auth/roles";
 
 export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
+  try {
+    const { searchParams } = new URL(req.url);
   const category = searchParams.get("category");
   const search = searchParams.get("q");
   const featured = searchParams.get("featured");
@@ -112,7 +113,14 @@ export async function GET(req: NextRequest) {
   };
 
   if (sortedIds) products.sort((a, b) => sortedIds!.indexOf(a.id) - sortedIds!.indexOf(b.id));
-  return NextResponse.json({ products: products.map((product) => publicProduct(product)), total, facets });
+    return NextResponse.json({ products: products.map((product) => publicProduct(product)), total, facets });
+  } catch (err: any) {
+    console.error("GET /api/products error:", err);
+    return NextResponse.json(
+      { error: err.message ?? "Erreur lors du chargement des produits", code: err.code },
+      { status: 500 },
+    );
+  }
 }
 
 export async function POST(req: NextRequest) {

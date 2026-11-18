@@ -5,11 +5,19 @@ import { requireStaff } from "@/lib/auth/roles";
 import { slugify } from "@/lib/format";
 
 export async function GET() {
-  const categories = await db.category.findMany({
-    orderBy: { order: "asc" },
-    include: { _count: { select: { products: { where: publishedProductWhere() } } } },
-  });
-  return NextResponse.json({ categories });
+  try {
+    const categories = await db.category.findMany({
+      orderBy: { order: "asc" },
+      include: { _count: { select: { products: { where: publishedProductWhere() } } } },
+    });
+    return NextResponse.json({ categories });
+  } catch (e: any) {
+    console.error("GET /api/categories error:", e);
+    return NextResponse.json(
+      { error: e.message ?? "Erreur lors du chargement des catégories", code: e.code },
+      { status: 500 },
+    );
+  }
 }
 
 export async function POST(req: NextRequest) {
