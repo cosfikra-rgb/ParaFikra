@@ -283,12 +283,25 @@ async function migrateAuth(targetDb, backupData) {
         INSERT INTO auth.users (
           id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
           last_sign_in_at, raw_app_meta_data, raw_user_meta_data, is_super_admin,
-          created_at, updated_at, is_sso_user, is_anonymous
+          created_at, updated_at, is_sso_user, is_anonymous,
+          confirmation_token, recovery_token, email_change_token_new, email_change,
+          phone_change, phone_change_token, email_change_token_current, reauthentication_token
         ) VALUES (
           $1::uuid, $2::uuid, $3, $4, $5, $6, $7::timestamptz,
           $8::timestamptz, $9::jsonb, $10::jsonb, $11,
-          $12::timestamptz, $13::timestamptz, $14, $15
-        ) ON CONFLICT (id) DO NOTHING;
+          $12::timestamptz, $13::timestamptz, $14, $15,
+          $16, $17, $18, $19,
+          $20, $21, $22, $23
+        ) ON CONFLICT (id) DO UPDATE SET
+          confirmation_token = COALESCE(auth.users.confirmation_token, ''),
+          recovery_token = COALESCE(auth.users.recovery_token, ''),
+          email_change_token_new = COALESCE(auth.users.email_change_token_new, ''),
+          email_change = COALESCE(auth.users.email_change, ''),
+          phone_change = COALESCE(auth.users.phone_change, ''),
+          phone_change_token = COALESCE(auth.users.phone_change_token, ''),
+          email_change_token_current = COALESCE(auth.users.email_change_token_current, ''),
+          reauthentication_token = COALESCE(auth.users.reauthentication_token, ''),
+          is_super_admin = COALESCE(auth.users.is_super_admin, false);
       `,
         u.id,
         u.instance_id,
@@ -305,6 +318,14 @@ async function migrateAuth(targetDb, backupData) {
         u.updated_at,
         u.is_sso_user || false,
         u.is_anonymous || false,
+        u.confirmation_token || "",
+        u.recovery_token || "",
+        u.email_change_token_new || "",
+        u.email_change || "",
+        u.phone_change || "",
+        u.phone_change_token || "",
+        u.email_change_token_current || "",
+        u.reauthentication_token || "",
       );
     }
     console.log(`   ✓ ${backupData.auth.users.length} auth.users migrated/verified.`);
