@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { ProductCard } from "@/components/store/product-card";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/components/store/language-provider";
 import {
   Carousel,
   CarouselContent,
@@ -24,6 +25,8 @@ export function ClassicBanner({
   badgeLabel = "Nouveau",
   autoSlideDelay = 4500,
 }: ClassicBannerProps) {
+  const { t, dir } = useLanguage();
+  const rtl = dir === "rtl";
   const [api, setApi] = React.useState<CarouselApi>();
   const [current, setCurrent] = React.useState(0);
   const [count, setCount] = React.useState(0);
@@ -81,6 +84,7 @@ export function ClassicBanner({
         setApi={setApi}
         plugins={[autoplay.current]}
         opts={{
+          direction: dir,
           loop: true,
           align: "start",
           slidesToScroll: 1,
@@ -88,14 +92,14 @@ export function ClassicBanner({
         }}
         className="w-full"
       >
-        <CarouselContent className="-ml-3 sm:-ml-4">
+        <CarouselContent className="-ms-3 sm:-ms-4">
           {products.map((product, index) => (
             <CarouselItem
               key={product.id}
-              className="relative pl-3 basis-[80%] sm:pl-4 sm:basis-1/2 lg:basis-1/3"
+              className="relative ps-3 basis-[80%] sm:ps-4 sm:basis-1/2 lg:basis-1/3"
             >
               {badgeLabel && (
-                <span className="absolute right-2 top-2 z-20 rounded-full bg-[#073570] px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-[1.2px] text-white">
+                <span className="absolute end-2 top-2 z-20 rounded-full bg-[#073570] px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-[1.2px] text-white">
                   {badgeLabel}
                 </span>
               )}
@@ -109,18 +113,18 @@ export function ClassicBanner({
       <button
         type="button"
         onClick={() => api?.scrollPrev()}
-        aria-label="Diapositive précédente"
-        className="absolute -left-3 top-1/2 z-20 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#e4eaf1] bg-white text-[#073570] shadow-sm transition-all hover:bg-[#f8f9fb] sm:-left-4 sm:size-11"
+        aria-label={t("carousel.prev")}
+        className="absolute start-0 -translate-x-1/2 rtl:translate-x-1/2 top-1/2 z-20 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#e4eaf1] bg-white text-[#073570] shadow-sm transition-all hover:bg-[#f8f9fb] sm:size-11"
       >
-        <ChevronLeft className="size-5" />
+        <ChevronLeft className="size-5 rtl:rotate-180" />
       </button>
       <button
         type="button"
         onClick={() => api?.scrollNext()}
-        aria-label="Diapositive suivante"
-        className="absolute -right-3 top-1/2 z-20 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#e4eaf1] bg-white text-[#073570] shadow-sm transition-all hover:bg-[#f8f9fb] sm:-right-4 sm:size-11"
+        aria-label={t("carousel.next")}
+        className="absolute end-0 translate-x-1/2 rtl:-translate-x-1/2 top-1/2 z-20 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#e4eaf1] bg-white text-[#073570] shadow-sm transition-all hover:bg-[#f8f9fb] sm:size-11"
       >
-        <ChevronRight className="size-5" />
+        <ChevronRight className="size-5 rtl:rotate-180" />
       </button>
 
       {/* Dots */}
@@ -130,7 +134,7 @@ export function ClassicBanner({
             key={index}
             type="button"
             onClick={() => api?.scrollTo(index)}
-            aria-label={`Aller à la diapositive ${index + 1}`}
+            aria-label={`${t("carousel.goto")} ${index + 1}`}
             className={cn(
               "h-2 cursor-pointer rounded-full transition-all duration-300",
               current === index

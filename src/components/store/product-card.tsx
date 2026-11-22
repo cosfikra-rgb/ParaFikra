@@ -74,7 +74,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       whileHover={{ y: -4 }}
       className="pf-product-card group relative flex flex-col overflow-hidden rounded-xl border border-white/10 bg-card/40 transition-colors hover:border-primary/40 hover:bg-card"
     >
-      <Link href={`/products/${product.slug}`} className="absolute inset-0 z-10" aria-label={`Voir ${product.name}`} />
+      <Link href={`/products/${product.slug}`} className="absolute inset-0 z-10" aria-label={`${t("product.view")} ${product.name}`} />
       {/* Image */}
       <div className="relative aspect-square overflow-hidden bg-muted/30">
         <Image
@@ -86,7 +86,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         />
 
         {discountPct > 0 && (
-          <span className="absolute left-2 top-2 rounded-full bg-dz-red px-2 py-0.5 text-[11px] font-semibold text-white">
+          <span className="absolute start-2 top-2 rounded-full bg-dz-red px-2 py-0.5 text-[11px] font-semibold text-white">
             −{discountPct}%
           </span>
         )}
@@ -109,7 +109,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         <div className="mt-auto flex items-end justify-between gap-2 pt-1.5">
           <div className="flex flex-col">
             <span className="font-semibold text-foreground">
-              {product.lotManaged && <span className="me-1 text-xs font-normal">{language === "ar" ? "ابتداءً من" : "Dès"}</span>}{formatDA(product.price)}
+              {product.lotManaged && <span className="me-1 text-xs font-normal">{t("product.from")}</span>}{formatDA(product.price)}
             </span>
             {product.compareAtPrice &&
               product.compareAtPrice > product.price && (

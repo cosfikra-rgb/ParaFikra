@@ -1,0 +1,35 @@
+\contentsline {section}{\numberline {1}Introduction}{2}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Objet du Document}{2}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Portée du Produit (Scope) \& Positionnement Métier de Paracos}{2}{subsection.1.2}%
+\contentsline {subsection}{\numberline {1.3}Définitions, Acronymes et Abréviations}{3}{subsection.1.3}%
+\contentsline {section}{\numberline {2}Description Générale du Système}{3}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Perspective du Produit \& Synergie avec ParaFikra}{3}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Typologie des Utilisateurs et Rôles}{3}{subsection.2.2}%
+\contentsline {section}{\numberline {3}Spécification des Exigences Fonctionnelles (FR)}{3}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Catalogue, Vitrine \& Fiches Produits Paracos}{4}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Commande de Gros via WhatsApp \& Message Dynamique}{4}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Inscription Professionnelle, Types d'Institutions \& Confirmation Email}{4}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Gestion Totale des Utilisateurs par l'Administrateur}{5}{subsection.3.4}%
+\contentsline {subsection}{\numberline {3.5}Traçabilité des Leads WhatsApp \& Analytique}{5}{subsection.3.5}%
+\contentsline {subsection}{\numberline {3.6}Intégration du Pixel Meta (Facebook Ads)}{5}{subsection.3.6}%
+\contentsline {subsection}{\numberline {3.7}Synchronisation depuis ParaFikra Admin}{5}{subsection.3.7}%
+\contentsline {section}{\numberline {4}Spécification des Exigences Non-Fonctionnelles (NFR)}{6}{section.4}%
+\contentsline {section}{\numberline {5}Modélisation UML \& Diagrammes PlantUML}{6}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Diagramme des Cas d'Utilisation (Use Case Diagram)}{6}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Diagramme de Classes Métier (Class Diagram)}{7}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Diagramme de Séquence : Commande WhatsApp \& Double Traçage}{8}{subsection.5.3}%
+\contentsline {subsection}{\numberline {5.4}Diagramme de Séquence : Synchronisation ParaFikra Admin $\rightarrow $ Paracos}{8}{subsection.5.4}%
+\contentsline {section}{\numberline {6}Architecture \& Schéma de Base de Données (Supabase)}{9}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Dictionnaire des Données}{9}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}Script DDL SQL de Création des Tables (Supabase PostgreSQL)}{9}{subsection.6.2}%
+\contentsline {subsection}{\numberline {6.3}Politiques de Sécurité Row-Level Security (RLS)}{11}{subsection.6.3}%
+\contentsline {section}{\numberline {7}Architecture de Synchronisation avec ParaFikra Admin}{11}{section.7}%
+\contentsline {subsection}{\numberline {7.1}Pipeline d'Ingestion \& Sanitization}{12}{subsection.7.1}%
+\contentsline {section}{\numberline {8}Intégration du Pixel Meta \& Tracking de Conversion}{12}{section.8}%
+\contentsline {section}{\numberline {9}Spécifications UI/UX \& Landing Page Paracos}{13}{section.9}%
+\contentsline {subsection}{\numberline {9.1}Identité Visuelle Bleue Moderne}{13}{subsection.9.1}%
+\contentsline {subsection}{\numberline {9.2}Architecture de la Landing Page Paracos}{13}{subsection.9.2}%
+\contentsline {section}{\numberline {10}Proposition Financière \& Engagements de Livraison}{13}{section.10}%
+\contentsline {subsection}{\numberline {10.1}Budget Contractuel Global}{13}{subsection.10.1}%
+\contentsline {subsection}{\numberline {10.2}Périmètre des Livrables Inclus dans le Forfait}{13}{subsection.10.2}%
+\contentsline {subsection}{\numberline {10.3}Calendrier d'Exécution \& Garantie}{14}{subsection.10.3}%

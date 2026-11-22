@@ -116,6 +116,22 @@ const translations = {
     "affiliate.submit": "Je suis intéressé(e)",
     "affiliate.success": "Merci ! Votre demande a bien été enregistrée.",
     "affiliate.error": "Impossible d’enregistrer votre demande.",
+    "sections.new.eyebrow": "NOUVEAUTÉS",
+    "sections.new.title": "Nouveautés",
+    "sections.new.subtitle": "Découvrez nos derniers arrivages et soins d'exception",
+    "sections.new.badge": "Nouveau",
+    "sections.best.eyebrow": "LES PLUS POPULAIRES",
+    "sections.best.title": "Meilleures Ventes",
+    "sections.best.subtitle": "Les soins et produits les plus plébiscités par nos clients",
+    "sections.best.badge": "Best Seller",
+    "sections.brands.eyebrow": "LABORATOIRES ET MARQUES",
+    "sections.brands.title": "Nos Marques Partenaires",
+    "sections.brands.subtitle": "Les plus grands laboratoires dermatologiques et de parapharmacie",
+    "carousel.prev": "Diapositive précédente",
+    "carousel.next": "Diapositive suivante",
+    "carousel.goto": "Aller à la diapositive",
+    "product.view": "Voir",
+    "product.from": "Dès",
   },
   ar: {
     "language.switch": "Français",
@@ -227,6 +243,22 @@ const translations = {
     "affiliate.submit": "أنا مهتم",
     "affiliate.success": "شكراً! تم تسجيل طلبكم بنجاح.",
     "affiliate.error": "تعذر تسجيل الطلب.",
+    "sections.new.eyebrow": "وصل حديثاً",
+    "sections.new.title": "وصل حديثاً",
+    "sections.new.subtitle": "اكتشفوا أحدث منتجاتنا وعناياتنا الاستثنائية",
+    "sections.new.badge": "جديد",
+    "sections.best.eyebrow": "الأكثر رواجاً",
+    "sections.best.title": "الأكثر مبيعاً",
+    "sections.best.subtitle": "العنايات والمنتجات الأكثر تفضيلاً لدى زبائننا",
+    "sections.best.badge": "الأكثر مبيعاً",
+    "sections.brands.eyebrow": "المخابر والعلامات",
+    "sections.brands.title": "علاماتنا الشريكة",
+    "sections.brands.subtitle": "أشهر مخابر العناية بالبشرة والصيدلة المساعدة",
+    "carousel.prev": "الشريحة السابقة",
+    "carousel.next": "الشريحة التالية",
+    "carousel.goto": "الانتقال إلى الشريحة",
+    "product.view": "عرض",
+    "product.from": "ابتداءً من",
   },
 } as const;
 
@@ -234,9 +266,10 @@ export type TranslationKey = keyof typeof translations.fr;
 
 const LanguageContext = createContext<{
   language: StoreLanguage;
+  dir: "ltr" | "rtl";
   toggleLanguage: () => void;
   t: (key: TranslationKey) => string;
-}>({ language: "fr", toggleLanguage: () => {}, t: (key) => translations.fr[key] });
+}>({ language: "fr", dir: "ltr", toggleLanguage: () => {}, t: (key) => translations.fr[key] });
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -258,6 +291,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(
     () => ({
       language,
+      dir: (storefront && language === "ar" ? "rtl" : "ltr") as "ltr" | "rtl",
       toggleLanguage: () => {
         const next = language === "fr" ? "ar" : "fr";
         localStorage.setItem("parafikra-language", next);
@@ -265,7 +299,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       },
       t: (key: TranslationKey) => translations[language][key],
     }),
-    [language],
+    [language, storefront],
   );
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }

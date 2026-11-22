@@ -1,0 +1,63 @@
+@startuml sync_architecture_b2b
+autonumber
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam sequenceArrowColor #1E40AF
+skinparam sequenceLifeLineBorderColor #1D4ED8
+skinparam sequenceLifeLineBackgroundColor #DBEAFE
+skinparam sequenceParticipantBackgroundColor #EFF6FF
+skinparam sequenceParticipantBorderColor #2563EB
+
+participant "ParaFikra Admin / DB\n(Catalogue Central B2C)" as ParaAdmin
+participant "Database Trigger\nou Webhook Engine" as Webhook
+participant "Paracos API Handler\n(/api/sync/product)" as ParacosAPI
+participant "Sanitization & Filter Service\n(Élimination Prix & Lots)" as Sanitizer
+database "Supabase PostgreSQL\n(Base Paracos Dédiée)" as ParacosDB
+participant "Paracos Admin Dashboard" as ParacosAdmin
+
+== Flux Automatique en Temps Réel (Event-Driven) ==
+ParaAdmin -> ParaAdmin: Création ou modification d'un produit
+activate ParaAdmin
+ParaAdmin -> Webhook: Trigger on UPDATE/INSERT (Product)
+deactivate ParaAdmin
+activate Webhook
+Webhook -> ParacosAPI: POST /api/sync/product (Payload JSON + HMAC Signature)
+activate ParacosAPI
+ParacosAPI -> ParacosAPI: Valider signature secrète HMAC
+ParacosAPI -> Sanitizer: Transmettre données brutes (avec prix, lots, etc.)
+activate Sanitizer
+note over Sanitizer #F0F9FF
+  **Règles de Sanitization Paracos :**
+  1. Suppression totale des champs 'price', 'costPrice', 'compareAtPrice'
+  2. Exclusion absolue de la relation 'ProductLot' (pas de lots/expirations)
+  3. Conservation : name, slug, brand, sku, description, images, category
+  4. Mapping du statut de publication vers 'isB2BVisible'
+end note
+Sanitizer --> ParacosAPI: Données sanitizées conformes Paracos
+deactivate Sanitizer
+ParacosAPI -> ParacosDB: UPSERT dans la table 'b2b_products'
+ParacosAPI -> ParacosDB: INSERT log dans 'sync_logs'
+ParacosAPI --> Webhook: HTTP 200 OK (Sync Acknowledged)
+deactivate ParacosAPI
+deactivate Webhook
+
+== Flux Manuel Déclenché par l'Admin Paracos ==
+ParacosAdmin -> ParacosAPI: POST /api/admin/sync/full-refresh (Bearer Admin Token)
+activate ParacosAdmin
+activate ParacosAPI
+ParacosAPI -> ParaAdmin: GET /api/storefront/catalog/export-b2b
+activate ParaAdmin
+ParaAdmin --> ParacosAPI: Flux complet des produits éligibles
+deactivate ParaAdmin
+ParacosAPI -> Sanitizer: Traitement par lots (Batch Sanitization)
+activate Sanitizer
+Sanitizer --> ParacosAPI: Produits épurés de tout prix et lot
+deactivate Sanitizer
+ParacosAPI -> ParacosDB: Batch UPSERT et réconciliation des suppressions
+ParacosAPI -> ParacosDB: Clôture du rapport dans 'sync_logs'
+ParacosAPI --> ParacosAdmin: Résumé : X produits synchronisés, Y désactivés
+deactivate ParacosAPI
+deactivate ParacosAdmin
+@enduml

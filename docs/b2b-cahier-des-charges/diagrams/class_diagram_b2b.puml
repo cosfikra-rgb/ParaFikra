@@ -1,0 +1,178 @@
+@startuml class_diagram_b2b
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam classBorderColor #1D4ED8
+skinparam classHeaderBackgroundColor #DBEAFE
+skinparam packageBorderColor #93C5FD
+
+package "Domaine Utilisateurs & Sécurité" {
+
+  abstract class User {
+    + id: UUID
+    + email: String
+    + passwordHash: String
+    + role: UserRole
+    + isEmailConfirmed: Boolean
+    + createdAt: DateTime
+    + updatedAt: DateTime
+    + login(credentials): SessionToken
+    + logout(): void
+    + resetPassword(email): void
+  }
+
+  enum UserRole {
+    ADMIN
+    CLIENT_B2B
+  }
+
+  enum InstitutionType {
+    PHARMACIE
+    MEDECIN
+    MEDECIN_DENTISTE
+    PARAPHARMACIE
+    AUTRE
+  }
+
+  class B2BClientProfile {
+    + id: UUID
+    + userId: UUID
+    + nom: String
+    + prenom: String
+    + telephone: String
+    + institutionType: InstitutionType
+    + institutionPrecision: String?
+    + nomEtablissement: String?
+    + wilaya: String
+    + commune: String
+    + adresse: String?
+    + isActive: Boolean
+    + register(registrationData): B2BClientProfile
+    + updateOwnProfile(profileData): void
+    + formatWhatsAppLeadMessage(product): String
+  }
+
+  class Admin {
+    + id: UUID
+    + userId: UUID
+    + nom: String
+    + prenom: String
+    + createClientAccount(clientData): B2BClientProfile
+    + updateAnyClientProfile(clientId, updatedData): void
+    + toggleClientStatus(clientId, isActive): void
+    + toggleProductVisibility(productId, isVisible): void
+    + triggerManualSync(): SyncReport
+    + viewAnalytics(): AnalyticsDashboardDTO
+  }
+
+  User <|-- Admin
+  User <|-- B2BClientProfile
+  B2BClientProfile --> InstitutionType : "type"
+}
+
+package "Domaine Catalogue Paracos (Sans Prix Ni Lots)" {
+
+  class Category {
+    + id: String
+    + name: String
+    + slug: String
+    + description: String?
+    + icon: String?
+    + sortOrder: Integer
+  }
+
+  class Product {
+    + id: String
+    + originalParafikraId: String
+    + name: String
+    + slug: String
+    + brand: String?
+    + description: String
+    + longDescription: String?
+    + ingredients: String?
+    + usage: String?
+    + sku: String
+    + barcode: String?
+    + images: List<String>
+    + isB2BVisible: Boolean
+    + categoryId: String
+    + createdAt: DateTime
+    + updatedAt: DateTime
+    + getPublicPresentation(): ProductB2BDTO
+    + generateWhatsAppUrl(buyerProfile?): String
+  }
+
+  Category "1" *-- "0..*" Product : "contient"
+}
+
+package "Domaine Analytics & Traçage des Leads" {
+
+  class WhatsAppClickLead {
+    + id: UUID
+    + productId: String
+    + clientId: UUID?
+    + predefinedMessage: String
+    + ipHash: String
+    + userAgent: String
+    + metaEventId: String
+    + sourcePage: String
+    + createdAt: DateTime
+    + recordLead(): void
+  }
+
+  class MetaPixelService {
+    + pixelId: String
+    + capiAccessToken: String
+    + trackPageView(url): void
+    + trackViewContent(product): void
+    + trackWhatsAppLead(leadEvent): void
+    + trackRegistration(profile): void
+  }
+
+  WhatsAppClickLead --> Product : "produit ciblé"
+  WhatsAppClickLead --> B2BClientProfile : "initié par (optionnel)"
+  WhatsAppClickLead ..> MetaPixelService : "déclenche événement"
+}
+
+package "Domaine Synchronisation ParaFikra Admin -> Paracos" {
+
+  enum SyncType {
+    WEBHOOK_REALTIME
+    MANUAL_ADMIN_TRIGGER
+    CRON_RECONCILIATION
+  }
+
+  enum SyncStatus {
+    SUCCESS
+    FAILED
+    PARTIAL
+  }
+
+  class SyncLog {
+    + id: UUID
+    + syncType: SyncType
+    + status: SyncStatus
+    + itemsProcessed: Integer
+    + itemsCreated: Integer
+    + itemsUpdated: Integer
+    + itemsDeactivated: Integer
+    + errorMessage: String?
+    + triggeredByAdminId: UUID?
+    + startedAt: DateTime
+    + completedAt: DateTime
+  }
+
+  class ProductSyncEngine {
+    + syncProductFromPayload(webhookPayload): void
+    + runFullReconciliation(): SyncLog
+    - sanitizeAndFilterProduct(rawParafikraProduct): Product
+  }
+
+  ProductSyncEngine ..> Product : "met à jour"
+  ProductSyncEngine ..> SyncLog : "journalise"
+  Admin ..> ProductSyncEngine : "déclenche"
+}
+
+@enduml

@@ -1,0 +1,632 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\geometry{top=2.5cm, bottom=2.5cm, left=2.2cm, right=2.2cm}
+
+% Macros guillemets francais
+\providecommand{\og}{«~}
+\providecommand{\fg}{~»}
+
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{tcolorbox}
+\usepackage{listings}
+\usepackage{float}
+
+% Palette de couleurs professionnelle Paracos - Nuances de Bleu
+\definecolor{primaryBlue}{HTML}{1E40AF}      % Bleu Royal / Executive
+\definecolor{secondaryBlue}{HTML}{0284C7}    % Bleu Médical / Saphir
+\definecolor{accentBlue}{HTML}{2563EB}       % Bleu Moderne
+\definecolor{darkSlate}{HTML}{0F172A}        % Ardoise Foncé pour le texte
+\definecolor{lightBlueBg}{HTML}{EFF6FF}      % Fond très léger teinté de bleu
+\definecolor{borderBlue}{HTML}{BFDBFE}       % Bordures bleu clair
+\definecolor{codeBg}{HTML}{F8FAFC}
+
+% Configuration Hyperref
+\hypersetup{
+    colorlinks=true,
+    linkcolor=primaryBlue,
+    citecolor=secondaryBlue,
+    urlcolor=accentBlue,
+    pdfauthor={Antigravity Engineering / Paracos Team},
+    pdftitle={SRS IEEE - Plateforme B2B Grossiste Paracos},
+    pdfsubject={Cahier des Charges et Spécification des Exigences Logicielles}
+}
+
+% Configuration Listings (Code SQL / JS)
+\lstset{
+    backgroundcolor=\color{codeBg},
+    basicstyle=\footnotesize\ttfamily,
+    breaklines=true,
+    frame=single,
+    rulecolor=\color{borderBlue},
+    keywordstyle=\color{primaryBlue}\bfseries,
+    commentstyle=\color{gray}\itshape,
+    stringstyle=\color{secondaryBlue},
+    showstringspaces=false,
+    tabsize=2,
+    extendedchars=true,
+    literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ç}{{\c{c}}}1 {É}{{\'E}}1 {ê}{{\^e}}1 {î}{{\^i}}1 {ô}{{\^o}}1 {ù}{{\`u}}1
+}
+
+% En-têtes et pieds de page
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gray} Paracos — Spécification des Exigences Logicielles (IEEE 830)}
+\fancyhead[R]{\small\color{gray} Novembre 2026}
+\fancyfoot[L]{\small\color{gray} Document Confidentiel — Paracos B2B}
+\fancyfoot[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% Formatage des titres en nuances de bleu
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{primaryBlue}}{\thesection}{1em}{}[\titlerule]
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{secondaryBlue}}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\color{darkSlate}}{\thesubsubsection}{1em}{}
+
+\begin{document}
+
+% ─────────────────────────────────────────────────────────────────────────────
+% PAGE DE GARDE PROFESSIONNELLE BLEUE
+% ─────────────────────────────────────────────────────────────────────────────
+\begin{titlepage}
+    \centering
+    \vspace*{1.5cm}
+    
+    {\Huge \bfseries \color{primaryBlue} PARACOS}\\[0.4cm]
+    {\Large \bfseries \color{darkSlate} Plateforme E-Commerce B2B Grossiste \& Grands Volumes}\\[0.2cm]
+    {\large \color{gray} Distribution Parapharmaceutique \& Médicale en Gros (Algérie)}\\[1.5cm]
+    
+    \begin{tcolorbox}[colback=primaryBlue!5,colframe=primaryBlue,arc=4mm,width=0.92\textwidth]
+        \centering
+        \vspace{0.2cm}
+        {\bfseries \Large CAHIER DES CHARGES TECHNIQUE ET FONCTIONNEL}\\[0.2cm]
+        {\normalsize \textbf{Software Requirements Specification (SRS)} conforme aux normes \textbf{IEEE 830-1998} et \textbf{ISO/IEC/IEEE 29148:2018}}\\[0.2cm]
+        \vspace{0.2cm}
+    \end{tcolorbox}
+    
+    \vspace{1.5cm}
+    
+    \begin{minipage}{0.48\textwidth}
+        \textbf{\color{primaryBlue} Marque \& Projet :}\\
+        Paracos Algérie\\
+        Synchronisé avec le catalogue ParaFikra Admin\\
+        Direction de la Distribution de Gros
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\textwidth}
+        \textbf{\color{primaryBlue} Ingénierie \& Développement :}\\
+        Département Architecture Logicielle\\
+        Stack : Next.js (App Router), Supabase, Meta Pixel\\
+        Date : 19 Novembre 2026
+    \end{minipage}
+    
+    \vfill
+    
+    \begin{tcolorbox}[colback=primaryBlue!10,colframe=primaryBlue,arc=2mm,width=0.92\textwidth]
+        \centering
+        \textbf{\large BUDGET GLOBAL DU PROJET : 110\,000 DA (Cent Dix Mille Dinars Algériens)}\\
+        \small Prestation complète clé en main : Conception, Développement Frontend/Backend, Intégrations WhatsApp \& Meta Pixel, Moteur de Synchronisation ParaFikra Admin, et Déploiement.
+    \end{tcolorbox}
+    
+    \vspace{0.8cm}
+    {\small \color{gray} Statut : \textbf{Version 1.1 — Validée pour Exécution Contractuelle}}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ─────────────────────────────────────────────────────────────────────────────
+% SECTION 1: INTRODUCTION
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Introduction}
+
+\subsection{Objet du Document}
+Le présent document constitue la \textbf{Spécification des Exigences Logicielles (Software Requirements Specification - SRS)} et le \textbf{Cahier des Charges Technique et Fonctionnel} régissant le développement et la mise en production de la plateforme web \textbf{Paracos}.
+
+Rédigé en conformité avec les normes internationales \textbf{IEEE 830-1998} et \textbf{ISO/IEC/IEEE 29148}, ce document formalise le périmètre fonctionnel, les exigences d'ingénierie, la modélisation UML, l'architecture de données Supabase, les flux de synchronisation depuis le catalogue ParaFikra Admin, et le budget global convenu de \textbf{110\,000 DA}.
+
+\subsection{Portée du Produit (Scope) \& Positionnement Métier de Paracos}
+\textbf{Paracos} est une plateforme web indépendante dédiée exclusivement à la vente en gros et aux approvisionnements par grands volumes pour le secteur médical et parapharmaceutique en Algérie (pharmacies d'officine, cliniques, médecins spécialistes, chirurgiens-dentistes, parapharmacies).
+
+La plateforme exploite le même catalogue de produits homologué que la boutique de détail ParaFikra, mais obéit à des règles métier B2B strictes :
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Même catalogue produits que ParaFikra} : Paracos présente les gammes officielles (dermocosmétique, compléments nutritionnels, puériculture, dispositifs médicaux et hygiène).
+    \item \textbf{Suppression totale des prix et des lots} : Aucun prix au détail ni prix barré n'est affiché. Les numéros de lots, dates de péremption individuelles et niveaux de stock unitaire de détail sont strictement masqués. Seuls les produits, leurs laboratoires, spécifications et conditionnements sont exposés.
+    \item \textbf{Canal de commande directe via WhatsApp} : Pas de panier virtuel ni de passerelle de paiement en ligne. La commande s'effectue via un bouton \og Commander via WhatsApp \fg{} ouvrant l'application avec un message pré-rempli : \og \textit{Bonjour, je veux savoir si ce produit [Nom] (Réf: [SKU]) est disponible en gros et pour quel prix ?} \fg{}.
+    \item \textbf{Traçabilité \& Optimisation Publicitaire} : Décompte en temps réel des clics vers WhatsApp (analytique interne Supabase) couplé à l'intégration du \textbf{Pixel Meta} pour optimiser l'acquisition publicitaire de professionnels de santé.
+    \item \textbf{Comptes Professionnels \& Supervision Admin} : Enregistrement de comptes professionnels avec type d'institution (Pharmacie, Médecin, Médecin dentiste, Parapharmacie, Autre avec précision). L'administrateur conserve un contrôle absolu : création manuelle de comptes, modification de n'importe quel attribut client, contrôle d'activation, et synchronisation du catalogue.
+\end{enumerate}
+
+\subsection{Définitions, Acronymes et Abréviations}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l p{12cm}}
+\toprule
+\textbf{Terme / Acronyme} & \textbf{Définition} \\
+\midrule
+\textbf{Paracos} & Nom officiel de la plateforme web B2B de distribution de gros. \\
+\textbf{ParaFikra Admin} & Système central d'administration et catalogue source dont sont issus les produits. \\
+\textbf{B2B} & \textit{Business-to-Business} : transactions entre professionnels de santé et revendeurs. \\
+\textbf{SRS} & \textit{Software Requirements Specification} (Spécification conforme aux standards IEEE). \\
+\textbf{DA} & Dinar Algérien (Budget forfaitaire du projet : 110\,000 DA). \\
+\textbf{FR / NFR} & Exigences Fonctionnelles (\textit{Functional}) et Non-Fonctionnelles (\textit{Non-Functional}). \\
+\textbf{RLS} & \textit{Row-Level Security} : isolation stricte des données au niveau des lignes PostgreSQL. \\
+\textbf{SKU} & \textit{Stock Keeping Unit} : code de référence unique attribué à chaque produit. \\
+\textbf{Meta Pixel / CAPI} & Outils de traçage et de mesure publicitaire côté client et côté serveur de Meta. \\
+\textbf{Supabase} & Infrastructure backend managée basée sur PostgreSQL 15+, Auth JWT et Storage. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ─────────────────────────────────────────────────────────────────────────────
+% SECTION 2: DESCRIPTION GENERALE DU SYSTEME
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Description Générale du Système}
+
+\subsection{Perspective du Produit \& Synergie avec ParaFikra}
+Paracos est conçu comme une vitrine technologique B2B moderne partageant le même socle d'excellence technique que ParaFikra :
+\begin{itemize}[noitemsep]
+    \item \textbf{Frontend} : Framework Next.js (App Router), TypeScript en mode strict, Tailwind CSS avec charte bleue professionnelle, composants Shadcn UI.
+    \item \textbf{Backend / Persistance} : Supabase PostgreSQL, système d'authentification Supabase Auth, Row Level Security (RLS).
+    \item \textbf{Assets Médias} : Réutilisation optimisée des visuels produits haute résolution déjà hébergés sur le CDN ParaFikra.
+\end{itemize}
+
+\subsection{Typologie des Utilisateurs et Rôles}
+Le système structure trois profils d'accès :
+\begin{enumerate}
+    \item \textbf{Visiteur Professionnel (Public / Non Connecté)} : Navigue sur la landing page et le catalogue Paracos, effectue des recherches, visualise les fiches descriptives (dépourvues de prix et de lots), initie une demande WhatsApp standard ou crée un compte pro.
+    \item \textbf{Client Professionnel Paracos (Authentifié \& Email Confirmé)} : Praticien ou commerçant titulaire d'un compte vérifié. Ses demandes WhatsApp sont automatiquement enrichies de son identité officielle (Nom, Prénom, Établissement, Type d'institution, Téléphone, Wilaya).
+    \item \textbf{Administrateur Paracos} : Pilote l'ensemble du système. Il peut créer manuellement des comptes, modifier n'importe quelle donnée client (y compris email, institution et mot de passe), contrôler la visibilité des produits B2B, analyser les clics WhatsApp et forcer la synchronisation avec ParaFikra Admin.
+\end{enumerate}
+
+% ─────────────────────────────────────────────────────────────────────────────
+% SECTION 3: EXIGENCES FONCTIONNELLES (FR)
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Spécification des Exigences Fonctionnelles (FR)}
+
+\subsection{Catalogue, Vitrine \& Fiches Produits Paracos}
+\begin{tcolorbox}[colback=white,colframe=primaryBlue,title=\textbf{FR-01 : Consultation du Catalogue Produits B2B sans Tarifs}]
+\begin{itemize}[noitemsep]
+    \item \textbf{Description} : Présentation des produits issus de ParaFikra avec dénomination, marque, laboratoire, catégorie, description détaillée, conseils d'utilisation et photos HD.
+    \item \textbf{Règle Stricte} : Aucun prix (unitaire, barré ou coût) n'est exposé. Aucun numéro de lot ni date de péremption individuelle n'est visible.
+    \item \textbf{Filtres \& Recherche} : Filtrage instantané par catégorie médicale et recherche textuelle par dénomination, laboratoire ou code SKU.
+\end{itemize}
+\end{tcolorbox}
+
+\subsection{Commande de Gros via WhatsApp \& Message Dynamique}
+\begin{tcolorbox}[colback=white,colframe=primaryBlue,title=\textbf{FR-02 : Bouton de Commande WhatsApp avec Message Prédéfini}]
+\begin{itemize}[noitemsep]
+    \item \textbf{Description} : Chaque produit comporte un bouton principal \og Commander en gros via WhatsApp \fg{}.
+    \item \textbf{Message Prédéfini Standard (Visiteur Public)} :
+    \begin{quote}
+    \texttt{\small \og Bonjour, je veux savoir si ce produit [Nom du Produit] (Réf: [SKU]) est disponible en gros et pour quel prix ? \fg{}}
+    \end{quote}
+    \item \textbf{Message Enrichi (Client Authentifié)} : Concaténation automatique des informations professionnelles vérifiées :
+    \begin{quote}
+    \texttt{\small \og Bonjour, je veux savoir si ce produit [Nom du Produit] (Réf: [SKU]) est disponible en gros et pour quel prix ?\\
+    --- Coordonnées Client ---\\
+    Client : [Nom] [Prénom] | Établissement : [Type Institution] - [Nom Établissement]\\
+    Téléphone : [Numéro] | Wilaya : [Wilaya] \fg{}}
+    \end{quote}
+    \item \textbf{Comportement} : Redirection immédiate et fluide vers \texttt{https://wa.me/<NUMERO>?text=<MESSAGE\_ENCODE>}.
+\end{itemize}
+\end{tcolorbox}
+
+\subsection{Inscription Professionnelle, Types d'Institutions \& Confirmation Email}
+\begin{tcolorbox}[colback=white,colframe=primaryBlue,title=\textbf{FR-03 : Création de Compte Professionnel Paracos}]
+\begin{itemize}[noitemsep]
+    \item \textbf{Données Obligatoires} : Nom, Prénom, Email professionnel, Mot de passe, Numéro de téléphone, Wilaya d'exercice.
+    \item \textbf{Type d'Institution Médicale (Sélecteur Obligatoire)} :
+    \begin{enumerate}[noitemsep]
+        \item \textbf{Pharmacie}
+        \item \textbf{Médecin}
+        \item \textbf{Médecin dentiste}
+        \item \textbf{Parapharmacie}
+        \item \textbf{Autre} (rend le champ textuel de précision obligatoire : \texttt{institution\_other\_details})
+    \end{enumerate}
+    \item \textbf{Confirmation d'Email} : Envoi d'un email de confirmation automatique via Supabase Auth pour valider l'authenticité de l'adresse avant activation complète.
+\end{itemize}
+\end{tcolorbox}
+
+\subsection{Gestion Totale des Utilisateurs par l'Administrateur}
+\begin{tcolorbox}[colback=white,colframe=primaryBlue,title=\textbf{FR-04 : Pouvoirs d'Administration sur les Profils Clients}]
+\begin{itemize}[noitemsep]
+    \item \textbf{Création Directe} : L'administrateur peut créer des comptes clients directement depuis son tableau de bord.
+    \item \textbf{Modification Intégrale} : L'administrateur a le droit de modifier \textbf{toutes les informations} d'un client : Nom, Prénom, Email, Téléphone, Type d'institution (ajuster ou requalifier un profil), statut d'activation, et réinitialiser son mot de passe.
+    \item \textbf{Suspension Instantanée} : Possibilité de bloquer immédiatement un accès client en cas de besoin.
+\end{itemize}
+\end{tcolorbox}
+
+\subsection{Traçabilité des Leads WhatsApp \& Analytique}
+\begin{tcolorbox}[colback=white,colframe=primaryBlue,title=\textbf{FR-05 : Journalisation des Intentions de Commande}]
+\begin{itemize}[noitemsep]
+    \item \textbf{Enregistrement en Base} : Chaque clic WhatsApp déclenche un appel asynchrone non-bloquant vers \texttt{/api/analytics/whatsapp-click} enregistrant le produit, l'utilisateur (si connecté), l'adresse IP hachée et la date.
+    \item \textbf{Dashboard Admin} : Affichage du volume global de clics vers WhatsApp, du palmarès des produits les plus demandés en gros, et de la répartition par profession médicale.
+\end{itemize}
+\end{tcolorbox}
+
+\subsection{Intégration du Pixel Meta (Facebook Ads)}
+\begin{tcolorbox}[colback=white,colframe=primaryBlue,title=\textbf{FR-06 : Traçage des Événements Meta Pixel \& Conversions API}]
+\begin{itemize}[noitemsep]
+    \item \textbf{Événements Implémentés} : \texttt{PageView}, \texttt{ViewContent} (fiche produit), \texttt{Lead} (clic sur le bouton WhatsApp), \texttt{CompleteRegistration} (email confirmé), et \texttt{Search}.
+    \item \textbf{Déduplication Hybride} : Transmission d'un \texttt{eventID} commun entre le navigateur et la Conversions API (CAPI) côté serveur pour une précision de 100\%.
+\end{itemize}
+\end{tcolorbox}
+
+\subsection{Synchronisation depuis ParaFikra Admin}
+\begin{tcolorbox}[colback=white,colframe=primaryBlue,title=\textbf{FR-07 : Moteur de Synchronisation Automatique du Catalogue}]
+\begin{itemize}[noitemsep]
+    \item \textbf{Webhook Temps Réel} : Déclenché par la base Supabase de ParaFikra dès qu'un produit est ajouté ou mis à jour.
+    \item \textbf{Sanitization Sanitaire} : Filtrage automatique supprimant les prix de détail et ignorant la table des lots \texttt{ProductLot}.
+    \item \textbf{Bouton de Réconciliation Manuelle} : Fonction d'administration permettant de relancer une synchronisation globale du catalogue avec journalisation des opérations dans \texttt{sync\_logs}.
+\end{itemize}
+\end{tcolorbox}
+
+% ─────────────────────────────────────────────────────────────────────────────
+% SECTION 4: EXIGENCES NON-FONCTIONNELLES (NFR)
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Spécification des Exigences Non-Fonctionnelles (NFR)}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l p{3.5cm} X}
+\toprule
+\textbf{ID} & \textbf{Catégorie} & \textbf{Critère d'Acceptation \& Métrique Quantifiable} \\
+\midrule
+\textbf{NFR-01} & Vitesse de Chargement & Temps de chargement initial $< 1{,}5$ seconde. Performance Google Lighthouse $\ge 90/100$. \\
+\textbf{NFR-02} & Réactivité WhatsApp & Déclenchement de WhatsApp en moins de $150$\,ms. Traçage en tâche de fond sans blocage de l'interface. \\
+\textbf{NFR-03} & Sécurité des Données (RLS) & Activation obligatoire de PostgreSQL Row-Level Security. Isolation étanche entre confrères. \\
+\textbf{NFR-04} & Confidentialité \& HTTPS & Chiffrement TLS 1.3 de bout en bout. Mots de passe chiffrés avec les algorithmes cryptographiques de Supabase Auth. \\
+\textbf{NFR-05} & Disponibilité & SLA contractuel de $99{,}9\%$ garanti par le réseau Edge mondial et la haute disponibilité Supabase. \\
+\textbf{NFR-06} & Ergonomie Mobile-First & Mise en page responsive optimisée pour l'usage sur smartphone en officine et cabinet médical. \\
+\textbf{NFR-07} & Résilience de Sync & Maintien du cache local actif en cas d'interruption temporaire de la synchronisation avec ParaFikra. \\
+\bottomrule
+\end{tabularx}
+\caption{Matrice des Exigences Non-Fonctionnelles Paracos}
+\end{table}
+
+% ─────────────────────────────────────────────────────────────────────────────
+% SECTION 5: MODELISATION UML & DIAGRAMMES PLANTUML
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Modélisation UML \& Diagrammes PlantUML}
+
+\subsection{Diagramme des Cas d'Utilisation (Use Case Diagram)}
+Le diagramme ci-dessous illustre l'architecture fonctionnelle de Paracos, mettant en évidence les fonctionnalités publiques (sans authentification), les fonctionnalités professionnelles assujetties à la relation \textbf{\texttt{<<include>>}} (exigeant une authentification préalable), et les extensions optionnelles \textbf{\texttt{<<extend>>}}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{diagrams/use_case_b2b.png}
+    \caption{Diagramme des Cas d'Utilisation — Plateforme Paracos}
+    \label{fig:use_case}
+\end{figure}
+
+\subsection{Diagramme de Classes Métier (Class Diagram)}
+Ce diagramme détaille les entités du système Paracos : l'administrateur, les profils clients B2B avec l'énumération des institutions médicales, les produits Paracos épurés, le moteur de journalisation des leads WhatsApp et le module de synchronisation ParaFikra.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{diagrams/class_diagram_b2b.png}
+    \caption{Diagramme de Classes — Architecture et Données Métier Paracos}
+    \label{fig:class_diagram}
+\end{figure}
+
+\subsection{Diagramme de Séquence : Commande WhatsApp \& Double Traçage}
+Ce schéma retrace la séquence d'événements lors du clic WhatsApp : enrichissement conditionnel du message, déclenchement du Pixel Meta, journalisation Supabase et ouverture de WhatsApp.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{diagrams/whatsapp_flow_b2b.png}
+    \caption{Diagramme de Séquence — Clic Commande WhatsApp \& Tracking Hybride}
+    \label{fig:whatsapp_flow}
+\end{figure}
+
+\subsection{Diagramme de Séquence : Synchronisation ParaFikra Admin $\rightarrow$ Paracos}
+Illustre la chaîne de synchronisation et l'intervention du module de sanitization qui écarte formellement tout prix ou lot avant insertion dans la base Paracos.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{diagrams/sync_architecture_b2b.png}
+    \caption{Diagramme de Séquence — Synchronisation et Épuration Sanitaire}
+    \label{fig:sync_flow}
+\end{figure}
+
+% ─────────────────────────────────────────────────────────────────────────────
+% SECTION 6: SCHEMA DE BASE DE DONNEES (SUPABASE POSTGRESQL)
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Architecture \& Schéma de Base de Données (Supabase)}
+
+\subsection{Dictionnaire des Données}
+\begin{enumerate}
+    \item \texttt{b2b\_profiles} : Informations détaillées des professionnels inscrits, type d'institution et statut d'activation.
+    \item \texttt{b2b\_products} : Catalogue Paracos épuré (sans aucun champ de prix ni relation de lots).
+    \item \texttt{b2b\_categories} : Classification par spécialités médicales et parapharmaceutiques.
+    \item \texttt{whatsapp\_click\_leads} : Journal d'audit des demandes de gros générées par produit et par utilisateur.
+    \item \texttt{sync\_logs} : Historique des synchronisations exécutées depuis ParaFikra Admin.
+    \item \texttt{b2b\_settings} : Paramètres généraux (numéro WhatsApp commercial, modèle de message, identifiant Pixel Meta).
+\end{enumerate}
+
+\subsection{Script DDL SQL de Création des Tables (Supabase PostgreSQL)}
+\begin{lstlisting}[language=SQL]
+-- 1. Enum du type institution medicale
+CREATE TYPE institution_type_enum AS ENUM (
+    'PHARMACIE',
+    'MEDECIN',
+    'MEDECIN_DENTISTE',
+    'PARAPHARMACIE',
+    'AUTRE'
+);
+
+-- 2. Profils Professionnels Paracos (lies a auth.users de Supabase)
+CREATE TABLE public.b2b_profiles (
+    id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    email TEXT UNIQUE NOT NULL,
+    nom TEXT NOT NULL,
+    prenom TEXT NOT NULL,
+    telephone TEXT NOT NULL,
+    institution_type institution_type_enum NOT NULL,
+    institution_other_details TEXT, -- Obligatoire si institution_type = 'AUTRE'
+    nom_etablissement TEXT,
+    wilaya TEXT NOT NULL,
+    commune TEXT,
+    is_active BOOLEAN DEFAULT TRUE,
+    is_email_confirmed BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 3. Categories Paracos
+CREATE TABLE public.b2b_categories (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    slug TEXT UNIQUE NOT NULL,
+    description TEXT,
+    icon TEXT,
+    sort_order INT DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 4. Produits Paracos (Epures de tout prix et lots)
+CREATE TABLE public.b2b_products (
+    id TEXT PRIMARY KEY,
+    parafikra_original_id TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL,
+    slug TEXT UNIQUE NOT NULL,
+    brand TEXT,
+    description TEXT DEFAULT '',
+    long_description TEXT,
+    ingredients TEXT,
+    usage TEXT,
+    sku TEXT UNIQUE NOT NULL,
+    barcode TEXT,
+    images JSONB DEFAULT '[]'::jsonb,
+    category_id TEXT REFERENCES public.b2b_categories(id) ON DELETE RESTRICT,
+    is_b2b_visible BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX idx_b2b_products_category ON public.b2b_products(category_id);
+CREATE INDEX idx_b2b_products_visible ON public.b2b_products(is_b2b_visible);
+CREATE INDEX idx_b2b_products_brand ON public.b2b_products(brand);
+
+-- 5. Tracage des Clics / Commandes WhatsApp (Statistiques de Vente)
+CREATE TABLE public.whatsapp_click_leads (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    product_id TEXT NOT NULL REFERENCES public.b2b_products(id) ON DELETE CASCADE,
+    profile_id UUID REFERENCES public.b2b_profiles(id) ON DELETE SET NULL,
+    meta_event_id TEXT,
+    generated_message TEXT NOT NULL,
+    ip_hash TEXT NOT NULL,
+    user_agent TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX idx_whatsapp_leads_product ON public.whatsapp_click_leads(product_id);
+CREATE INDEX idx_whatsapp_leads_date ON public.whatsapp_click_leads(created_at);
+
+-- 6. Journal de Synchronisation avec ParaFikra Admin
+CREATE TABLE public.sync_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    sync_type TEXT NOT NULL, -- 'WEBHOOK_REALTIME' | 'MANUAL_FULL'
+    status TEXT NOT NULL,    -- 'SUCCESS' | 'FAILED' | 'PARTIAL'
+    items_processed INT DEFAULT 0,
+    items_created INT DEFAULT 0,
+    items_updated INT DEFAULT 0,
+    items_deactivated INT DEFAULT 0,
+    error_message TEXT,
+    triggered_by UUID REFERENCES public.b2b_profiles(id),
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 7. Parametres Generaux de la Boutique Paracos
+CREATE TABLE public.b2b_settings (
+    id INT PRIMARY KEY DEFAULT 1,
+    whatsapp_phone_number TEXT NOT NULL DEFAULT '213555000000',
+    default_message_template TEXT NOT NULL DEFAULT 'Bonjour, je veux savoir si ce produit {product_name} (Ref: {sku}) est disponible en gros et pour quel prix ?',
+    meta_pixel_id TEXT NOT NULL DEFAULT '',
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    CONSTRAINT single_row CHECK (id = 1)
+);
+\end{lstlisting}
+
+\subsection{Politiques de Sécurité Row-Level Security (RLS)}
+\begin{lstlisting}[language=SQL]
+ALTER TABLE public.b2b_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.b2b_products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.b2b_categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.whatsapp_click_leads ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.sync_logs ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Lecture publique des produits Paracos actifs"
+ON public.b2b_products FOR SELECT
+USING (is_b2b_visible = true);
+
+CREATE POLICY "Lecture publique des categories"
+ON public.b2b_categories FOR SELECT
+USING (true);
+
+CREATE POLICY "Le client lit son propre profil"
+ON public.b2b_profiles FOR SELECT
+USING (auth.uid() = id);
+
+CREATE POLICY "Le client modifie son propre profil"
+ON public.b2b_profiles FOR UPDATE
+USING (auth.uid() = id);
+
+CREATE POLICY "L'administrateur a tous les droits sur les profils"
+ON public.b2b_profiles FOR ALL
+USING (auth.jwt() ->> 'role' = 'admin' OR auth.jwt() ->> 'email' IN (SELECT email FROM public.b2b_profiles WHERE institution_type IS NULL));
+\end{lstlisting}
+
+% ─────────────────────────────────────────────────────────────────────────────
+% SECTION 7: SYNCHRONISATION AVEC PARAFIKRA ADMIN
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Architecture de Synchronisation avec ParaFikra Admin}
+
+\subsection{Pipeline d'Ingestion \& Sanitization}
+Afin de maintenir le catalogue Paracos parfaitement synchronisé avec les arrivages de ParaFikra sans divulguer de données confidentielles de prix ou de gestion interne de lots :
+\begin{enumerate}
+    \item \textbf{Webhook Événementiel} : Invoqué sur tout événement d'écriture dans le catalogue central ParaFikra vers la route API sécurisée \texttt{POST /api/sync/product-webhook}.
+    \item \textbf{Filtrage Sanitizing Garanti} : L'algorithme extrait uniquement le texte descriptif, les photos et les métadonnées, et rejette systématiquement les attributs tarifaires et les sous-tables de lots.
+    \item \textbf{Rafraîchissement Global à la Demande} : L'administrateur peut à tout instant déclencher une réconciliation complète depuis son tableau de bord.
+\end{enumerate}
+
+\begin{lstlisting}[language=C]
+// Algorithme de transformation et de filtrage Paracos B2B
+function sanitizeProductForParacos(rawParaProduct) {
+    return {
+        id: rawParaProduct.id,
+        parafikra_original_id: rawParaProduct.id,
+        name: rawParaProduct.name.trim(),
+        slug: rawParaProduct.slug,
+        brand: rawParaProduct.brand,
+        description: rawParaProduct.description,
+        long_description: rawParaProduct.longDescription,
+        ingredients: rawParaProduct.ingredients,
+        usage: rawParaProduct.usage,
+        sku: rawParaProduct.sku,
+        barcode: rawParaProduct.barcode,
+        images: extractValidPhotoUrls(rawParaProduct.images),
+        category_id: mapCategoryToB2B(rawParaProduct.categoryId),
+        is_b2b_visible: rawParaProduct.publicationStatus === "published",
+        // REGLES STRICTES :
+        // -> AUCUN CHAMP price, compareAtPrice, costPrice
+        // -> EXCLUSION TOTALE de la relation lots (ProductLot)
+    };
+}
+\end{lstlisting}
+
+% ─────────────────────────────────────────────────────────────────────────────
+% SECTION 8: INTEGRATION META PIXEL
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Intégration du Pixel Meta \& Tracking de Conversion}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{l l p{4cm} X}
+\toprule
+\textbf{Événement} & \textbf{Type} & \textbf{Déclencheur} & \textbf{Paramètres Transmis} \\
+\midrule
+\texttt{PageView} & Standard & Navigation sur le site Paracos & URL de navigation, Device type \\
+\texttt{ViewContent} & Standard & Consultation d'un produit Paracos & \texttt{content\_name}, \texttt{content\_ids: [SKU]}, \texttt{content\_category}, \texttt{content\_type: 'product'} \\
+\texttt{Lead} & Standard & Clic sur \og Commander via WhatsApp \fg{} & \texttt{content\_name}, \texttt{content\_category}, \texttt{eventID}, \texttt{status: 'whatsapp\_opened'}, \texttt{currency: 'DZD'} \\
+\texttt{CompleteRegistration} & Standard & Validation réussie de l'email & \texttt{status: 'verified'}, \texttt{institution\_type: [Type]} \\
+\texttt{Search} & Standard & Recherche textuelle dans le catalogue & \texttt{search\_string: [MotsClés]} \\
+\bottomrule
+\end{tabularx}
+\caption{Matrice des Événements Meta Pixel pour Paracos}
+\end{table}
+
+% ─────────────────────────────────────────────────────────────────────────────
+% SECTION 9: SPECIFICATIONS UI/UX & LANDING PAGE
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Spécifications UI/UX \& Landing Page Paracos}
+
+\subsection{Identité Visuelle Bleue Moderne}
+L'ergonomie de Paracos adopte une esthétique résolument professionnelle, médicale et technologique :
+\begin{itemize}[noitemsep]
+    \item \textbf{Palette Principale} : Bleu royal profond (\texttt{\#1E40AF}), Bleu saphir médical (\texttt{\#0284C7}), Bleu vibrant (\texttt{\#2563EB}), fond blanc épuré et gris bleuté très clair (\texttt{\#EFF6FF}).
+    \item \textbf{Typographie} : Police moderne géométrique haute lisibilité (\textit{Inter} ou \textit{Geist}).
+    \item \textbf{Bouton d'Action WhatsApp} : Bouton ergonomique bien visible avec icône officielle WhatsApp et intitulé clair \og Commander en gros via WhatsApp \fg{}.
+\end{itemize}
+
+\subsection{Architecture de la Landing Page Paracos}
+\begin{enumerate}
+    \item \textbf{Bandeau Supérieur} : Mention claire \og \textit{Paracos — Plateforme Dédiée aux Professionnels de Santé \& Vente en Gros} \fg{}.
+    \item \textbf{Header} : Logo officiel Paracos, barre de recherche rapide par produit ou laboratoire, accès aux rayons et bouton \og Connexion / Inscription Pro \fg{}.
+    \item \textbf{Hero Section Paracos} :
+    \begin{itemize}[noitemsep]
+        \item Titre : \og \textit{Votre Fournisseur et Grossiste Parapharmaceutique de Référence en Algérie} \fg{}.
+        \item Sous-titre : \og \textit{Distribution directe pour Pharmacies, Parapharmacies, Cabinets Médicaux \& Dentaires. Disponibilité en volume garanti.} \fg{}.
+    \end{itemize}
+    \item \textbf{Grille Produits} : Visuel HD, marque, nom, catégorie, et bouton d'action WhatsApp. Aucun prix ni lot visible.
+    \item \textbf{Pied de Page} : Coordonnées du service commercial de gros, mentions légales et liens de conformité.
+\end{enumerate}
+
+% ─────────────────────────────────────────────────────────────────────────────
+% SECTION 10: PROPOSITION FINANCIERE, PLANNING & ENGAGEMENTS
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Proposition Financière \& Engagements de Livraison}
+
+\subsection{Budget Contractuel Global}
+Le montant global et forfaitaire pour l'ingénierie, la réalisation, les intégrations (WhatsApp, Meta Pixel, synchronisation ParaFikra Admin) et la mise en production de la solution \textbf{Paracos} est fixé à :
+\begin{center}
+\begin{tcolorbox}[colback=primaryBlue!10,colframe=primaryBlue,width=0.75\textwidth,arc=3mm]
+\centering
+\Large \textbf{\color{primaryBlue} 110\,000 DA (Cent Dix Mille Dinars Algériens)}
+\end{tcolorbox}
+\end{center}
+
+\subsection{Périmètre des Livrables Inclus dans le Forfait}
+Le montant forfaitaire de \textbf{110\,000 DA} couvre l'intégralité de la solution clé en main, sans frais cachés :
+\begin{itemize}
+    \item \textbf{Socle Backend \& Base de Données} : Configuration complète de Supabase PostgreSQL, système d'authentification des praticiens, rôles utilisateurs, et politiques de sécurité Row-Level Security (RLS).
+    \item \textbf{Frontend Next.js \& Landing Page Paracos} : Développement de la vitrine B2B, grille catalogue, fiches descriptives épurées de tout prix et de tout lot, et optimisation mobile-first.
+    \item \textbf{Module WhatsApp \& Inscription Professionnelle} : Générateur de messages WhatsApp prédéfinis (avec enrichissement automatique des coordonnées pour les clients connectés), formulaire d'inscription avec typologie des institutions et confirmation par email.
+    \item \textbf{Tracking Meta Pixel \& Conversions API} : Implémentation complète du Pixel navigateur et de la CAPI serveur pour les événements de conversion et d'intention d'achat de gros.
+    \item \textbf{Moteur de Synchronisation ParaFikra Admin} : Développement du webhook temps réel, du sas d'épuration sanitaire des données (suppression des prix et lots) et du bouton de rafraîchissement manuel en back-office.
+    \item \textbf{Tableau de Bord Analytique} : Visualisation du décompte des clics vers WhatsApp et des inscriptions professionnelles.
+    \item \textbf{Déploiement \& Mise en Service} : Configuration du nom de domaine Paracos, certificat SSL/TLS et tests de recette finale.
+\end{itemize}
+
+\subsection{Calendrier d'Exécution \& Garantie}
+\begin{itemize}[noitemsep]
+    \item \textbf{Durée de Réalisation} : 3 à 4 semaines à compter du coup d'envoi.
+    \item \textbf{Garantie \& Support Technique} : 3 mois de garantie incluse couvrant la résolution gracieuse de toute anomalie éventuelle.
+\end{itemize}
+
+\vspace{1.5cm}
+\noindent
+\begin{minipage}{0.48\textwidth}
+    \textbf{Pour le Maître d'Ouvrage :}\\
+    \textit{Paracos / Direction Commerciale}\\
+    Nom \& Fonction :\\
+    Date :\\
+    Signature \& Cachet :
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+    \textbf{Pour l'Équipe d'Ingénierie Logicielle :}\\
+    \textit{Lead Architect \& Développement Web}\\
+    Nom \& Fonction :\\
+    Date :\\
+    Signature :
+\end{minipage}
+
+\end{document}

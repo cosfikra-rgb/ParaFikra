@@ -1,0 +1,95 @@
+@startuml use_case_b2b
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #1E40AF
+skinparam ActorBorderColor #1D4ED8
+skinparam ActorBackgroundColor #DBEAFE
+skinparam UsecaseBorderColor #2563EB
+skinparam UsecaseBackgroundColor #EFF6FF
+
+left to right direction
+
+actor "Visiteur Professionnel\n(Non Authentifié)" as Visitor
+actor "Client Professionnel\n(Authentifié)" as Client
+actor "Administrateur" as Admin
+
+Visitor <|-- Client
+
+rectangle "Plateforme B2B Paracos - Système" {
+
+  ' --- AUTHENTIFICATION (Synthétique comme demandé) ---
+  package "Module Authentification" #F8FAFC {
+    usecase "S'authentifier\n(Connexion Supabase)" as UC_Auth #E2E8F0
+    usecase "Confirmer adresse email" as UC_EmailConfirm
+  }
+
+  ' --- FONCTIONNALITÉS PUBLIQUES (SANS AUTHENTIFICATION) ---
+  package "Fonctionnalités Publiques (Sans Auth)" #FFFFFF {
+    usecase "Consulter la Landing Page\net le Catalogue Paracos" as UC_ViewCatalog
+    usecase "Rechercher et filtrer\nles produits (sans prix/lots)" as UC_SearchProducts
+    usecase "Consulter la fiche produit détaillée" as UC_ProductDetail
+    usecase "Créer un compte professionnel Paracos" as UC_Register
+    usecase "Préciser un autre type\nd'institution médicale" as UC_SpecifyOther
+    usecase "Cliquer sur 'Commander via WhatsApp'\n(Demande de gros standard)" as UC_WhatsAppPublic
+  }
+
+  ' --- FONCTIONNALITÉS PROFESSIONNELLES (AVEC AUTHENTIFICATION) ---
+  package "Espace Professionnel (Inclusion Auth Obligatoire)" #EFF6FF {
+    usecase "Accéder à l'Espace Pro Paracos" as UC_ProSpace
+    usecase "Gérer son profil professionnel" as UC_ManageProfile
+    usecase "Envoyer demande WhatsApp enrichie\n(Coordonnées & Établissement auto-remplis)" as UC_WhatsAppEnriched
+    usecase "Télécharger fiches techniques / catalogue" as UC_DownloadCatalog
+  }
+
+  ' --- FONCTIONNALITÉS ADMINISTRATEUR ---
+  package "Administration & Back-Office Paracos" #F1F5F9 {
+    usecase "Gérer les comptes utilisateurs\n(Créer, Valider, Modifier tout champ)" as UC_AdminUsers
+    usecase "Gérer le catalogue Paracos\n(Activer/Désactiver visibilité B2B)" as UC_AdminProducts
+    usecase "Consulter les statistiques du site\n(Clics WhatsApp, Inscriptions)" as UC_AdminStats
+    usecase "Synchroniser le catalogue\ndepuis ParaFikra Admin" as UC_SyncParaFikra
+  }
+
+  ' --- SERVICES SYSTEME / ANALYTICS ---
+  usecase "Enregistrer l'événement lead\n(Pixel Meta & Stats Supabase)" as UC_TrackLead #E0F2FE
+}
+
+' Relations Visiteur (Sans Auth)
+Visitor --> UC_ViewCatalog
+Visitor --> UC_SearchProducts
+Visitor --> UC_Detail
+Visitor --> UC_WhatsAppPublic
+Visitor --> UC_Register
+
+' Relations Client Pro (Avec Auth)
+Client --> UC_ProSpace
+Client --> UC_ManageProfile
+Client --> UC_WhatsAppEnriched
+Client --> UC_DownloadCatalog
+
+' Relations Admin
+Admin --> UC_AdminUsers
+Admin --> UC_AdminProducts
+Admin --> UC_AdminStats
+Admin --> UC_SyncParaFikra
+
+' Relations <<include>> (Authentification OBLIGATOIRE pour effectuer l'action)
+UC_Register ..> UC_EmailConfirm : <<include>>
+UC_ProSpace ..> UC_Auth : <<include>>
+UC_ManageProfile ..> UC_Auth : <<include>>
+UC_WhatsAppEnriched ..> UC_Auth : <<include>>
+UC_DownloadCatalog ..> UC_Auth : <<include>>
+
+UC_AdminUsers ..> UC_Auth : <<include>>
+UC_AdminProducts ..> UC_Auth : <<include>>
+UC_AdminStats ..> UC_Auth : <<include>>
+UC_SyncParaFikra ..> UC_Auth : <<include>>
+
+' Relations <<extend>> (Extension OPTIONNELLE)
+UC_SpecifyOther .> UC_Register : <<extend>>\n(si type = 'Autre')
+UC_TrackLead .> UC_WhatsAppPublic : <<extend>>\n(traçage systématique)
+UC_TrackLead .> UC_WhatsAppEnriched : <<extend>>\n(traçage systématique)
+
+@enduml

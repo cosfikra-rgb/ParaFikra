@@ -1,0 +1,54 @@
+@startuml whatsapp_flow_b2b
+autonumber
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam sequenceArrowColor #1E40AF
+skinparam sequenceLifeLineBorderColor #1D4ED8
+skinparam sequenceLifeLineBackgroundColor #DBEAFE
+skinparam sequenceParticipantBackgroundColor #EFF6FF
+skinparam sequenceParticipantBorderColor #2563EB
+
+actor "Client Pro Paracos / Visiteur" as User
+participant "Navigateur Client\n(Next.js App Router)" as Browser
+participant "Meta Pixel SDK\n(fbevents.js)" as MetaPixel
+participant "API Analytique Paracos\n(/api/analytics/whatsapp-click)" as AnalyticsAPI
+database "Supabase PostgreSQL\n(whatsapp_click_leads)" as DB
+participant "Application WhatsApp\n(Web ou Mobile)" as WhatsApp
+
+User -> Browser: Clic sur le bouton "Commander via WhatsApp"
+activate Browser
+
+Browser -> Browser: Générer un UUID unique pour l'événement (eventId)
+
+alt Client Authentifié
+    Browser -> Browser: Formater le message prédéfini enrichi :\n"Bonjour, je veux savoir si ce produit [Nom] (Réf: [SKU])\nest disponible en gros et pour quel prix ?\n[Établissement: Pharmacie X, Dr. Y, Wilaya Z]"
+else Visiteur Public
+    Browser -> Browser: Formater le message prédéfini standard :\n"Bonjour, je veux savoir si ce produit [Nom] (Réf: [SKU])\nest disponible en gros et pour quel prix ?"
+end
+
+' 1. Déclenchement Pixel Meta
+Browser -> MetaPixel: fbq('track', 'Lead', {content_name: product.name, content_id: product.sku}, {eventID: eventId})
+activate MetaPixel
+MetaPixel --> Browser: Événement enregistré (conversion Meta Ads)
+deactivate MetaPixel
+
+' 2. Enregistrement Interne Supabase
+Browser -> AnalyticsAPI: POST /api/analytics/whatsapp-click\n{productId, clientId?, eventId, messageContent}
+activate AnalyticsAPI
+AnalyticsAPI -> DB: INSERT INTO whatsapp_click_leads\n(product_id, profile_id, event_id, ip_hash, user_agent)
+activate DB
+DB --> AnalyticsAPI: Record créé avec succès
+deactivate DB
+AnalyticsAPI --> Browser: HTTP 200 OK (Lead loggé)
+deactivate AnalyticsAPI
+
+' 3. Redirection vers WhatsApp
+Browser -> WhatsApp: window.open("https://wa.me/213XXXXXXXXX?text=...", "_blank")
+activate WhatsApp
+WhatsApp --> User: Conversation WhatsApp ouverte avec le message pré-rempli
+deactivate WhatsApp
+deactivate Browser
+
+@enduml
