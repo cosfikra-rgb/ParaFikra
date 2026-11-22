@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 
 export type StoreLanguage = "fr" | "ar";
@@ -278,12 +278,13 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const saved = localStorage.getItem("parafikra-language");
-    if (saved === "ar") requestAnimationFrame(() => setLanguage("ar"));
+    if (saved === "ar") setLanguage("ar");
   }, []);
 
-  useEffect(() => {
+  // Layout effect: <html dir> must be in place before child effects (e.g. Embla) measure the DOM.
+  useLayoutEffect(() => {
     document.documentElement.lang = storefront ? language : "fr";
     document.documentElement.dir = storefront && language === "ar" ? "rtl" : "ltr";
   }, [language, storefront]);

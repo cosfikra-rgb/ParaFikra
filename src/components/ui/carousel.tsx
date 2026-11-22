@@ -124,6 +124,7 @@ function Carousel({
       }}
     >
       <div
+        dir={dir}
         onKeyDownCapture={handleKeyDown}
         className={cn("relative", className)}
         role="region"
