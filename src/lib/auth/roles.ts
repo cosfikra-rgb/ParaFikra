@@ -48,3 +48,12 @@ export function canSetStatus(role: StaffRole, status: string) {
   if (role === "admin") return true;
   return CONFIRMATEUR_ALLOWED_STATUSES.includes(status);
 }
+
+/** Confirmateurs only see/act on orders assigned to them (same rule as the
+ *  order list and the confirmation queue). Admins see everything. */
+export function canAccessOrder(
+  session: StaffSession,
+  order: { assignedToId?: string | null },
+) {
+  return session.role === "admin" || order.assignedToId === session.userId;
+}

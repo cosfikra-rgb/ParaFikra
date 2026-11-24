@@ -60,3 +60,6 @@ server.log
 *.dump
 __pycache__/
 /.venv-catalog/
+
+# never commit local databases
+db/*.db

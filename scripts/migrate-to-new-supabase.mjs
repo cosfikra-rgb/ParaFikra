@@ -62,7 +62,8 @@ const SOURCE_URL =
   process.env.SOURCE_DATABASE_URL ||
   (process.env.DATABASE_URL && process.env.DATABASE_URL.startsWith("postgres")
     ? process.env.DATABASE_URL
-    : "postgresql://postgres.gzptzbldgzywrsawjajv:GWR01Q9pHbR4hWZf@aws-0-eu-central-1.pooler.supabase.com:5432/postgres?sslmode=require");
+    : null);
+if (!SOURCE_URL) { console.error("Set SOURCE_DATABASE_URL"); process.exit(1); }
 
 process.env.DATABASE_URL = SOURCE_URL;
 if (!process.env.DIRECT_URL || !process.env.DIRECT_URL.startsWith("postgres")) {

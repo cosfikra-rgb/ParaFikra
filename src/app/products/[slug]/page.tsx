@@ -84,7 +84,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       </head>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(microdata.jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(microdata.jsonLd).replace(/</g, "\\u003c") }}
       />
       <Header />
       <MetaProductView

@@ -54,8 +54,6 @@ export async function POST(req: NextRequest) {
       address,
       notes,
       items,
-      shippingCost,
-      discount,
       couponCode,
       paymentMethod = "cod",
       deliveryMode = "home",
@@ -83,7 +81,11 @@ export async function POST(req: NextRequest) {
       // ── Server-side recompute: never trust client totals ──
       // Free shipping: an active offer matching wilaya + subtotal threshold → 0 DA.
       const { isFreeShipping } = await import("@/lib/promos");
-      let finalShipping = Math.max(0, Number(shippingCost) || 0);
+      // Shipping is priced from the DB, never from the request body
+      // (a client could otherwise send shippingCost: 0).
+      const mode = deliveryMode === "stopdesk" ? "stopdesk" : "home";
+      const { shippingFor } = await import("@/lib/delivery/fees");
+      let finalShipping = Math.max(0, await shippingFor(String(wilaya), carrier, mode, tx));
       const offers = await tx.shippingOffer.findMany({ where: { active: true } });
       if (isFreeShipping(offers, subtotal, wilaya)) finalShipping = 0;
 
@@ -169,6 +171,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (e: any) {
     console.error(e);
-    return NextResponse.json({ error: e.code === "P2034" ? "Le stock a changé. Vérifiez votre panier et réessayez." : e.message }, { status: e instanceof CheckoutError ? e.status : e.code === "P2034" ? 409 : 500 });
+    return NextResponse.json({ error: e.code === "P2034" ? "Le stock a changé. Vérifiez votre panier et réessayez." : e instanceof CheckoutError ? e.message : "Erreur serveur" }, { status: e instanceof CheckoutError ? e.status : e.code === "P2034" ? 409 : 500 });
   }
 }

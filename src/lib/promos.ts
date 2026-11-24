@@ -39,7 +39,7 @@ export async function evaluateCoupon(code: string, subtotal: number, client: Pic
     return { valid: false, discount: 0, error: "Code promo épuisé" };
   const discount =
     coupon.type === "percent"
-      ? Math.round((subtotal * coupon.value) / 100)
+      ? Math.min(Math.round((subtotal * Math.min(Math.max(coupon.value, 0), 100)) / 100), Math.round(subtotal))
       : Math.min(Math.round(coupon.value), Math.round(subtotal));
   return {
     valid: true,

@@ -2,8 +2,11 @@ import { NextResponse } from "next/server";
 import { getMetaCredentials, getDbMetaCredentials } from "@/lib/meta/ads";
 import { carrierStatusLive } from "@/lib/delivery/carriers";
 import { db } from "@/lib/db";
+import { requireStaff } from "@/lib/auth/roles";
 
 export async function GET() {
+  const { error, status } = await requireStaff(["admin", "confirmateur"]);
+  if (error) return NextResponse.json({ error }, { status });
   const [envMeta, dbMeta, carriers, connections] = await Promise.all([
     Promise.resolve(getMetaCredentials()),
     getDbMetaCredentials().catch(() => null),
