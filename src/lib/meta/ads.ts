@@ -138,6 +138,24 @@ export interface CampaignInsight {
   cpm: number;
   ctr: number;
   roas: number;
+  landingPageViews: number;
+  viewContent: number;
+  addToCart: number;
+  initiateCheckout: number;
+  purchases: number;
+  revenue: number;
+}
+
+type MetaAction = { action_type: string; value: string };
+
+/** Read one action value; accepts the first matching action_type (Meta reports several aliases). */
+function actionValue(list: MetaAction[] | undefined, ...types: string[]): number {
+  if (!list) return 0;
+  for (const type of types) {
+    const hit = list.find((a) => a.action_type === type);
+    if (hit) return Number(hit.value) || 0;
+  }
+  return 0;
 }
 
 /**
@@ -158,6 +176,7 @@ export async function fetchInsights(days = 14): Promise<CampaignInsight[]> {
       `${GRAPH}/${accountId}/insights` +
       `?fields=campaign_id,campaign_name,impressions,reach,clicks,spend,actions,action_values` +
       `&time_range={"since":"${since}","until":"${until}"}` +
+      `&time_increment=1&limit=500` +
       `&level=campaign&access_token=${cred.accessToken}`;
     const res = await fetch(url, { next: { revalidate: 900 } });
     const json = await res.json();
@@ -167,11 +186,12 @@ export async function fetchInsights(days = 14): Promise<CampaignInsight[]> {
       const clicks = Number(d.clicks ?? 0);
       const impressions = Number(d.impressions ?? 0);
       const reach = Number(d.reach ?? 0);
-      const conversions =
-        d.actions?.find((a: any) => a.action_type === "offsite_conversion")?.value ?? "0";
-      const revenue =
-        d.action_values?.find((a: any) => a.action_type === "offsite_conversion")
-          ?.value ?? "0";
+      const landingPageViews = actionValue(d.actions, "landing_page_view");
+      const viewContent = actionValue(d.actions, "omni_view_content", "offsite_conversion.fb_pixel_view_content", "view_content");
+      const addToCart = actionValue(d.actions, "omni_add_to_cart", "offsite_conversion.fb_pixel_add_to_cart", "add_to_cart");
+      const initiateCheckout = actionValue(d.actions, "omni_initiated_checkout", "offsite_conversion.fb_pixel_initiate_checkout", "initiate_checkout");
+      const purchases = actionValue(d.actions, "omni_purchase", "offsite_conversion.fb_pixel_purchase", "purchase");
+      const revenue = actionValue(d.action_values, "omni_purchase", "offsite_conversion.fb_pixel_purchase", "purchase");
       return {
         campaignId: d.campaign_id,
         campaignName: d.campaign_name,
@@ -180,11 +200,17 @@ export async function fetchInsights(days = 14): Promise<CampaignInsight[]> {
         reach,
         clicks,
         spend,
-        conversions: Number(conversions),
+        conversions: purchases,
         cpc: clicks ? spend / clicks : 0,
         cpm: impressions ? (spend / impressions) * 1000 : 0,
         ctr: impressions ? (clicks / impressions) * 100 : 0,
-        roas: spend ? Number(revenue) / spend : 0,
+        roas: spend ? revenue / spend : 0,
+        landingPageViews,
+        viewContent,
+        addToCart,
+        initiateCheckout,
+        purchases,
+        revenue,
       };
     });
   } catch {
@@ -304,6 +330,12 @@ export function mockInsights(days: number): CampaignInsight[] {
         cpm: impressions ? (spend / impressions) * 1000 : 0,
         ctr: impressions ? (clicks / impressions) * 100 : 0,
         roas: spend ? revenue / spend : 0,
+        landingPageViews: Math.round(clicks * 0.82),
+        viewContent: Math.round(clicks * 0.6),
+        addToCart: Math.round(clicks * 0.14),
+        initiateCheckout: Math.round(clicks * 0.08),
+        purchases: conversions,
+        revenue,
       });
     }
   }

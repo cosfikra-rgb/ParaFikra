@@ -221,6 +221,13 @@ export interface CampaignInsight {
   cpm: number;
   ctr: number;
   roas: number;
+  /** Funnel events reported by the Meta Pixel / CAPI (optional for older rows). */
+  landingPageViews?: number;
+  viewContent?: number;
+  addToCart?: number;
+  initiateCheckout?: number;
+  purchases?: number;
+  revenue?: number;
 }
 
 export interface Wilaya {

@@ -11,6 +11,10 @@ import {
   AlertCircle,
   Loader2,
   Zap,
+  Eye,
+  ShoppingCart,
+  CreditCard,
+  PackageCheck,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -73,7 +77,15 @@ export function MetaAdsView() {
     let clicks = 0;
     let impressions = 0;
     let weightedRoas = 0;
+    let landingPageViews = 0;
+    let addToCart = 0;
+    let initiateCheckout = 0;
+    let purchases = 0;
     for (const i of insights) {
+      landingPageViews += i.landingPageViews ?? 0;
+      addToCart += i.addToCart ?? 0;
+      initiateCheckout += i.initiateCheckout ?? 0;
+      purchases += i.purchases ?? i.conversions;
       spend += i.spend;
       conversions += i.conversions;
       clicks += i.clicks;
@@ -85,6 +97,10 @@ export function MetaAdsView() {
       conversions,
       clicks,
       impressions,
+      landingPageViews,
+      addToCart,
+      initiateCheckout,
+      purchases,
       avgRoas: spend > 0 ? weightedRoas / spend : 0,
       avgCpc: clicks > 0 ? spend / clicks : 0,
       avgCtr: impressions > 0 ? (clicks / impressions) * 100 : 0,
@@ -92,7 +108,7 @@ export function MetaAdsView() {
   }, [insights]);
 
   const byCampaign = React.useMemo(() => {
-    const map: Record<string, CampaignInsight & { total: number; conv: number; clk: number; impr: number; roasSum: number; spendSum: number }> = {} as any;
+    const map: Record<string, CampaignInsight & { total: number; conv: number; clk: number; impr: number; roasSum: number; spendSum: number; lpv: number; atc: number; ic: number; purch: number }> = {} as any;
     for (const i of insights) {
       const k = i.campaignId;
       const v =
@@ -106,6 +122,10 @@ export function MetaAdsView() {
           clicks: 0,
           spend: 0,
           conversions: 0,
+          lpv: 0,
+          atc: 0,
+          ic: 0,
+          purch: 0,
           cpc: 0,
           cpm: 0,
           ctr: 0,
@@ -121,6 +141,10 @@ export function MetaAdsView() {
       v.clicks += i.clicks;
       v.spend += i.spend;
       v.conversions += i.conversions;
+      v.lpv += i.landingPageViews ?? 0;
+      v.atc += i.addToCart ?? 0;
+      v.ic += i.initiateCheckout ?? 0;
+      v.purch += i.purchases ?? i.conversions;
       v.impr += i.impressions;
       v.clk += i.clicks;
       v.total += i.spend;
@@ -245,6 +269,37 @@ export function MetaAdsView() {
         />
       </div>
 
+      {/* Funnel — same events as Meta Ads Manager (Pixel + CAPI) */}
+      <Card className="glass gap-0 border-border/60 p-0">
+        <CardHeader className="border-b border-border/60 p-5">
+          <CardTitle className="font-display text-base">Tunnel de conversion (14j)</CardTitle>
+          <CardDescription className="text-xs">
+            Vues de page → Ajouts au panier → Paiements initiés → Achats, comme dans Meta Ads Manager
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid grid-cols-2 gap-3 p-4 lg:grid-cols-4">
+          {[
+            { icon: Eye, label: "Vues de page de destination", value: totals.landingPageViews, base: 0 },
+            { icon: ShoppingCart, label: "Ajouts au panier", value: totals.addToCart, base: totals.landingPageViews },
+            { icon: CreditCard, label: "Paiements initiés", value: totals.initiateCheckout, base: totals.addToCart },
+            { icon: PackageCheck, label: "Achats", value: totals.purchases, base: totals.initiateCheckout },
+          ].map((step) => (
+            <div key={step.label} className="rounded-xl border border-border/60 bg-card/40 p-4">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <step.icon className="size-3.5" />
+                {step.label}
+              </div>
+              <div className="mt-2 font-display text-2xl font-semibold tabular-nums text-foreground">
+                {loading ? "…" : formatNumber(step.value)}
+              </div>
+              <div className="mt-1 text-[11px] text-muted-foreground">
+                {step.base > 0 ? `${formatPercent((step.value / step.base) * 100, 1)} de l’étape précédente` : "Début du tunnel"}
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
       {/* Charts */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="glass gap-0 border-border/60 p-0">
@@ -315,7 +370,16 @@ export function MetaAdsView() {
                     CPC
                   </TableHead>
                   <TableHead className="px-4 text-right text-xs uppercase tracking-wider text-muted-foreground">
-                    Conv.
+                    Vues page
+                  </TableHead>
+                  <TableHead className="px-4 text-right text-xs uppercase tracking-wider text-muted-foreground">
+                    Paniers
+                  </TableHead>
+                  <TableHead className="px-4 text-right text-xs uppercase tracking-wider text-muted-foreground">
+                    Paiements
+                  </TableHead>
+                  <TableHead className="px-4 text-right text-xs uppercase tracking-wider text-muted-foreground">
+                    Achats
                   </TableHead>
                   <TableHead className="px-4 text-right text-xs uppercase tracking-wider text-muted-foreground">
                     Dépenses
@@ -329,14 +393,14 @@ export function MetaAdsView() {
                 {loading ? (
                   Array.from({ length: 4 }).map((_, i) => (
                     <TableRow key={i} className="border-border/40">
-                      <TableCell colSpan={8} className="p-3">
+                      <TableCell colSpan={11} className="p-3">
                         <Skeleton className="h-8 w-full" />
                       </TableCell>
                     </TableRow>
                   ))
                 ) : byCampaign.length === 0 ? (
                   <TableRow className="border-border/40">
-                    <TableCell colSpan={8} className="p-10 text-center text-sm text-muted-foreground">
+                    <TableCell colSpan={11} className="p-10 text-center text-sm text-muted-foreground">
                       Aucune insight. Vérifiez la connexion Meta.
                     </TableCell>
                   </TableRow>
@@ -378,11 +442,13 @@ export function MetaAdsView() {
                             {formatDA(c.avgCpc)}
                           </span>
                         </TableCell>
-                        <TableCell className="px-4 py-3 text-right">
-                          <span className="font-mono text-xs tabular-nums text-foreground">
-                            {c.conversions}
-                          </span>
-                        </TableCell>
+                        {[c.lpv, c.atc, c.ic, c.purch].map((n: number, idx: number) => (
+                          <TableCell key={idx} className="px-4 py-3 text-right">
+                            <span className="font-mono text-xs tabular-nums text-foreground">
+                              {formatNumber(n)}
+                            </span>
+                          </TableCell>
+                        ))}
                         <TableCell className="px-4 py-3 text-right">
                           <span className="font-mono text-xs font-medium tabular-nums text-dz-red">
                             {formatDA(c.spend)}
