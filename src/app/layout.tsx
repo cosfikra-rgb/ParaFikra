@@ -7,6 +7,7 @@ import { AuthProvider } from "@/components/auth/auth-provider";
 import { Suspense } from "react";
 import { AttributionCapture } from "@/components/store/attribution-capture";
 import { MetaPixel } from "@/components/store/meta-pixel";
+import { CartSync } from "@/components/store/cart-sync";
 import { LanguageProvider } from "@/components/store/language-provider";
 import { StorefrontSettingsProvider } from "@/components/store/storefront-settings-provider";
 import { FloatingContacts } from "@/components/store/floating-contacts";
@@ -82,6 +83,7 @@ export default function RootLayout({
           </LanguageProvider>
           <Suspense fallback={null}><AttributionCapture /></Suspense>
           <Suspense fallback={null}><MetaPixel /></Suspense>
+          <CartSync />
           <Toaster
             position="top-center"
             richColors

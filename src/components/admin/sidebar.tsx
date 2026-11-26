@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { LayoutDashboard, Package, Boxes, Layers, Truck, ShoppingBag, Megaphone, Settings, Menu, ArrowUpRight, Users, LogOut, Ticket, Handshake } from "lucide-react";
+import { LayoutDashboard, Package, Boxes, Layers, Truck, ShoppingBag, Megaphone, Settings, Menu, ArrowUpRight, Users, LogOut, Ticket, Handshake, ShoppingCart } from "lucide-react";
 import { useAdminUI, type AdminView } from "@/lib/store/admin-ui";
 import { useAuth } from "@/components/auth/auth-provider";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 const NAV = [
   { id: "dashboard", label: "Vue d’ensemble", icon: LayoutDashboard },
   { id: "orders", label: "Commandes", icon: ShoppingBag },
+  { id: "carts", label: "Paniers abandonnés", icon: ShoppingCart },
   { id: "products", label: "Produits", icon: Package },
   { id: "inventory", label: "Inventaire", icon: Boxes },
   { id: "lots", label: "Lots", icon: Layers },

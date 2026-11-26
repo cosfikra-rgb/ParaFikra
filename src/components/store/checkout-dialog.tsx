@@ -26,6 +26,7 @@ import { useUI } from "@/lib/store/ui";
 import { formatDA } from "@/lib/format";
 import { readAttribution } from "@/components/store/attribution-capture";
 import { createMetaEventId, trackMetaEvent } from "@/lib/meta/pixel";
+import { markCartConverted, saveCartContact } from "@/components/store/cart-sync";
 import { useLanguage } from "@/components/store/language-provider";
 import {
   Dialog,
@@ -150,6 +151,14 @@ export function CheckoutDialog() {
     }
     checkoutWasOpen.current = open;
   }, [items, open, subtotal]);
+
+  // Remember who this cart belongs to as soon as a usable phone number is typed.
+  useEffect(() => {
+    const digits = customerPhone.replace(/\D/g, "");
+    if (digits.length < 9) return;
+    const t = setTimeout(() => saveCartContact({ name: customerName.trim() || undefined, phone: digits, wilaya: wilaya || undefined }), 800);
+    return () => clearTimeout(t);
+  }, [customerName, customerPhone, wilaya]);
 
   // Reset on close
   useEffect(() => {
@@ -334,6 +343,7 @@ export function CheckoutDialog() {
       );
       setOrder(data.order as Order);
       setStep(3);
+      markCartConverted(data.order?.id);
       clear();
       toast.success("Commande confirmée !", {
         description: `N° ${data.order.orderNumber}`,
