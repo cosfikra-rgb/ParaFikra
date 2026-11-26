@@ -6,7 +6,7 @@ import { useLanguage } from "@/components/store/language-provider";
 import { useStorefrontSettings } from "@/components/store/storefront-settings-provider";
 
 function CareSculpture() {
-  return <svg className="care-sculpture" viewBox="0 0 660 660" fill="none" aria-hidden="true">
+  return <svg className="care-sculpture" viewBox="0 0 660 660" fill="none" aria-hidden="true" direction="ltr" style={{ direction: "ltr", unicodeBidi: "isolate" }}>
     <defs>
       <linearGradient id="bottle" x1="235" y1="300" x2="410" y2="320" gradientUnits="userSpaceOnUse"><stop stopColor="#b9cbe0"/><stop offset=".28" stopColor="#fff"/><stop offset=".65" stopColor="#f6f9fd"/><stop offset="1" stopColor="#b6cbe4"/></linearGradient>
       <linearGradient id="cap" x1="265" x2="368" gradientUnits="userSpaceOnUse"><stop stopColor="#062853"/><stop offset=".45" stopColor="#285c96"/><stop offset="1" stopColor="#052855"/></linearGradient>
