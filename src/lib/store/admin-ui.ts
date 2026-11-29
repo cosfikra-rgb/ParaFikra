@@ -9,6 +9,7 @@ export type AdminView =
   | "products"
   | "orders"
   | "carts"
+  | "addtocart"
   | "delivery"
   | "meta"
   | "promos"

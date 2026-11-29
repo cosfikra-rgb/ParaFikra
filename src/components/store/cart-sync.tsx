@@ -4,23 +4,10 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useCart } from "@/lib/store/cart";
 import { readAttribution } from "@/components/store/attribution-capture";
+import { getCartSessionId as getSessionId } from "@/lib/store/cart-events";
 
-const SESSION_KEY = "parafikra-cart-session";
 const CONTACT_KEY = "parafikra-cart-contact";
 const CONTACT_EVENT = "parafikra-cart-contact";
-
-function getSessionId() {
-  try {
-    let id = localStorage.getItem(SESSION_KEY);
-    if (!id) {
-      id = (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, "");
-      localStorage.setItem(SESSION_KEY, id);
-    }
-    return id;
-  } catch {
-    return null;
-  }
-}
 
 function cookie(name: string) {
   const m = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));

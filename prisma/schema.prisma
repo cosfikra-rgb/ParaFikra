@@ -528,3 +528,24 @@ model CartSession {
   @@index([status, lastActivityAt])
   @@index([customerPhone])
 }
+
+/// One row per add-to-cart click on the storefront (mirrors the Meta Pixel AddToCart event).
+model CartEvent {
+  id           String   @id @default(cuid())
+  eventId      String   @unique // same id sent to Meta (dedup)
+  sessionId    String
+  productId    String
+  productName  String
+  brandName    String?
+  quantity     Int      @default(1)
+  unitPrice    Float    @default(0)
+  value        Float    @default(0)
+  utmSource    String?
+  utmCampaign  String?
+  utmAd        String?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([productId, createdAt])
+  @@index([sessionId])
+}

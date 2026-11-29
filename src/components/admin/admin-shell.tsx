@@ -17,6 +17,7 @@ import { OrderDetailDialog } from "./views/order-detail-dialog";
 import { DeliveryView } from "./views/delivery-view";
 import { MetaAdsView } from "./views/meta-ads-view";
 import { AbandonedCartsView } from "./views/abandoned-carts-view";
+import { AddToCartView } from "./views/add-to-cart-view";
 import { PromosView } from "./views/promos-view";
 import { TeamView } from "./views/team-view";
 import { SettingsView } from "./views/settings-view";
@@ -31,6 +32,7 @@ const VIEWS: Record<string, React.ComponentType> = {
   lots: LotsView,
   products: ProductsView,
   orders: OrdersView,
+  addtocart: AddToCartView,
   carts: AbandonedCartsView,
   delivery: DeliveryView,
   meta: MetaAdsView,
@@ -45,6 +47,7 @@ const VIEW_TITLES: Record<string, { title: string; subtitle: string }> = {
   inventory: { title: "Inventaire", subtitle: "Gérez les stocks produits en temps réel" },
   lots: { title: "Lots", subtitle: "Synchronisation des lots avec le logiciel de la pharmacie" },
   products: { title: "Produits", subtitle: "Catalogue produits & créations" },
+  addtocart: { title: "Ajouts panier", subtitle: "Chaque ajout au panier sur le site — par produit et par source" },
   carts: { title: "Paniers abandonnés", subtitle: "Clients qui ont ajouté au panier sans commander — relancez-les sur WhatsApp" },
   orders: { title: "Commandes", subtitle: "Suivi & expédition des commandes clients" },
   delivery: { title: "Livraison", subtitle: "Transporteurs Yalidine & ZR Express" },

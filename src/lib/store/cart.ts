@@ -2,7 +2,8 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { trackMetaEvent } from "@/lib/meta/pixel";
+import { trackMetaEvent, createMetaEventId } from "@/lib/meta/pixel";
+import { logCartEvent } from "@/lib/store/cart-events";
 
 export interface CartItem {
   productId: string;
@@ -60,6 +61,15 @@ export const useCart = create<CartState>()(
         }
         set({ items, isOpen: true });
         if (addedQuantity > 0) {
+          const eventId = createMetaEventId("atc");
+          logCartEvent({
+            eventId,
+            productId: item.productId,
+            productName: item.name,
+            brandName: item.brandName,
+            quantity: addedQuantity,
+            unitPrice: item.price,
+          });
           trackMetaEvent("AddToCart", {
             content_ids: [item.productId],
             content_name: item.name,
@@ -68,7 +78,7 @@ export const useCart = create<CartState>()(
             contents: [{ id: item.productId, quantity: addedQuantity, item_price: item.price }],
             value: item.price * addedQuantity,
             currency: "DZD",
-          });
+          }, { eventId });
         }
       },
       remove: (productId, brandName, colorName, sizeName, customVariants, lotId) =>
