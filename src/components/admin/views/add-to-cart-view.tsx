@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { ShoppingBasket, Users, Boxes, Wallet, Trash2 } from "lucide-react";
+import { ShoppingBasket, Users, Boxes, Wallet, Trash2, MessageCircle, PhoneOff } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/components/admin/lib";
 import { useAdminUI } from "@/lib/store/admin-ui";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -17,7 +18,13 @@ import { StatCard } from "@/components/admin/stat-card";
 import { formatDA } from "@/lib/format";
 
 interface Ev { id: string; productName: string; brandName: string | null; quantity: number; value: number; utmSource: string | null; utmCampaign: string | null; createdAt: string }
+interface Visitor {
+  sessionId: string; adds: number; lastAt: string; customerName: string | null; customerPhone: string | null;
+  wilaya: string | null; state: "converted" | "abandoned" | "active" | "emptied" | "unknown";
+  products: { name: string; quantity: number }[];
+}
 interface Data {
+  visitors: Visitor[];
   events: Ev[];
   totals: { events: number; quantity: number; value: number; visitors: number };
   products: { productId: string; name: string; events: number; quantity: number; value: number }[];
@@ -30,6 +37,15 @@ const PERIODS = [
   { days: 30, label: "30 j" },
   { days: 90, label: "90 j" },
 ];
+
+const STATE_LABEL: Record<Visitor["state"], string> = {
+  converted: "A commandé", abandoned: "Panier abandonné", active: "Panier en cours", emptied: "Panier vidé", unknown: "—",
+};
+
+function waNumber(phone: string) {
+  const d = phone.replace(/\D/g, "");
+  return d.startsWith("213") ? d : d.startsWith("0") ? `213${d.slice(1)}` : `213${d}`;
+}
 
 function when(iso: string) {
   return new Date(iso).toLocaleString("fr-DZ", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -75,6 +91,66 @@ export function AddToCartView() {
         <StatCard icon={Users} label="Visiteurs distincts" value={data?.totals.visitors ?? 0} accent="neutral" />
         <StatCard icon={Wallet} label="Valeur ajoutée" value={data?.totals.value ?? 0} format={formatDA} />
       </div>
+
+      <Card className="glass gap-0 border-border/60 p-0">
+        <CardHeader className="border-b border-border/60 p-5">
+          <CardTitle className="font-display text-base">Qui a ajouté au panier ?</CardTitle>
+          <CardDescription className="text-xs">
+            Le nom et le téléphone ne sont connus que si le visiteur les a saisis dans le formulaire de commande. Sinon : visiteur anonyme.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-border/60 hover:bg-transparent">
+                  {["Dernier ajout", "Client", "Produits ajoutés", "Ajouts", "Statut", "Contact"].map((h) => (
+                    <TableHead key={h} className="px-4 text-xs uppercase tracking-wider text-muted-foreground">{h}</TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableRow><TableCell colSpan={6} className="p-3"><Skeleton className="h-10 w-full" /></TableCell></TableRow>
+                ) : !data?.visitors.length ? (
+                  <TableRow><TableCell colSpan={6} className="p-10 text-center text-sm text-muted-foreground">Aucun visiteur sur cette période.</TableCell></TableRow>
+                ) : (
+                  data.visitors.map((v) => (
+                    <TableRow key={v.sessionId} className="border-border/40 hover:bg-accent/30">
+                      <TableCell className="px-4 py-3 text-xs text-muted-foreground">{when(v.lastAt)}</TableCell>
+                      <TableCell className="px-4 py-3">
+                        <div className="text-sm font-medium">{v.customerName || "Visiteur anonyme"}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {v.customerPhone ? `${v.customerPhone}${v.wilaya ? ` · ${v.wilaya}` : ""}` : `#${v.sessionId.slice(0, 6)}`}
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        <div className="max-w-[320px] space-y-0.5 text-xs">
+                          {v.products.slice(0, 3).map((p) => <div key={p.name} className="truncate">{p.quantity}× {p.name}</div>)}
+                          {v.products.length > 3 && <div className="text-muted-foreground">+ {v.products.length - 3} autre(s)</div>}
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-3 font-mono text-xs tabular-nums">{v.adds}</TableCell>
+                      <TableCell className="px-4 py-3">
+                        <Badge variant="outline" className={v.state === "converted" ? "border-primary/30 bg-primary/10 text-primary" : "text-muted-foreground"}>{STATE_LABEL[v.state]}</Badge>
+                      </TableCell>
+                      <TableCell className="px-4 py-3">
+                        {v.customerPhone ? (
+                          <Button asChild size="sm" variant="outline" className="gap-1.5">
+                            <a href={`https://wa.me/${waNumber(v.customerPhone)}`} target="_blank" rel="noreferrer"><MessageCircle className="size-3.5" />WhatsApp</a>
+                          </Button>
+                        ) : (
+                          <span className="flex items-center gap-1 text-xs text-muted-foreground"><PhoneOff className="size-3.5" />Non joignable</span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-5 xl:grid-cols-3">
         <Card className="glass gap-0 border-border/60 p-0 xl:col-span-2">

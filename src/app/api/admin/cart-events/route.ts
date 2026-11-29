@@ -27,7 +27,51 @@ export async function GET(req: NextRequest) {
     db.cartEvent.groupBy({ by: ["sessionId"], where }),
   ]);
 
+  // Who: group by visitor, then attach name/phone/state from the cart snapshot (same session id).
+  const byVisitor = await db.cartEvent.groupBy({
+    by: ["sessionId"],
+    where,
+    _count: { _all: true },
+    _max: { createdAt: true },
+    orderBy: { _max: { createdAt: "desc" } },
+    take: 100,
+  });
+  const ids = byVisitor.map((v) => v.sessionId);
+  const [carts, visitorEvents] = await Promise.all([
+    db.cartSession.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, customerName: true, customerPhone: true, wilaya: true, status: true, itemCount: true, lastActivityAt: true, contactedAt: true },
+    }),
+    db.cartEvent.findMany({ where: { ...where, sessionId: { in: ids } }, select: { sessionId: true, productName: true, quantity: true }, take: 2000 }),
+  ]);
+  const cartById = new Map(carts.map((c) => [c.id, c]));
+  const now = Date.now();
+  const visitorsList = byVisitor.map((v) => {
+    const c = cartById.get(v.sessionId);
+    const prods = new Map<string, number>();
+    visitorEvents.filter((e) => e.sessionId === v.sessionId).forEach((e) => prods.set(e.productName, (prods.get(e.productName) ?? 0) + e.quantity));
+    return {
+      sessionId: v.sessionId,
+      adds: v._count._all,
+      lastAt: v._max.createdAt,
+      customerName: c?.customerName ?? null,
+      customerPhone: c?.customerPhone ?? null,
+      wilaya: c?.wilaya ?? null,
+      state: !c
+        ? "unknown"
+        : c.status === "converted"
+          ? "converted"
+          : c.itemCount === 0
+            ? "emptied"
+            : now - c.lastActivityAt.getTime() >= 30 * 60 * 1000
+              ? "abandoned"
+              : "active",
+      products: [...prods.entries()].map(([name, quantity]) => ({ name, quantity })),
+    };
+  });
+
   return NextResponse.json({
+    visitors: visitorsList,
     events,
     totals: {
       events: totals._count._all,
