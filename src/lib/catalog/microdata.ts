@@ -1,3 +1,5 @@
+import { cldOptimize } from "@/lib/cloudinary-url";
+
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") || "https://parafikra.com.dz";
 
@@ -53,7 +55,8 @@ export function formatImageUrl(url?: string | null, siteUrl = SITE_URL): string 
   if (!url || !url.trim()) return `${siteUrl}/icon.png`;
   const trimmed = url.trim().replace(/\\/g, "/");
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-    return trimmed;
+    // Crawlers (Meta feed, WhatsApp, Google) must never pull multi-MB originals.
+    return cldOptimize(trimmed, 1200, { format: "jpg" });
   }
   if (trimmed.startsWith("//")) {
     return `https:${trimmed}`;

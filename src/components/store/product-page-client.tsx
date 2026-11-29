@@ -1,5 +1,6 @@
 "use client";
 
+import { cldOptimize } from "@/lib/cloudinary-url";
 import { LotSelector } from "./lot-selector";
 import { useState } from "react";
 import Image from "next/image";
@@ -178,7 +179,7 @@ export function ProductPageClient({ product }: { product: Product }) {
         </div>
       </div>
 
-      {product.landingPageImage && <section className="mx-auto max-w-5xl px-0 pb-12 sm:px-6"><img src={product.landingPageImage} alt={`Présentation détaillée de ${product.name}`} className="h-auto w-full sm:rounded-3xl" /></section>}
+      {product.landingPageImage && <section className="mx-auto max-w-5xl px-0 pb-12 sm:px-6"><img src={cldOptimize(product.landingPageImage, 1400)} loading="lazy" alt={`Présentation détaillée de ${product.name}`} className="h-auto w-full sm:rounded-3xl" /></section>}
     </main>
   );
 }

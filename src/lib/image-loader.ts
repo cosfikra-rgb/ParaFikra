@@ -1,9 +1,12 @@
 "use client";
 
+import { cldOptimize } from "@/lib/cloudinary-url";
+
 /**
  * Custom Next.js Image loader that injects Cloudinary on-the-fly transformations.
  * Reduces 4MB PNG raw assets down to ~20KB modern WebP/AVIF images.
  * Bypasses Vercel image optimization entirely to prevent 402 quota limits.
+ * Also caps the width of URLs that already carry f_auto,q_auto (admin uploads).
  */
 export default function cloudinaryLoader({
   src,
@@ -14,13 +17,5 @@ export default function cloudinaryLoader({
   width: number;
   quality?: number;
 }): string {
-  if (src.includes("res.cloudinary.com") && src.includes("/upload/")) {
-    // Avoid double-injecting if already has transformations
-    if (!src.includes("/upload/f_auto") && !src.includes("/upload/w_")) {
-      const q = quality || "auto";
-      const params = `f_auto,q_${q},w_${width},c_limit`;
-      return src.replace("/upload/", `/upload/${params}/`);
-    }
-  }
-  return src;
+  return cldOptimize(src, width, { quality: quality || "auto" });
 }
