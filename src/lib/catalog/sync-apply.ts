@@ -11,12 +11,9 @@
  *    Restrict) : un lot disparu de l'export est ramené à quantité 0 et
  *    désactivé.
  *
- * Retrait d'un produit à quantité zéro (règle client) :
- *  - sans aucune ligne de commande → suppression réelle du produit
- *    (cascade : lots, inventaire, images, variantes) ;
- *  - avec un historique de commandes → archivage + lots désactivés +
- *    stock à zéro (la suppression casserait l'historique), signalé
- *    comme « archived » dans le rapport.
+ * Produit à quantité zéro (règle client) : jamais supprimé ni archivé. Ses lots
+ * passent à 0 et sont désactivés, il s'affiche en rupture de stock ; le prochain
+ * export avec du stock réactive ses lots (voir lotEligibility).
  */
 import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
@@ -28,8 +25,7 @@ export interface SyncApplyReport {
   lotsUpdated: number;
   lotsCreated: number;
   lotsVanished: number;
-  removedDeleted: number;
-  removedArchived: number;
+  outOfStock: number;
 }
 
 export function syncLotImportKey(codeProduit: string, lot: ErpLot): string {
@@ -128,8 +124,7 @@ export async function applySyncPlan(
     lotsUpdated: 0,
     lotsCreated: 0,
     lotsVanished: 0,
-    removedDeleted: 0,
-    removedArchived: 0,
+    outOfStock: plan.outOfStock.length,
   };
 
   for (const update of plan.updates) {
@@ -184,25 +179,6 @@ export async function applySyncPlan(
     }
     await refreshProductStock(tx, update.productId, reviewer);
     report.updatedProducts += 1;
-  }
-
-  for (const removal of plan.removals) {
-    const orderItems = await tx.orderItem.count({ where: { productId: removal.productId } });
-    if (orderItems === 0) {
-      await tx.product.delete({ where: { id: removal.productId } });
-      report.removedDeleted += 1;
-    } else {
-      await tx.productLot.updateMany({
-        where: { productId: removal.productId },
-        data: { quantity: 0, isEnabled: false, reviewedAt: now, reviewedBy: reviewer },
-      });
-      await refreshProductStock(tx, removal.productId, reviewer);
-      await tx.product.update({
-        where: { id: removal.productId },
-        data: { publicationStatus: "archived" },
-      });
-      report.removedArchived += 1;
-    }
   }
 
   return report;

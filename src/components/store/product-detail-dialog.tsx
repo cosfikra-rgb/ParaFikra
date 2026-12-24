@@ -389,7 +389,7 @@ export function ProductDetailDialog({
                 <Separator />
 
                 {/* Lots */}
-                {product.lotManaged && (
+                {product.lotManaged && !!product.lots?.length && (
                   <LotSelector
                     lots={product.lots ?? []}
                     selectedId={lotId}
@@ -399,7 +399,7 @@ export function ProductDetailDialog({
                     }}
                   />
                 )}
-                {product.lotManaged && !selectedLot && (
+                {product.lotManaged && !!product.lots?.length && !selectedLot && (
                   <p className="mt-2 text-sm text-muted-foreground">
                     {language === "ar"
                       ? "اختر دفعة للمتابعة"
@@ -520,7 +520,7 @@ export function ProductDetailDialog({
                     className="h-11 flex-1 gap-2 rounded-full gradient-pharma text-white shadow-pharma hover:opacity-90"
                   >
                     <ShoppingCart className="size-4" />
-                    Ajouter au panier
+                    {outOfStock ? "Rupture de stock" : "Ajouter au panier"}
                   </Button>
                   <Button onClick={() => handleAdd(true)} disabled={outOfStock} size="lg" className="h-11 flex-1 rounded-full gradient-pharma text-white">Acheter maintenant</Button>
                 </div>

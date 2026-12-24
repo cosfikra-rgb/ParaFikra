@@ -85,15 +85,15 @@ interface SyncResponse {
   plan: {
     totals: {
       matched: number; updatedLots: number; newLots: number; vanishedLots: number;
-      removed: number; ignored: number; absent: number;
+      outOfStock: number; ignored: number; absent: number;
     };
-    removals: { codeProduit: string; name: string }[];
+    outOfStock: { codeProduit: string; name: string }[];
     ignored: { codeProduit: string; name: string; totalQuantity: number }[];
     absentFromExport: { codeProduit: string | null; name: string }[];
   };
   report?: {
     updatedProducts: number; lotsUpdated: number; lotsCreated: number;
-    lotsVanished: number; removedDeleted: number; removedArchived: number;
+    lotsVanished: number; outOfStock: number;
   };
 }
 
@@ -155,11 +155,11 @@ export function LotsView() {
       if (mode === "preview") {
         setPreview(json);
         toast.success("Prévisualisation prête", {
-          description: `${json.plan.totals.matched} produits correspondants, ${json.plan.totals.removed} retraits, ${json.plan.totals.ignored} ignorés.`,
+          description: `${json.plan.totals.matched} produits correspondants, ${json.plan.totals.outOfStock} en rupture, ${json.plan.totals.ignored} ignorés.`,
         });
       } else {
         toast.success("Synchronisation appliquée", {
-          description: `${json.report?.lotsUpdated ?? 0} lots mis à jour, ${json.report?.lotsCreated ?? 0} créés, ${(json.report?.removedDeleted ?? 0) + (json.report?.removedArchived ?? 0)} produits retirés.`,
+          description: `${json.report?.lotsUpdated ?? 0} lots mis à jour, ${json.report?.lotsCreated ?? 0} créés, ${json.report?.outOfStock ?? 0} produits en rupture de stock.`,
         });
         setPreview(null);
         refresh();
@@ -193,7 +193,7 @@ export function LotsView() {
             <p className="text-sm font-semibold">Synchroniser avec le logiciel</p>
             <p className="text-xs text-muted-foreground">
               Export Excel des lots (même format que Lots_filtre). Correspondance par code produit :
-              quantité 0 → produit retiré ; produit inconnu du site → ignoré ; produit absent de l&apos;export → intact.
+              quantité 0 → produit affiché en rupture de stock ; produit inconnu du site → ignoré ; produit absent de l&apos;export → intact.
             </p>
           </div>
         </div>
@@ -231,7 +231,7 @@ export function LotsView() {
                 <AlertDialogTitle>Appliquer la synchronisation ?</AlertDialogTitle>
                 <AlertDialogDescription>
                   Les quantités et prix des lots des produits connus seront remplacés par ceux du fichier,
-                  les produits à quantité zéro seront retirés du site, et les produits inconnus seront ignorés.
+                  les produits à quantité zéro resteront sur le site en rupture de stock, et les produits inconnus seront ignorés.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -256,14 +256,14 @@ export function LotsView() {
               <Badge variant="secondary">{preview.plan.totals.updatedLots} lots mis à jour</Badge>
               <Badge variant="secondary">{preview.plan.totals.newLots} nouveaux lots</Badge>
               <Badge variant="secondary">{preview.plan.totals.vanishedLots} lots disparus (→ 0)</Badge>
-              <Badge className="bg-red-600 text-white">{preview.plan.totals.removed} retraits (quantité 0)</Badge>
+              <Badge className="bg-amber-500 text-white">{preview.plan.totals.outOfStock} en rupture (quantité 0)</Badge>
               <Badge variant="outline">{preview.plan.totals.ignored} ignorés (pas sur le site)</Badge>
               <Badge variant="outline">{preview.plan.totals.absent} absents de l&apos;export (intacts)</Badge>
             </div>
-            {preview.plan.removals.length > 0 && (
-              <p className="text-xs text-red-600">
-                Retraits : {preview.plan.removals.slice(0, 10).map((r) => `${r.name} (${r.codeProduit})`).join(" · ")}
-                {preview.plan.removals.length > 10 && ` · +${preview.plan.removals.length - 10}`}
+            {preview.plan.outOfStock.length > 0 && (
+              <p className="text-xs text-amber-600">
+                En rupture : {preview.plan.outOfStock.slice(0, 10).map((r) => `${r.name} (${r.codeProduit})`).join(" · ")}
+                {preview.plan.outOfStock.length > 10 && ` · +${preview.plan.outOfStock.length - 10}`}
               </p>
             )}
             {preview.backfills.conflicts.length > 0 && (

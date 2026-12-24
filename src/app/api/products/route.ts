@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
       ...(hasMinPrice ? { gte: minPriceNumber } : {}),
       ...(hasMaxPrice ? { lte: maxPriceNumber } : {}),
     };
-    where.AND.push({ OR: [{ importKey: null, price }, { lots: { some: { ...saleableLotWhere(), price: { ...price, gt: 0 } } } }] });
+    where.AND.push({ OR: [{ importKey: null, price }, { lots: { some: { ...saleableLotWhere(), price: { ...price, gt: 0 } } } }, { price, lots: { none: saleableLotWhere() } }] });
   }
   if (inStock) where.AND.push({ OR: [{ importKey: null, inventory: { is: { quantity: { gt: 0 } } } }, { lots: { some: saleableLotWhere() } }] });
   if (onSale) where.compareAtPrice = { not: null };
@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
       id: true, price: true, importKey: true,
       lots: { where: saleableLotWhere(), select: { price: true } },
     } });
-    const effectivePrice = (product: typeof candidates[number]) => product.importKey
+    const effectivePrice = (product: typeof candidates[number]) => product.importKey && product.lots.length
       ? Math.min(...product.lots.map(lot => lot.price)) : product.price;
     candidates.sort((a, b) => (sort === "price-asc" ? 1 : -1) * (effectivePrice(a) - effectivePrice(b)) || a.id.localeCompare(b.id));
     sortedIds = candidates.slice(0, limit).map(product => product.id);
@@ -103,7 +103,7 @@ export async function GET(req: NextRequest) {
   let priceMin = Number.POSITIVE_INFINITY;
   let priceMax = 0;
   for (const product of facetProducts) {
-    const prices = product.importKey ? product.lots.map((lot) => lot.price) : [product.price];
+    const prices = product.importKey && product.lots.length ? product.lots.map((lot) => lot.price) : [product.price];
     for (const price of prices) { priceMin = Math.min(priceMin, price); priceMax = Math.max(priceMax, price); }
   }
 

@@ -168,13 +168,6 @@ export function ExpertProductFormDialog() {
       });
       return;
     }
-    if (!filledLots.length || totalUnits <= 0) {
-      toast.error("Ajoutez au moins un lot", {
-        description:
-          "Un produit expert est géré par lots dès sa création : ajoutez un lot avec une quantité supérieure à 0.",
-      });
-      return;
-    }
     setSaving(true);
     try {
       const r = await api<{ product: { name: string } }>("/api/products", {
@@ -203,7 +196,9 @@ export function ExpertProductFormDialog() {
         }),
       });
       toast.success("Produit expert créé", {
-        description: `${r.product.name} — ${totalUnits} unités en ${filledLots.length} lot(s), synchronisable via le code ${form.codeProduit.trim()}.`,
+        description: totalUnits === 0
+          ? `${r.product.name} — stock à 0, affiché en rupture de stock sur le site.`
+          : `${r.product.name} — ${totalUnits} unités en ${filledLots.length} lot(s), synchronisable via le code ${form.codeProduit.trim()}.`,
       });
       setExpertProductFormOpen(false);
       refresh();
@@ -455,6 +450,11 @@ export function ExpertProductFormDialog() {
               valeur d&apos;achat {formatDA(stockValue)} · prix affiché{" "}
               {displayPrice > 0 ? formatDA(displayPrice) : "—"}
             </p>
+            {totalUnits === 0 && (
+              <p className="text-xs text-amber-600">
+                Stock à 0 : le produit sera visible sur le site en rupture de stock, sans pouvoir être commandé.
+              </p>
+            )}
           </div>
         </div>
 

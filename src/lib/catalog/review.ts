@@ -85,7 +85,10 @@ export async function reviewProduct(tx: Prisma.TransactionClient, id: string, bo
   }
 
   const available = updated.filter(lot => isSaleableLot(lot, now));
-  if (body.publicationStatus === "published" && !available.length) throw new Error("Activez au moins un lot disponible avant publication");
+  // Sans lot vendable, le produit reste publiable : il s'affiche en rupture de stock.
+  const priced = (available.length ? available : updated).filter(lot => lot.price > 0);
+  const productPrice = priced.length ? Math.min(...priced.map(lot => lot.price)) : product.price;
+  if (body.publicationStatus === "published" && !(productPrice > 0)) throw new Error("Indiquez un prix de vente avant publication");
   const quantity = updated.reduce((sum, lot) => sum + lot.quantity, 0);
   if (quantity > 2147483647) throw new Error("Quantité totale trop grande");
   if (product.inventory) {
@@ -147,7 +150,7 @@ export async function reviewProduct(tx: Prisma.TransactionClient, id: string, bo
   return tx.product.update({ where: { id }, data: {
     name, description: String(body.description ?? ""), categoryId: body.categoryId,
     publicationStatus: body.publicationStatus,
-    price: updated.length ? Math.min(...(available.length ? available : updated).map(lot => lot.price)) : product.price,
+    price: productPrice,
     ...extra,
   } });
 }

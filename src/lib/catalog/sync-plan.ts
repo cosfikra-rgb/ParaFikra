@@ -4,7 +4,9 @@
  * Règles métier du client (confirmées le 09/11/2026) :
  *  1. La clé de correspondance est le CODE PRODUIT.
  *  2. Produit connu dont la quantité totale (somme des lots) tombe à 0
- *     → le produit est RETIRÉ du site.
+ *     → le produit RESTE sur le site, en rupture de stock (modifié le
+ *     24/12/2026 ; auparavant il était retiré). Il redevient commandable
+ *     dès qu'un export contient à nouveau du stock.
  *  3. Produit présent dans l'export mais ABSENT du site → IGNORÉ
  *     (jamais créé, jamais mis en staging).
  *  4. Produit du site absent de l'export → laissé intact (simplement listé).
@@ -64,7 +66,7 @@ export interface ProductUpdate {
   newTotalQuantity: number;
 }
 
-export interface ProductRemoval {
+export interface OutOfStockProduct {
   productId: string;
   codeProduit: string;
   name: string;
@@ -78,7 +80,8 @@ export interface IgnoredProduct {
 
 export interface SyncPlan {
   updates: ProductUpdate[];
-  removals: ProductRemoval[];
+  /** Produits à zéro dans l'export : conservés, en rupture (aussi présents dans updates). */
+  outOfStock: OutOfStockProduct[];
   ignored: IgnoredProduct[];
   /** Produits du site absents de l'export : intacts, listés pour visibilité. */
   absentFromExport: { productId: string; codeProduit: string | null; name: string }[];
@@ -89,7 +92,7 @@ export interface SyncPlan {
     updatedLots: number;
     newLots: number;
     vanishedLots: number;
-    removed: number;
+    outOfStock: number;
     ignored: number;
     absent: number;
   };
@@ -152,7 +155,7 @@ export function planSync(erpProducts: ErpProduct[], siteProducts: SiteProduct[])
   }
 
   const updates: ProductUpdate[] = [];
-  const removals: ProductRemoval[] = [];
+  const outOfStock: OutOfStockProduct[] = [];
   const ignored: IgnoredProduct[] = [];
   const matchedSiteIds = new Set<string>();
   let updatedLots = 0;
@@ -170,10 +173,9 @@ export function planSync(erpProducts: ErpProduct[], siteProducts: SiteProduct[])
     }
     matchedSiteIds.add(site.id);
 
-    // Règle 2 : quantité totale à zéro → retrait du site.
+    // Règle 2 : quantité totale à zéro → conservé, en rupture de stock.
     if (total <= 0) {
-      removals.push({ productId: site.id, codeProduit: erp.codeProduit, name: site.name });
-      continue;
+      outOfStock.push({ productId: site.id, codeProduit: erp.codeProduit, name: site.name });
     }
 
     // Règle 1 : produit connu → mise à jour de ses lots.
@@ -206,7 +208,7 @@ export function planSync(erpProducts: ErpProduct[], siteProducts: SiteProduct[])
 
   return {
     updates,
-    removals,
+    outOfStock,
     ignored,
     absentFromExport,
     totals: {
@@ -216,7 +218,7 @@ export function planSync(erpProducts: ErpProduct[], siteProducts: SiteProduct[])
       updatedLots,
       newLots,
       vanishedLots,
-      removed: removals.length,
+      outOfStock: outOfStock.length,
       ignored: ignored.length,
       absent: absentFromExport.length,
     },

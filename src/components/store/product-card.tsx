@@ -94,7 +94,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
         {outOfStock && (
           <div className="absolute inset-0 grid place-items-center bg-background/70">
             <span className="rounded-full border border-dz-red/30 bg-background px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-dz-red">
-              {t("product.out")}
+              {t("product.outShort")}
             </span>
           </div>
         )}

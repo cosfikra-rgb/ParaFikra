@@ -153,7 +153,9 @@ export function ProductPageClient({ product }: { product: Product }) {
             {(product.longDescription || product.description) && <p className="mt-5 text-base leading-relaxed text-muted-foreground">{product.longDescription || product.description}</p>}
             <div className="mt-6 flex flex-wrap items-baseline gap-3"><span className="font-display text-3xl font-semibold">{product.lotManaged && !selectedLot && <span className="me-2 text-sm">{language === "ar" ? "ابتداءً من" : "À partir de"}</span>}{formatDA(price)}</span>{!product.lotManaged && product.compareAtPrice && product.compareAtPrice > product.price && <span className="text-muted-foreground line-through">{formatDA(product.compareAtPrice)}</span>}</div>
 
-            {product.lotManaged && <LotSelector lots={product.lots ?? []} selectedId={lotId} onChange={id => { setLotId(id); setQuantity(1); }} />}
+            {!stock && <p className="mt-4 w-fit rounded-full border border-dz-red/30 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-dz-red">{t("product.outShort")}</p>}
+
+            {product.lotManaged && !!product.lots?.length && <LotSelector lots={product.lots ?? []} selectedId={lotId} onChange={id => { setLotId(id); setQuantity(1); }} />}
 
             {brands.length > 0 && <VariantBlock label={t("product.brand")} value={selectedBrand?.name}><div className="flex flex-wrap gap-2">{brands.map((brand, index) => <button key={brand.id} onClick={() => chooseVariant(setBrandIndex, index, brand.stock)} disabled={!brand.stock} className={cn("rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40", brandIndex === index ? "border-primary bg-primary/10 text-primary" : "border-border")}>{brand.name}</button>)}</div></VariantBlock>}
 
@@ -167,11 +169,11 @@ export function ProductPageClient({ product }: { product: Product }) {
               return <VariantBlock key={group.id} label={group.name} value={selectedOption?.name}><div className="flex flex-wrap gap-2">{group.options.map((option, index) => <button key={option.id} onClick={() => { setCustomIndexes((current) => ({ ...current, [group.id]: index })); setQuantity((current) => Math.max(1, Math.min(current, option.stock))); }} disabled={!option.stock} className={cn("rounded-xl border px-3 py-2 text-sm font-semibold disabled:opacity-40", selectedIndex === index ? "border-primary bg-primary/10 text-primary" : "border-border")}>{option.name}</button>)}</div></VariantBlock>;
             })}
 
-            {product.lotManaged && !selectedLot && <p className="mt-4 text-sm text-muted-foreground">{language === "ar" ? "اختر دفعة للمتابعة" : "Sélectionnez un lot pour commander."}</p>}
+            {product.lotManaged && !!product.lots?.length && !selectedLot && <p className="mt-4 text-sm text-muted-foreground">{language === "ar" ? "اختر دفعة للمتابعة" : "Sélectionnez un lot pour commander."}</p>}
             <div className="mt-7 grid grid-cols-1 gap-3 sm:flex sm:flex-wrap">
               <div className="flex shrink-0 items-center justify-self-start rounded-full border p-1"><button onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="grid size-10 place-items-center"><Minus className="size-4" /></button><span className="w-9 text-center font-semibold">{quantity}</span><button onClick={() => setQuantity((q) => Math.min(stock || 1, q + 1))} className="grid size-10 place-items-center"><Plus className="size-4" /></button></div>
-              <Button onClick={() => addToCart(false)} disabled={!stock} size="lg" className="h-12 flex-1 rounded-full" variant="outline"><ShoppingCart className="size-4" /> {t("product.add")}</Button>
-              <Button onClick={() => addToCart(true)} disabled={!stock} size="lg" className="h-12 flex-1 rounded-full gradient-pharma text-white">{t("product.buy")}</Button>
+              <Button onClick={() => addToCart(false)} disabled={!stock} size="lg" className="h-12 flex-1 rounded-full" variant="outline"><ShoppingCart className="size-4" /> {stock ? t("product.add") : t("product.outShort")}</Button>
+              {!!stock && <Button onClick={() => addToCart(true)} size="lg" className="h-12 flex-1 rounded-full gradient-pharma text-white">{t("product.buy")}</Button>}
             </div>
             <div className="mt-6 grid grid-cols-2 gap-3 rounded-2xl border bg-muted/20 p-4 text-sm text-muted-foreground"><span className="flex items-center gap-2"><Truck className="size-4 text-primary" /> {t("product.delivery")}</span><span className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" /> {t("product.cod")}</span></div>
             {(product.ingredients || product.usage) && <div className="mt-8 space-y-5 border-t pt-6">{product.ingredients && <section><h2 className="font-semibold">{language === "ar" ? "المكونات" : "Ingrédients"}</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{product.ingredients}</p></section>}{product.usage && <section><h2 className="font-semibold">{language === "ar" ? "طريقة الاستخدام" : "Mode d’emploi"}</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{product.usage}</p></section>}</div>}

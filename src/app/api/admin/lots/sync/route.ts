@@ -15,7 +15,7 @@ import type { ErpProduct } from "@/lib/catalog/erp";
  *  - preview : calcule et renvoie le plan, n'écrit rien.
  *  - apply   : applique le plan dans une transaction sérialisable.
  *
- * Règles : correspondance par CODE PRODUIT ; quantité totale 0 → retrait ;
+ * Règles : correspondance par CODE PRODUIT ; quantité totale 0 → rupture de stock ;
  * produit inconnu du site → ignoré (jamais créé) ; produit du site absent
  * de l'export → intact.
  *
@@ -99,7 +99,7 @@ export async function POST(req: Request) {
         vanishedLots: u.vanishedLotIds.length,
         newTotalQuantity: u.newTotalQuantity,
       })),
-      removals: plan.removals,
+      outOfStock: plan.outOfStock,
       ignored: plan.ignored.slice(0, 300),
       absentFromExport: plan.absentFromExport.slice(0, 300),
     },

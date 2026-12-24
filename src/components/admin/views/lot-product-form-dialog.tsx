@@ -36,6 +36,7 @@ export function LotProductFormDialog() {
   const { selectedLotProductId, closeLotProductEdit, refresh } = useAdminUI();
   const [categories, setCategories] = useState<Category[]>([]);
   const [selected, setSelected] = useState<Candidate | null>(null);
+  const [emptyLotIds, setEmptyLotIds] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   useEffect(() => {
@@ -51,6 +52,7 @@ export function LotProductFormDialog() {
         if (!response.ok) throw new Error(data.error);
         if (!controller.signal.aborted) {
           const p = data.product;
+          setEmptyLotIds(new Set((p.lots ?? []).filter((l: Lot) => l.quantity === 0).map((l: Lot) => l.id)));
           setSelected({
             ...p,
             brands: (p.brands ?? []).map((b: any) => ({ name: b.name, stock: b.stock ?? 0 })),
@@ -67,6 +69,15 @@ export function LotProductFormDialog() {
   }, [selectedLotProductId]);
   const close = () => { if (!saving && !uploading) { closeLotProductEdit(); setSelected(null); } };
   const patch = (partial: Partial<Candidate>) => setSelected(current => current ? { ...current, ...partial } : current);
+  // Réapprovisionnement : un lot à 0 (désactivé à la création ou par la synchronisation) devient
+  // vendable dès qu'on saisit une quantité. La case reste modifiable avant l'enregistrement.
+  const setLotQuantity = (lot: Lot, quantity: number) => {
+    const wasEmpty = lot.id.startsWith("new-") || emptyLotIds.has(lot.id);
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Algiers", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    const expired = !!lot.expiresAt && lot.expiresAt.slice(0, 10) < today;
+    const blocked = (lot.reviewFlags ?? []).some(flag => flag === "blocked_in_source" || flag === "source_restriction_to_verify");
+    updateLot(lot.id, { quantity, ...(wasEmpty && lot.quantity === 0 && quantity > 0 && !expired && !blocked ? { isEnabled: true } : {}) });
+  };
   const updateLot = (id: string, partial: Partial<Lot>) => setSelected(current => current ? { ...current, lots: current.lots.map(lot => lot.id === id ? { ...lot, ...partial } : lot) } : current);
   const addLot = () => setSelected(current => current ? { ...current, lots: [...current.lots, {
     id: `new-${Date.now()}-${newLotSeq++}`, label: "Nouveau lot", lotNumber: "", barcode: "", expiresAt: null,
@@ -177,7 +188,7 @@ export function LotProductFormDialog() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="text-sm">Libellé visible<Input value={lot.label} onChange={e => updateLot(lot.id, { label: e.target.value })} /></label>
           <label className="text-sm">Prix de vente (DA)<Input type="number" min="0" step="0.01" value={lot.price} onChange={e => updateLot(lot.id, { price: Number(e.target.value) })} /></label>
-          <label className="text-sm">Quantité<Input type="number" min="0" step="1" value={lot.quantity} onChange={e => updateLot(lot.id, { quantity: Number(e.target.value) })} /></label>
+          <label className="text-sm">Quantité<Input type="number" min="0" step="1" value={lot.quantity} onChange={e => setLotQuantity(lot, Number(e.target.value))} /></label>
           <label className="text-sm">Péremption<Input type="date" value={lot.expiresAt?.slice(0,10) ?? ""} onChange={e => updateLot(lot.id, { expiresAt: e.target.value || null })} /></label>
           <label className="text-sm">N° de lot<Input value={lot.lotNumber ?? ""} onChange={e => updateLot(lot.id, { lotNumber: e.target.value || null })} /></label>
           <label className="text-sm">Code barre lot<Input value={lot.barcode ?? ""} onChange={e => updateLot(lot.id, { barcode: e.target.value || null })} /></label>
