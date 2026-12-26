@@ -3,14 +3,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Plus } from "lucide-react";
+import { ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import type { Product } from "@/lib/types";
 import { formatDA } from "@/lib/format";
 import { useCart } from "@/lib/store/cart";
-import { Badge } from "@/components/ui/badge";
+import { useUI } from "@/lib/store/ui";
+import { getQuickChoice } from "@/lib/store/quick-choice";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/store/language-provider";
 
@@ -21,8 +21,10 @@ interface ProductCardProps {
 
 export function ProductCard({ product, index = 0 }: ProductCardProps) {
   const add = useCart((s) => s.add);
+  const closeCart = useCart((s) => s.close);
+  const setCheckoutOpen = useUI((s) => s.setCheckoutOpen);
   const router = useRouter();
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
 
   const image = product.images?.[0]?.url ?? "/product-placeholder.svg";
   const stock = product.inventory?.quantity ?? 0;
@@ -34,19 +36,17 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             100,
         )
       : 0;
-  const defaultColor = product.colors?.[0];
-  const defaultSize = product.sizes?.[0];
-  const defaultBrand = product.brands?.[0];
-  const hasVariants = !!(product.lotManaged || product.brands?.length || product.colors?.length || product.sizes?.length || product.variantGroups?.length);
+  const choice = getQuickChoice(product);
 
-  const quickAdd = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (hasVariants) {
-      router.push(`/products/${product.slug}`);
+  const quickAdd = (buyNow: boolean) => {
+    if (outOfStock || choice.status === "out") {
+      toast.error(t("product.out"));
       return;
     }
-    if (outOfStock) {
-      toast.error(t("product.out"));
+    // Plusieurs lots à prix différents ou plusieurs variantes : le client doit choisir sur la fiche.
+    if (choice.status === "choose") {
+      toast.info(t("product.choose"));
+      router.push(`/products/${product.slug}`);
       return;
     }
     add({
@@ -54,16 +54,27 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       name: product.name,
       slug: product.slug,
       image,
-      price: product.price,
       categoryName: product.category?.name,
-      brandName: defaultBrand?.name,
-      colorName: defaultColor?.name,
-      colorHex: defaultColor?.hex,
-      sizeName: defaultSize?.name,
-      maxStock: stock,
+      ...choice.item,
     });
-    toast.success(t("product.added"));
+    if (buyNow) {
+      closeCart();
+      setCheckoutOpen(true);
+    } else {
+      toast.success(t("product.added"));
+    }
   };
+
+  const actions = (
+    <>
+      <Button type="button" size="sm" onClick={() => quickAdd(false)} className="h-9 w-full gap-1.5 rounded-full px-2 text-[11px] font-semibold sm:text-xs">
+        <ShoppingCart className="size-3.5" /> {t("product.add")}
+      </Button>
+      <Button type="button" size="sm" variant="outline" onClick={() => quickAdd(true)} className="h-9 w-full rounded-full border-primary bg-background px-2 text-[11px] font-semibold text-primary hover:bg-primary hover:text-primary-foreground sm:text-xs">
+        {t("product.buyDirect")}
+      </Button>
+    </>
+  );
 
   return (
     <motion.article
@@ -98,6 +109,13 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
             </span>
           </div>
         )}
+
+        {/* Souris : les deux boutons apparaissent sur l'image au survol (ou au focus clavier). */}
+        {!outOfStock && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden flex-col gap-2 p-3 opacity-0 transition-opacity duration-200 focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:hover)]:flex">
+            {actions}
+          </div>
+        )}
       </div>
 
       {/* Body */}
@@ -118,20 +136,12 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
                 </span>
               )}
           </div>
-          <Button
-            onClick={quickAdd}
-            disabled={outOfStock}
-            size="icon"
-            variant="ghost"
-            className={cn(
-              "relative z-20 size-8 shrink-0 rounded-full text-primary hover:bg-primary hover:text-primary-foreground",
-              outOfStock && "pointer-events-none opacity-30",
-            )}
-            aria-label={t("product.add")}
-          >
-            <Plus className="size-4" />
-          </Button>
         </div>
+
+        {/* Écran tactile : pas de survol, les boutons restent affichés sous le prix. */}
+        {!outOfStock && (
+          <div className="relative z-20 mt-2 flex flex-col gap-2 [@media(hover:hover)]:hidden">{actions}</div>
+        )}
       </div>
     </motion.article>
   );
