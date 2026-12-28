@@ -71,115 +71,162 @@ function toDate(iso: string | null): Date | null {
   return iso ? new Date(`${iso}T00:00:00.000Z`) : null;
 }
 
-async function refreshProductStock(
-  tx: Prisma.TransactionClient,
-  productId: string,
-  reviewer: string,
-) {
-  const lots = await tx.productLot.findMany({ where: { productId } });
-  const total = lots.reduce((sum, lot) => sum + lot.quantity, 0);
-  const saleable = lots.filter(
-    (lot) => lot.isEnabled && lot.quantity > 0 && lot.price > 0,
-  );
-  const priced = lots.filter((lot) => lot.price > 0);
-  const pricePool = saleable.length ? saleable : priced;
-  if (pricePool.length) {
-    await tx.product.update({
-      where: { id: productId },
-      data: { price: Math.min(...pricePool.map((lot) => lot.price)) },
+/** Lignes par requête : un export complet compte des milliers de lots. */
+const BATCH = 1000;
+
+function batches<T>(rows: T[]): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < rows.length; i += BATCH) out.push(rows.slice(i, i + BATCH));
+  return out;
+}
+
+/**
+ * Recalcule stock et prix des produits à partir de leurs lots, en lot.
+ * Mêmes règles qu'à l'unité : seuls les écarts sont écrits et journalisés.
+ */
+async function refreshProductStocks(tx: Prisma.TransactionClient, productIds: string[], reviewer: string, now: Date) {
+  for (const ids of batches(productIds)) {
+    const products = await tx.product.findMany({
+      where: { id: { in: ids } },
+      select: {
+        id: true, price: true,
+        inventory: { select: { id: true, quantity: true } },
+        lots: { select: { quantity: true, price: true, isEnabled: true } },
+      },
     });
-  }
-  const inventory = await tx.inventory.findUnique({ where: { productId } });
-  if (inventory) {
-    const delta = total - inventory.quantity;
-    if (delta !== 0) {
-      await tx.inventory.update({ where: { id: inventory.id }, data: { quantity: total } });
-      await tx.inventoryMovement.create({
-        data: {
-          inventoryId: inventory.id,
+
+    const prices: { id: string; price: number }[] = [];
+    const stocks: { id: string; quantity: number }[] = [];
+    const movements: Prisma.InventoryMovementCreateManyInput[] = [];
+    const missing: Prisma.InventoryCreateManyInput[] = [];
+    for (const product of products) {
+      const priced = product.lots.filter((lot) => lot.price > 0);
+      const saleable = priced.filter((lot) => lot.isEnabled && lot.quantity > 0);
+      const pool = saleable.length ? saleable : priced;
+      const price = pool.length ? Math.min(...pool.map((lot) => lot.price)) : product.price;
+      if (price !== product.price) prices.push({ id: product.id, price });
+
+      const total = product.lots.reduce((sum, lot) => sum + lot.quantity, 0);
+      if (!product.inventory) {
+        missing.push({ productId: product.id, quantity: total, lowStockThreshold: 15 });
+      } else if (total !== product.inventory.quantity) {
+        stocks.push({ id: product.inventory.id, quantity: total });
+        movements.push({
+          inventoryId: product.inventory.id,
           type: "set",
-          delta,
+          delta: total - product.inventory.quantity,
           resultingQty: total,
           reason: "Synchronisation logiciel",
           note: reviewer,
-        },
-      });
+        });
+      }
     }
-  } else {
-    await tx.inventory.create({
-      data: { productId, quantity: total, lowStockThreshold: 15 },
-    });
+
+    if (prices.length) await tx.$executeRaw`
+      UPDATE "Product" AS p SET "price" = r."price", "updatedAt" = ${now.toISOString()}::timestamp
+      FROM jsonb_to_recordset(${JSON.stringify(prices)}::jsonb) AS r("id" text, "price" float8)
+      WHERE p."id" = r."id"`;
+    if (stocks.length) await tx.$executeRaw`
+      UPDATE "Inventory" AS i SET "quantity" = r."quantity", "updatedAt" = ${now.toISOString()}::timestamp
+      FROM jsonb_to_recordset(${JSON.stringify(stocks)}::jsonb) AS r("id" text, "quantity" int)
+      WHERE i."id" = r."id"`;
+    if (movements.length) await tx.inventoryMovement.createMany({ data: movements });
+    if (missing.length) await tx.inventory.createMany({ data: missing });
   }
-  return total;
 }
 
+/** Attribue en lot les codes produit retrouvés (voir backfill.ts), sans écraser un code existant. */
+export async function applyBackfills(tx: Prisma.TransactionClient, backfills: { productId: string; codeProduit: string }[], now = new Date()) {
+  for (const rows of batches(backfills)) await tx.$executeRaw`
+    UPDATE "Product" AS p SET "codeProduit" = r."codeProduit", "updatedAt" = ${now.toISOString()}::timestamp
+    FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS r("productId" text, "codeProduit" text)
+    WHERE p."id" = r."productId" AND p."codeProduit" IS NULL`;
+}
+
+/**
+ * Écritures groupées : une requête par lot dépassait le délai de la
+ * transaction (« Transaction not found ») sur un export de 7 500 lots.
+ */
 export async function applySyncPlan(
   tx: Prisma.TransactionClient,
   plan: SyncPlan,
   reviewer: string,
   now = new Date(),
 ): Promise<SyncApplyReport> {
-  const report: SyncApplyReport = {
-    updatedProducts: 0,
-    lotsUpdated: 0,
-    lotsCreated: 0,
-    lotsVanished: 0,
-    outOfStock: plan.outOfStock.length,
-  };
-
+  const updates: { id: string; lot: ErpLot }[] = [];
+  const creates: Prisma.ProductLotCreateManyInput[] = [];
+  const createdLots = new Map<string, ErpLot>();
   for (const update of plan.updates) {
-    for (const upsert of update.upserts) {
-      const { isEnabled, reviewFlags } = lotEligibility(upsert.lot, now);
-      if (upsert.siteLotId) {
-        await tx.productLot.update({
-          where: { id: upsert.siteLotId },
-          data: {
-            lotNumber: upsert.lot.lotNumber,
-            barcode: upsert.lot.barcode,
-            expiresAt: toDate(upsert.lot.expiresAt),
-            price: upsert.lot.price,
-            costPrice: upsert.lot.costPrice,
-            quantity: upsert.lot.quantity,
-            isEnabled,
-            reviewFlags,
-            reviewedAt: now,
-            reviewedBy: reviewer,
-          },
-        });
-        report.lotsUpdated += 1;
-      } else {
-        await tx.productLot.create({
-          data: {
-            importKey: syncLotImportKey(update.codeProduit, upsert.lot),
-            fingerprint: lotFingerprint({ ...upsert.lot, codeProduit: update.codeProduit }),
-            productId: update.productId,
-            label: `Lot ${upsert.lot.lotNumber ?? "sans numéro"} · ${update.codeProduit}`,
-            lotNumber: upsert.lot.lotNumber,
-            barcode: upsert.lot.barcode,
-            expiresAt: toDate(upsert.lot.expiresAt),
-            price: upsert.lot.price,
-            costPrice: upsert.lot.costPrice,
-            quantity: upsert.lot.quantity,
-            isEnabled,
-            reviewFlags,
-            sourceData: { identity: { Code: update.codeProduit }, rows: [] },
-            reviewedAt: now,
-            reviewedBy: reviewer,
-          },
-        });
-        report.lotsCreated += 1;
+    for (const { siteLotId, lot } of update.upserts) {
+      if (siteLotId) {
+        updates.push({ id: siteLotId, lot });
+        continue;
       }
-    }
-    for (const lotId of update.vanishedLotIds) {
-      await tx.productLot.update({
-        where: { id: lotId },
-        data: { quantity: 0, isEnabled: false, reviewedAt: now, reviewedBy: reviewer },
+      const importKey = syncLotImportKey(update.codeProduit, lot);
+      createdLots.set(importKey, lot);
+      creates.push({
+        importKey,
+        fingerprint: lotFingerprint({ ...lot, codeProduit: update.codeProduit }),
+        productId: update.productId,
+        label: `Lot ${lot.lotNumber ?? "sans numéro"} · ${update.codeProduit}`,
+        lotNumber: lot.lotNumber,
+        barcode: lot.barcode,
+        expiresAt: toDate(lot.expiresAt),
+        price: lot.price,
+        costPrice: lot.costPrice,
+        quantity: lot.quantity,
+        ...lotEligibility(lot, now),
+        sourceData: { identity: { Code: update.codeProduit }, rows: [] },
+        reviewedAt: now,
+        reviewedBy: reviewer,
       });
-      report.lotsVanished += 1;
     }
-    await refreshProductStock(tx, update.productId, reviewer);
-    report.updatedProducts += 1;
   }
 
-  return report;
+  // Un lot synchronisé puis corrigé à la main (n°, date…) garde sa clé d'origine :
+  // le recréer violerait l'unicité, on met donc à jour le lot existant.
+  const existing = new Map<string, string>();
+  for (const rows of batches(creates)) {
+    const found = await tx.productLot.findMany({
+      where: { importKey: { in: rows.map((row) => row.importKey) } },
+      select: { id: true, importKey: true },
+    });
+    for (const lot of found) existing.set(lot.importKey, lot.id);
+  }
+  for (const [importKey, id] of existing) updates.push({ id, lot: createdLots.get(importKey)! });
+  const newLots = creates.filter((row) => !existing.has(row.importKey));
+  const reused = new Set(existing.values());
+  const vanished = plan.updates.flatMap((update) => update.vanishedLotIds).filter((id) => !reused.has(id));
+
+  for (const rows of batches(updates)) {
+    const data = rows.map(({ id, lot }) => ({
+      id, lotNumber: lot.lotNumber, barcode: lot.barcode, expiresAt: lot.expiresAt,
+      price: lot.price, costPrice: lot.costPrice, quantity: lot.quantity, ...lotEligibility(lot, now),
+    }));
+    await tx.$executeRaw`
+      UPDATE "ProductLot" AS l SET
+        "lotNumber" = r."lotNumber", "barcode" = r."barcode", "expiresAt" = r."expiresAt",
+        "price" = r."price", "costPrice" = r."costPrice", "quantity" = r."quantity",
+        "isEnabled" = r."isEnabled", "reviewFlags" = r."reviewFlags",
+        "reviewedAt" = ${now.toISOString()}::timestamp, "reviewedBy" = ${reviewer}, "updatedAt" = ${now.toISOString()}::timestamp
+      FROM jsonb_to_recordset(${JSON.stringify(data)}::jsonb) AS r(
+        "id" text, "lotNumber" text, "barcode" text, "expiresAt" date, "price" float8,
+        "costPrice" float8, "quantity" int, "isEnabled" boolean, "reviewFlags" jsonb)
+      WHERE l."id" = r."id"`;
+  }
+  for (const rows of batches(newLots)) await tx.productLot.createMany({ data: rows });
+  for (const ids of batches(vanished)) await tx.productLot.updateMany({
+    where: { id: { in: ids } },
+    data: { quantity: 0, isEnabled: false, reviewedAt: now, reviewedBy: reviewer },
+  });
+
+  await refreshProductStocks(tx, plan.updates.map((update) => update.productId), reviewer, now);
+
+  return {
+    updatedProducts: plan.updates.length,
+    lotsUpdated: updates.length,
+    lotsCreated: newLots.length,
+    lotsVanished: vanished.length,
+    outOfStock: plan.outOfStock.length,
+  };
 }

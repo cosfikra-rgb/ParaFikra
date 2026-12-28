@@ -80,3 +80,12 @@ test('listing, price filters and sorting handle products without saleable lots',
   assert.deepEqual((await list('&maxPrice=50')).products.map(p => p.id), [sold.id]);
   assert.deepEqual((await list('&inStock=true')).products.map(p => p.id), [stock.id]);
 });
+test('sync reuses a lot whose identity was edited by hand instead of failing on its key', async () => {
+  const p = await product();
+  await sync(p, 5);
+  const [lot] = (await reload(p.id)).lots;
+  await db.productLot.update({ where: { id: lot.id }, data: { lotNumber: 'EDITED' } });
+  const { after: synced } = await sync(p, 8);
+  assert.equal(synced.lots.length, 1); assert.equal(synced.lots[0].id, lot.id); assert.equal(synced.lots[0].quantity, 8);
+  assert.equal(synced.lots[0].lotNumber, 'A'); assert.equal(synced.inventory.quantity, 8);
+});

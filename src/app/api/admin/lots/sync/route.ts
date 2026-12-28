@@ -4,9 +4,11 @@ import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/auth/roles";
 import { parseErpExport } from "@/lib/catalog/erp";
 import { planSync, type SiteProduct } from "@/lib/catalog/sync-plan";
-import { applySyncPlan } from "@/lib/catalog/sync-apply";
+import { applyBackfills, applySyncPlan } from "@/lib/catalog/sync-apply";
 import { computeBackfills } from "@/lib/catalog/backfill";
 import type { ErpProduct } from "@/lib/catalog/erp";
+
+export const maxDuration = 300;
 
 /**
  * POST /api/admin/lots/sync — synchronisation des lots avec le logiciel.
@@ -112,20 +114,25 @@ export async function POST(req: Request) {
   try {
     const report = await db.$transaction(
       async (tx) => {
-        for (const backfill of backfills) {
-          await tx.product.updateMany({
-            where: { id: backfill.productId, codeProduit: null },
-            data: { codeProduit: backfill.codeProduit },
-          });
-        }
+        await applyBackfills(tx, backfills);
         return applySyncPlan(tx, plan, session!.userId);
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 120_000, maxWait: 20_000 },
     );
     return NextResponse.json({ mode, ...payload, report });
   } catch (e: any) {
+    console.error("Lots sync failed", e);
+    // 40001 = conflit de sérialisation remonté par une requête SQL brute.
+    const conflict = e.code === "P2034" || e.meta?.code === "40001";
+    const timedOut = e.code === "P2028" || /Transaction (API error|not found|already closed)/i.test(e.message ?? "");
     return NextResponse.json(
-      { error: e.code === "P2034" ? "Stock modifié simultanément. Réessayez." : e.message },
+      {
+        error: conflict
+          ? "Une commande a modifié le stock pendant la synchronisation. Rien n'a été changé, réessayez."
+          : timedOut
+            ? "La synchronisation a pris trop de temps. Rien n'a été changé, réessayez."
+            : e.message,
+      },
       { status: 409 },
     );
   }
