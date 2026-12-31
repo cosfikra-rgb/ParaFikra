@@ -9,6 +9,7 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
+  type RowSelectionState,
   type SortingState,
 } from "@tanstack/react-table";
 import {
@@ -26,11 +27,14 @@ import {
   ChevronRight,
   Boxes,
   Sliders,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -74,6 +78,9 @@ export function ProductsView() {
   const [loading, setLoading] = React.useState(true);
   const [search, setSearch] = React.useState("");
   const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
+  const [statusFilter, setStatusFilter] = React.useState<string>("all");
+  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
+  const [publishing, setPublishing] = React.useState(false);
   const [sorting, setSorting] = React.useState<SortingState>([]);
   const [pagination, setPagination] = React.useState({ pageIndex: 0, pageSize: 25 });
   const [goToPage, setGoToPage] = React.useState("");
@@ -109,6 +116,9 @@ export function ProductsView() {
     if (categoryFilter !== "all") {
       list = list.filter((p) => p.categoryId === categoryFilter);
     }
+    if (statusFilter !== "all") {
+      list = list.filter((p) => (p.publicationStatus ?? "published") === statusFilter);
+    }
     if (search.trim()) {
       const q = search.toLowerCase();
       list = list.filter(
@@ -120,10 +130,27 @@ export function ProductsView() {
       );
     }
     return list;
-  }, [products, categoryFilter, search]);
+  }, [products, categoryFilter, statusFilter, search]);
 
   const columns = React.useMemo<ColumnDef<Product>[]>(
     () => [
+      {
+        id: "select",
+        header: ({ table }) => (
+          <Checkbox
+            checked={table.getIsAllRowsSelected() || (table.getIsSomeRowsSelected() && "indeterminate")}
+            onCheckedChange={(value) => table.toggleAllRowsSelected(!!value)}
+            aria-label="Sélectionner tous les produits filtrés"
+          />
+        ),
+        cell: ({ row }) => (
+          <Checkbox
+            checked={row.getIsSelected()}
+            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            aria-label={`Sélectionner ${row.original.name}`}
+          />
+        ),
+      },
       {
         id: "product",
         header: "Produit",
@@ -207,6 +234,19 @@ export function ProductsView() {
         },
       },
       {
+        id: "status",
+        header: "ParaFikra",
+        cell: ({ row }) => {
+          const status = row.original.publicationStatus ?? "published";
+          return (
+            <Badge variant={status === "published" ? "secondary" : "outline"} className="gap-1 text-[10px]">
+              {status === "published" ? <Eye className="size-2.5" /> : <EyeOff className="size-2.5" />}
+              {status === "published" ? "Visible" : status === "archived" ? "Archivé" : "Masqué"}
+            </Badge>
+          );
+        },
+      },
+      {
         id: "flags",
         header: "Drapeaux",
         cell: ({ row }) => {
@@ -244,7 +284,7 @@ export function ProductsView() {
               variant="ghost"
               size="icon"
               className="size-8 text-muted-foreground hover:text-foreground"
-              onClick={() => (row.original.importKey || row.original.codeProduit || (row.original.lots?.length ?? 0) > 0) ? useAdminUI.getState().openLotProductEdit(row.original.id) : openProductEdit(row.original.id)}
+              onClick={() => (row.original.importKey || row.original.codeProduit || !(row.original.price > 0) || (row.original.lots?.length ?? 0) > 0) ? useAdminUI.getState().openLotProductEdit(row.original.id) : openProductEdit(row.original.id)}
               title="Modifier"
             >
               <Pencil className="size-4" />
@@ -310,12 +350,35 @@ export function ProductsView() {
 
   React.useEffect(() => {
     setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-  }, [search, categoryFilter]);
+    setRowSelection({});
+  }, [search, categoryFilter, statusFilter]);
+
+  const selectedIds = Object.keys(rowSelection).filter((id) => rowSelection[id]);
+
+  const setVisibility = async (publicationStatus: "published" | "draft") => {
+    setPublishing(true);
+    try {
+      const { updated, skipped } = await api<{ updated: number; skipped: number }>("/api/admin/products", {
+        method: "PATCH",
+        body: JSON.stringify({ ids: selectedIds, publicationStatus }),
+      });
+      if (updated) toast.success(`${updated} produit(s) ${publicationStatus === "published" ? "visibles" : "masqués"} sur ParaFikra`);
+      if (skipped) toast.warning(`${skipped} produit(s) ignoré(s)`, { description: "Sans prix : ajoutez d'abord leurs lots." });
+      setRowSelection({});
+      refresh();
+    } catch (e: any) {
+      toast.error("Échec de la mise à jour", { description: e.message });
+    } finally {
+      setPublishing(false);
+    }
+  };
 
   const table = useReactTable({
     data: filtered,
     columns,
-    state: { sorting, globalFilter: search, pagination },
+    state: { sorting, pagination, rowSelection },
+    getRowId: (row) => row.id,
+    onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
     getCoreRowModel: getCoreRowModel(),
@@ -349,6 +412,17 @@ export function ProductsView() {
                   {c.name}
                 </SelectItem>
               ))}
+            </SelectContent>
+          </Select>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="h-9 w-[150px] border-border/60 bg-background/60" aria-label="Visibilité">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tous statuts</SelectItem>
+              <SelectItem value="published">Visibles</SelectItem>
+              <SelectItem value="draft">Masqués</SelectItem>
+              <SelectItem value="archived">Archivés</SelectItem>
             </SelectContent>
           </Select>
           <Button
@@ -405,6 +479,21 @@ export function ProductsView() {
         onOpenChange={setBrandsOpen}
         onChanged={refresh}
       />
+
+      {selectedIds.length > 0 && (
+        <Card className="glass flex-row flex-wrap items-center gap-3 border-primary/40 p-3">
+          <span className="text-sm font-medium">{selectedIds.length} produit(s) sélectionné(s)</span>
+          <Button size="sm" disabled={publishing} onClick={() => setVisibility("published")}>
+            <Eye className="size-4" /> Rendre visibles
+          </Button>
+          <Button size="sm" variant="outline" disabled={publishing} onClick={() => setVisibility("draft")}>
+            <EyeOff className="size-4" /> Masquer
+          </Button>
+          <Button size="sm" variant="ghost" disabled={publishing} onClick={() => setRowSelection({})}>
+            Annuler
+          </Button>
+        </Card>
+      )}
 
       <Card className="glass gap-0 border-border/60 p-0">
         <div className="overflow-x-auto">

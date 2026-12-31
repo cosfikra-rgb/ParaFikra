@@ -5,7 +5,8 @@ import { lotFingerprint, syncLotImportKey } from "./sync-apply";
 /** Runs inside a serializable transaction: review and checkout cannot overwrite each other. */
 export async function reviewProduct(tx: Prisma.TransactionClient, id: string, body: any, reviewer: string, now = new Date()) {
   const product = await tx.product.findUnique({ where: { id }, include: { lots: true, inventory: true } });
-  if (!product || (!product.importKey && !product.codeProduit && product.lots.length === 0)) throw new Error("Produit géré par lots introuvable");
+  // Un produit simple avec du stock n'est pas repris ici : ses quantités seraient remplacées par la somme de ses lots (0).
+  if (!product || (!product.importKey && !product.codeProduit && product.lots.length === 0 && (product.inventory?.quantity ?? 0) > 0)) throw new Error("Produit géré par lots introuvable");
   if (!Array.isArray(body.lots)) throw new Error("Liste de lots manquante");
   if (!["draft", "published", "archived"].includes(body.publicationStatus)) throw new Error("Statut invalide");
   const name = String(body.name ?? "").trim();
