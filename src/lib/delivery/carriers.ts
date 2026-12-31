@@ -24,6 +24,7 @@ export interface ParcelInput {
   address: string;
   product: string;
   price: number; // COD amount in DZD
+  declaredValue: number; // valeur assurée : produits seuls, sans frais de livraison (DZD)
   quantity: number;
   weight?: number; // grams
   note?: string;
@@ -185,6 +186,8 @@ class YalidineCarrier implements DeliveryCarrier {
     const cleanPhone = input.phone.replace(/[^\d+]/g, "").replace(/^\+213/, "0");
     const cleanAddress = input.address?.trim() || `${input.commune}, ${input.wilaya}`;
 
+    const declaredValue = Math.max(0, Math.round(input.declaredValue));
+
     const parcelPayload = [
       {
         order_id: input.reference,
@@ -196,6 +199,8 @@ class YalidineCarrier implements DeliveryCarrier {
         to_wilaya_name: input.wilaya?.trim(),
         product_list: input.product?.trim() || "Commande ParaFikra",
         price: Math.max(0, Math.round(input.price)),
+        do_insurance: declaredValue > 0,
+        declared_value: declaredValue,
         freeshipping: !!input.freeshipping,
         is_stopdesk: !!input.isStopdesk,
         has_exchange: 0,

@@ -85,6 +85,8 @@ export async function POST(
     address: order.address ?? `${order.commune}, ${order.wilaya}`,
     product: productLabel,
     price: order.total,
+    // Assurance : ce que le client paie pour les produits (remise déduite), sans la livraison.
+    declaredValue: order.total - order.shippingCost,
     quantity: order.items.reduce((s, i) => s + i.quantity, 0),
     note: order.notes ?? undefined,
     isStopdesk: order.deliveryMode === "stopdesk",
